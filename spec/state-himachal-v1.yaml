@@ -1,0 +1,61 @@
+version: "state-himachal-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "02"
+eci_state_code: "S08"
+state_name: "Himachal Pradesh"
+state_capital_district_name: "Shimla"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-HP-ECOGEO"
+  one_line_rule: "Evaluate winter snowbound passes above 3,500m and trans-Himalayan river gorges uniformly so unreachable basins automatically qualify for sparse-region protection."
+  constitutional_anchor: "Level-2 prospective mountain-state calibration (uniform across all 12 LGD districts)"
+  citizen_benefit: "Protects winter-isolated trans-Himalayan communities such as Lahaul & Spiti from abandonment while enforcing ±10% parity across accessible valleys and foothills."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.25
+  protected_forest_barrier_bonus: 1.30
+  high_altitude_travel_multiplier: 2.5
+  pastoral_alpine_cohesion_boost: 1.25
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Sutlej"
+  - "Satluj"
+  - "Beas"
+  - "Ravi"
+  - "Chenab"
+  - "Chandra"
+  - "Bhaga"
+  - "Spiti"
+  - "Yamuna"
+  - "Pabbar"
+  - "Tons"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "winter_nov_apr"
+  pass_closure_detour_minutes: 260.0
+  monitored_high_passes:
+    - name: "Kunzum La"
+      ele_m: 4551
+      lon: 77.636
+      lat: 32.398
+    - name: "Rohtang Pass"
+      ele_m: 3978
+      lon: 77.246
+      lat: 32.371
+    - name: "Baralacha La"
+      ele_m: 4890
+      lon: 77.417
+      lat: 32.757
+    - name: "Sach Pass"
+      ele_m: 4414
+      lon: 76.256
+      lat: 33.005
+    - name: "Jalori Pass"
+      ele_m: 3120
+      lon: 77.372
+      lat: 31.534

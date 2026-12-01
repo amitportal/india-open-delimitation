@@ -1,0 +1,67 @@
+version: "state-gujarat-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "24"
+eci_state_code: "S06"
+state_name: "Gujarat"
+state_capital_district_name: "Gandhinagar"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-GJ-ECOGEO"
+  one_line_rule: "Treat Gulf of Kutch, Gulf of Khambhat, and unbridged lower Narmada/Tapi/Mahi estuaries as hard barriers while preserving canal commands, Banni pastoral commons, and Gir/Dang forest cohesion."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 34 LGD districts)"
+  citizen_benefit: "Reflects Gujarat's real coastline, rivers, salt marshes, tribal forests, and nine metro cities without favouring any single locality."
+  coastal_gulf_barrier_multiplier: 1.5
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.40
+  rann_monsoon_travel_multiplier: 2.2
+  pastoral_banni_cohesion_boost: 1.30
+  canal_command_cohesion_boost: 1.25
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Narmada"
+  - "Tapi"
+  - "Tapti"
+  - "Mahi"
+  - "Sabarmati"
+  - "Banas"
+  - "Shetrunji"
+  - "Bhadar"
+  - "Machchhu"
+  - "Vishwamitri"
+  - "Purna"
+  - "Ambika"
+  - "Auranga"
+  - "Damanganga"
+
+verified_water_crossings:
+  - name: "Sudarshan Setu (Okha - Bet Dwarka)"
+    kind: "bridge_crossing"
+    source: "https://pib.gov.in/PressReleasePage.aspx?PRID=2008857"
+    lon_a: 69.076
+    lat_a: 22.469
+    lon_b: 69.098
+    lat_b: 22.456
+  - name: "Shiyalbet Island Ferry (Jafrabad - Shiyalbet)"
+    kind: "ferry_link"
+    source: "https://gmbports.org/"
+    lon_a: 71.509
+    lat_a: 20.916
+    lon_b: 71.519
+    lat_b: 20.903
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  rann_inundation_penalty_minutes: 140.0
+  major_urban_disaggregation_cities:
+    - "Ahmadabad"
+    - "Surat"
+    - "Vadodara"
+    - "Rajkot"
+    - "Bhavnagar"
+    - "Jamnagar"
+    - "Junagadh"
+    - "Gandhinagar"
+    - "Gandhidham"

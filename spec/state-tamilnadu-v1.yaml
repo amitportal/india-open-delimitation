@@ -1,0 +1,65 @@
+version: "state-tamilnadu-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "33"
+eci_state_code: "S22"
+state_name: "Tamil Nadu"
+state_capital_district_name: "Chennai"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-TN-ECOGEO"
+  one_line_rule: "Treat Western and Eastern Ghats wildlife cores and unbridged Kaveri/Kollidam/Vaigai/Thamirabarani reaches as natural boundaries while preserving Cauvery delta canal commands and Chennai–Coimbatore–Tuticorin industrial corridors."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 38 LGD districts)"
+  citizen_benefit: "Reflects Tamil Nadu's deltaic irrigation networks, coastal bridges (Pamban), Ghats conservation cores, and dense metropolitan cities without favouring any single locality."
+  coastal_gulf_barrier_multiplier: 1.45
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.30
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Kaveri"
+  - "Cauvery"
+  - "Kollidam"
+  - "Vaigai"
+  - "Palar"
+  - "Thenpennai"
+  - "Ponnaiyar"
+  - "Thamirabarani"
+  - "Bhavani"
+  - "Noyyal"
+  - "Amaravathi"
+  - "Vellar"
+  - "Adyar"
+  - "Cooum"
+
+verified_water_crossings:
+  - name: "Pamban Road & Rail Bridges (NH-87 Mandapam - Rameswaram Island)"
+    kind: "bridge_crossing"
+    source: "https://nhai.gov.in/"
+    lon_a: 79.186
+    lat_a: 9.281
+    lon_b: 79.216
+    lat_b: 9.281
+  - name: "Ennore Creek Bridge (Chennai - Tiruvallur Coastal Corridor)"
+    kind: "bridge_crossing"
+    source: "https://www.tn.gov.in/"
+    lon_a: 80.321
+    lat_a: 13.232
+    lon_b: 80.325
+    lat_b: 13.241
+
+seasonal_regime:
+  worst_season: "northeast_monsoon_oct_dec"
+  major_urban_disaggregation_cities:
+    - "Chennai"
+    - "Coimbatore"
+    - "Madurai"
+    - "Tiruchirappalli"
+    - "Salem"
+    - "Tiruppur"
+    - "Erode"
+    - "Tirunelveli"
+    - "Vellore"
+    - "Thoothukkudi"

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>India Open Delimitation — Constitutional Geospatial Workbench</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/leaflet.js"></script>
+  <script defer src="shp-export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">IOD</div>
+      <div>
+        <div class="brand-title">India Open Delimitation</div>
+        <div class="brand-sub">Constitutional by Calculation · 251.8M Residents · 4 States · Zero Manual Line-Drawing</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <label class="pill-select">
+        <span>State</span>
+        <select id="stateSelect">
+          <option value="gujarat">Gujarat (60.4M · 34 Districts · 300 ACs · 60 PCs)</option>
+          <option value="maharashtra">Maharashtra (112.4M · 36 Districts · 560 ACs · 112 PCs)</option>
+          <option value="tamilnadu">Tamil Nadu (72.1M · 38 Districts · 360 ACs · 72 PCs)</option>
+          <option value="himachal">Himachal Pradesh (6.86M · 12 Districts · Lahaul &amp; Spiti ESRE)</option>
+        </select>
+      </label>
+      <a class="nav-link" href="#studio">Map &amp; Compare</a>
+      <a class="nav-link" href="#downloads">Shapefiles</a>
+      <a class="nav-link" href="#rules">3-Level Rules</a>
+      <a class="nav-link" href="#audit">ESRE &amp; ReCom</a>
+      <a class="nav-link" href="#docket">Anti-Abuse Docket</a>
+      <a class="nav-pill" href="paper.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
+      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-strip" id="kpiStrip">
+      <div class="kpi"><div class="kpi-label">Census 2011 Population</div><div class="kpi-val" id="kpiPop">—</div><div class="kpi-note">100% conserved across all tiers</div></div>
+      <div class="kpi"><div class="kpi-label">Districts (Current LGD → Proposed)</div><div class="kpi-val" id="kpiDist">—</div><div class="kpi-note" id="kpiDistNote">—</div></div>
+      <div class="kpi"><div class="kpi-label">Assembly Seats (Current → Proposed)</div><div class="kpi-val" id="kpiAc">—</div><div class="kpi-note" id="kpiAcNote">—</div></div>
+      <div class="kpi"><div class="kpi-label">Parliament Seats (Current → Proposed)</div><div class="kpi-val" id="kpiPc">—</div><div class="kpi-note" id="kpiPcNote">—</div></div>
+      <div class="kpi"><div class="kpi-label">Reservations (Post-Freeze)</div><div class="kpi-val" id="kpiRes">—</div><div class="kpi-note" id="kpiResNote">—</div></div>
+      <div class="kpi"><div class="kpi-label">Neutrality &amp; 2027 EO Stack</div><div class="kpi-val" id="kpiEns">—</div><div class="kpi-note">TESSERA v2.1 CC0-1.0 · ReCom audited</div></div>
+    </section>
+
+    <section id="studio" class="studio-grid">
+      <div class="map-panel">
+        <div class="toolbar">
+          <div class="btn-group" id="tierButtons">
+            <button data-tier="ac" class="active">Assembly (AC)</button>
+            <button data-tier="pc">Parliament (PC)</button>
+            <button data-tier="district">Districts (IoU)</button>
+          </div>
+
+          <label class="pill-select small">
+            <span>Compare</span>
+            <select id="compareMode">
+              <option value="overlay" selected>Overlay Current ECI / LGD</option>
+              <option value="swipe">Swipe Split (Current | Proposed)</option>
+              <option value="proposed">Proposed Only</option>
+              <option value="current">Current ECI / LGD Only</option>
+            </select>
+          </label>
+
+          <label class="pill-select small">
+            <span>Basemap</span>
+            <select id="basemapSelect">
+              <option value="google_hybrid" selected>Google Hybrid (Satellite + Labels — Default)</option>
+              <option value="google_roadmap">Google Roadmap</option>
+              <option value="google_satellite">Google Satellite (Imagery)</option>
+              <option value="google_terrain">Google Terrain</option>
+              <option value="carto_voyager">CARTO Voyager (API Key / Public)</option>
+              <option value="carto_dark_nolabels">CARTO Dark Matter (No Labels)</option>
+              <option value="carto_light_all">CARTO Positron (Light All)</option>
+              <option value="carto_dark_all">CARTO Dark Matter (All)</option>
+              <option value="opentopomap">OpenTopoMap (Contours)</option>
+              <option value="osm">OpenStreetMap Standard</option>
+              <option value="esri_topo">Esri World Topo Map</option>
+              <option value="esri_hillshade">Esri World Hillshade</option>
+              <option value="bhuvan_nuis">ISRO Bhuvan NUIS (WMS)</option>
+            </select>
+          </label>
+
+          <label class="pill-select small">
+            <span>Color</span>
+            <select id="colorMode">
+              <option value="deviation">Population Parity (±10%)</option>
+              <option value="reservation">Post-Freeze (ST/SC/Gen)</option>
+              <option value="district">District / Overlap IoU</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="toolbar sub-toolbar">
+          <label class="toggle"><input type="checkbox" id="chkGoogleLabels"> Google Labels Top Overlay (lyrs=h)</label>
+          <label class="toggle"><input type="checkbox" id="chkBoundaries" checked> "Why This Boundary?" Lines</label>
+          <label class="toggle"><input type="checkbox" id="chkRivers"> Major Rivers</label>
+          <label class="toggle"><input type="checkbox" id="chkForests"> Protected Cores</label>
+          <label class="toggle"><input type="checkbox" id="chkHollow"> Outlines Only (Clear Map Labels)</label>
+          <label class="range-inline">
+            <span>Fill</span>
+            <input type="range" id="fillOpacity" min="0" max="85" value="36">
+            <span id="fillOpacityVal">36%</span>
+          </label>
+          <label class="pill-select small" title="Blend mode for polygon overlay (ideal with Dark Matter No Labels or Hillshade)">
+            <span>Blend</span>
+            <select id="blendMode">
+              <option value="normal" selected>Normal</option>
+              <option value="screen">Screen</option>
+              <option value="multiply">Multiply</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="map-stage">
+          <div id="map"></div>
+          <div id="swipeHud" class="swipe-hud hidden">
+            <div class="swipe-pill left">Current Official ECI / LGD</div>
+            <div class="swipe-pill right">Proposed Constitutional Map</div>
+            <div id="swipeLine" class="swipe-line"></div>
+            <input type="range" id="swipeSlider" class="swipe-slider" min="5" max="95" value="50" aria-label="Swipe between Current and Proposed boundaries">
+          </div>
+        </div>
+
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+
+      <aside class="inspector-panel">
+        <div class="card" id="inspectorCard">
+          <div class="eyebrow">Click Any Seat, District, or Orange Boundary Line</div>
+          <h2 id="inspTitle">Explore &amp; Compare Boundaries</h2>
+          <p id="inspBody" class="muted">
+            Google Hybrid imagery and place labels are enabled by default so you can verify villages, roads, and rivers directly inside every boundary.
+            Click a seat to inspect population parity, overlapping current ECI constituencies, and download its ESRI Shapefile (<code>.shp.zip</code>), or click any <strong>orange boundary line</strong> for counterfactual cost (ΔJ).
+          </p>
+          <div id="inspMetrics" class="metric-grid"></div>
+          <div id="inspOverlaps" class="overlap-box"></div>
+          <div id="inspActions" class="insp-actions"></div>
+          <div id="inspLulc" class="lulc-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Search &amp; Filter Named Constituencies or Districts</div>
+          <div class="search-row">
+            <input type="search" id="seatSearch" placeholder="Search name (e.g., Mumbai, Chennai, Surat, Lahaul)...">
+            <select id="districtFilter" aria-label="Filter by District">
+              <option value="">All Districts</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="seat-table">
+              <thead>
+                <tr><th>Unit / Seat</th><th>Pop.</th><th>Dev. / IoU</th><th>Status</th></tr>
+              </thead>
+              <tbody id="seatTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="downloads" class="section-block card download-hub">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Open GIS Exports · WGS84 (EPSG:4326) ESRI Shapefiles &amp; GeoJSON</div>
+          <h2>Download Shapefiles (<code>.shp.zip</code>) &amp; Compare Proposed vs. Current Boundaries</h2>
+          <p class="muted" style="margin-bottom:0;">
+            Every export packages standards-compliant <code>.shp</code>, <code>.shx</code>, <code>.dbf</code>, <code>.prj</code>, <code>.cpg</code>, and SHA-256 provenance metadata directly in your browser—ready for QGIS, ArcGIS, and GeoPandas.
+          </p>
+        </div>
+      </div>
+
+      <div class="download-grid">
+        <div class="dl-card">
+          <div class="dl-title">1. Full State Layers (Proposed vs. Current)</div>
+          <div class="dl-btn-row">
+            <button class="btn-dl primary" data-dl="state_bundle">All 6 Layers Comparison Pack (.zip)</button>
+            <button class="btn-dl" data-dl="prop_ac">Proposed ACs (.shp.zip)</button>
+            <button class="btn-dl" data-dl="prop_pc">Proposed PCs (.shp.zip)</button>
+            <button class="btn-dl" data-dl="prop_dist">Proposed Districts (.shp.zip)</button>
+            <button class="btn-dl secondary" data-dl="cur_ac">Current ECI ACs (.shp.zip)</button>
+            <button class="btn-dl secondary" data-dl="cur_pc">Current ECI PCs (.shp.zip)</button>
+            <button class="btn-dl secondary" data-dl="cur_dist">Current LGD Districts (.shp.zip)</button>
+            <button class="btn-dl ghost" data-dl="active_geojson">Active Layer (.geojson)</button>
+          </div>
+        </div>
+
+        <div class="dl-card">
+          <div class="dl-title">2. District-Specific Shapefile Comparison Pack</div>
+          <p class="muted" style="font-size:12px;">Pick any district in the active state to export its Proposed vs. Current district border plus all nested Assembly seats inside it.</p>
+          <div class="dl-district-row">
+            <select id="dlDistrictSelect"></select>
+            <button class="btn-dl primary" id="btnDlDistrict">Download District Pack (.shp.zip)</button>
+            <button class="btn-dl" id="btnZoomDistrict">Zoom &amp; Compare on Map</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rules" class="section-block">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Upstream Rule Deliberation · Zero Manual Map Edits</div>
+          <h2>Three-Level Constitutional Rulebook &amp; Interactive Weight Simulator</h2>
+        </div>
+        <div class="sim-controls">
+          <label>Population Parity <input type="range" id="wPop" min="10" max="80" value="40"><span id="wPopVal">40</span></label>
+          <label>GP Integrity <input type="range" id="wGp" min="0" max="40" value="18"><span id="wGpVal">18</span></label>
+          <label>Natural Barrier <input type="range" id="wBar" min="0" max="30" value="8"><span id="wBarVal">8</span></label>
+          <label>7th Schedule <input type="range" id="wCoh" min="0" max="30" value="10"><span id="wCohVal">10</span></label>
+        </div>
+      </div>
+      <div class="sim-banner" id="simBanner">
+        Adjust sliders to recompute counterfactual boundary stability (ΔJ) across all boundary segments in real time inside your browser — zero ignored YAML fields.
+      </div>
+      <div class="rules-grid" id="rulesGrid"></div>
+    </section>
+
+    <section id="audit" class="section-block two-col">
+      <div class="card">
+        <div class="eyebrow">Resolution 1 · Anti-Pocket-District Proof</div>
+        <h2>Evidenced Sparse-Reachability Exception (ESRE) Audit</h2>
+        <p class="muted">An under-quota seat is certified only when physical sparsity, frontier LULC, worst-season travel time (≥180 min), boundary barrier share (≥70%), and electoral domination risk (≥65%) all pass simultaneously.</p>
+        <div class="table-wrap tall">
+          <table class="audit-table">
+            <thead><tr><th>District</th><th>Pop.</th><th>Density</th><th>Worst Travel</th><th>Barrier</th><th>ESRE Status</th></tr></thead>
+            <tbody id="esreTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Resolution 2b &amp; 4 · Overlap Preservation &amp; Neutrality</div>
+        <h2>District Overlap (IoU) &amp; ReCom Ensemble Certification</h2>
+        <div id="ensembleBox" class="ensemble-grid"></div>
+        <div class="table-wrap tall">
+          <table class="audit-table">
+            <thead><tr><th>District</th><th>Seats</th><th>Orig → Prop Pop</th><th>Area IoU</th><th>Int. Perim.</th></tr></thead>
+            <tbody id="distTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="docket" class="section-block two-col">
+      <div class="card">
+        <div class="eyebrow">Resolution 4 · Anti-Astroturfing Level-3 Firewall</div>
+        <h2>Submit a Verifiable Physical-Layer Fact Patch</h2>
+        <p class="muted">
+          Citizens cannot draw lines or request moving a village into a chosen constituency. You may submit verifiable physical facts
+          (missing bridge, seasonal closure, shared canal/pasture/facility catchment). Duplicate filings are merged idempotently; partisan or seat-override attempts are automatically rejected.
+        </p>
+        <form id="docketForm" class="docket-form">
+          <div class="form-row">
+            <label>Fact Category
+              <select id="claimType">
+                <option value="bridge_crossing">Verified Road Bridge Crossing</option>
+                <option value="ferry_link">Scheduled Year-Round Ferry Link</option>
+                <option value="seasonal_closure">Seasonal Pass / Monsoon Closure</option>
+                <option value="shared_canal_command">Shared Canal / Irrigation Command</option>
+                <option value="shared_grazing_common">Shared Pastoral Grazing Common</option>
+                <option value="shared_facility_catchment">Shared PHC / School / APMC Catchment</option>
+                <option value="seat_override">[Test Firewall] Direct Seat Override (Should Reject)</option>
+              </select>
+            </label>
+            <label>Source Citation URL
+              <input type="url" id="claimUrl" value="https://nhai.gov.in/" required>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Unit / Seat A ID <input type="text" id="claimA" required></label>
+            <label>Unit / Seat B ID <input type="text" id="claimB" required></label>
+          </div>
+          <label>Factual Evidence Summary
+            <textarea id="claimSummary" rows="2" placeholder="Describe the verifiable physical link or barrier (non-partisan facts only)..." required>New all-weather bridge connects eastern and western riverbanks year-round.</textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Submit to Anti-Abuse Firewall</button>
+            <span id="docketStatus" class="status-pill"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Transparent Public Audit Log</div>
+        <h2>Live Level-3 Public Evidence Docket</h2>
+        <div id="docketList" class="docket-list">
+          <p class="muted">Loading public docket...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>India Open Delimitation · AGPL-3.0 Software · Constitutional Non-Discretionary Protocol · 2027 EO Stack: TESSERA v2.1 (CC0-1.0) + Sentinel-1/2 + NISAR</div>
+    <div id="hashFooter">Frozen Assignments SHA-256: —</div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,189 @@
+schema_version: "lulc-nested-2027-v1"
+title: "Four-Level Nested Governance-LULC Taxonomy for Indian Delimitation"
+spatial_resolution_m: 10
+projection_epsg: 7755
+
+sensor_stack_2027:
+  optical_multispectral:
+    sensor: "Sentinel-2 L2A (10m/20m)"
+    cadence: "Three seasonal cloud-free composites per census year (Kharif, Rabi, Zaid/Dry)"
+  synthetic_aperture_radar:
+    sensor: "Sentinel-1 C-band IW GRD + NASA-ISRO NISAR L/S-band GCOV"
+    purpose: "Monsoon-penetrating inundation, salt-marsh flooding, sub-canopy settlement detection, coastal intertidal masks"
+  elevation_and_terrain:
+    sensor: "Copernicus GLO-30 DEM (30m) + CartoDEM where licensed"
+    derivatives: ["slope_deg", "topographic_prominence_m", "watershed_micro_basins", "pass_elevation_m"]
+  settlement_and_buildings:
+    sensor: "Google Open Buildings v3 + GHSL Built-S + VIIRS nighttime lights"
+    purpose: "Distinguish residential population carriers from zero-resident industrial/port/warehouse roofs"
+  foundation_embeddings:
+    models: ["AlphaEarth / Google Earth Embeddings", "Clay v1.5", "Prithvi-EO-2.0"]
+    purpose: "Fine-tuned hierarchical classification with minimal labelled field plots"
+  ground_truth_calibration_2027:
+    census_anchor: "Census 2027 Houselisting Block (HLB) published aggregate building/household densities (no individual PII)"
+    accuracy_protocol: "Olofsson et al. (2014) stratified probability area-estimation & blind geographic hold-out validation"
+
+fallback_2026_stack:
+  description: "Immediate operational fallback runnable on a single workstation using verified local & open datasets"
+  layers:
+    - id: "gatishakti_forests_wls"
+      source: "PM GatiShakti / MoEFCC forests.parquet, wildlife_sanctuaries_national_parks.parquet, eco_sensitive_zones.parquet"
+      maps_to: ["4.1", "4.2", "4.3"]
+    - id: "antyodaya_2023"
+      source: "Mission Antyodaya 2023 village-level governance, irrigation, forest, livestock & market profiles"
+      maps_to: ["1.3", "2.1", "2.3", "3.2", "4.2"]
+    - id: "livestock_census_20"
+      source: "CoRE Stack 20th Village Livestock Census (cattle, buffalo, sheep, goat)"
+      maps_to: ["3.1", "3.2"]
+    - id: "osm_infrastructure_hydrology"
+      source: "OpenStreetMap India PBF (roads, bridges, ferries, rivers, canals, railways, industrial, wetlands, coastline, passes)"
+      maps_to: ["1.1", "1.5", "5.1", "5.2", "5.3", "5.4", "6.1", "6.3"]
+    - id: "core_stack_facilities_apmc"
+      source: "CoRE Stack Pan-India Facilities (health, education, civic) + Agmarknet APMC Mandis"
+      maps_to: ["1.1", "1.2", "1.3", "2.1"]
+    - id: "bhuvan_worldcover_reference"
+      source: "ESA WorldCover 10m / NRSC Bhuvan 50K LULC (reference cross-audit)"
+      maps_to: ["1", "2", "3", "4", "5", "6"]
+
+taxonomy:
+  - code: "1"
+    name: "Human Habitation"
+    governance_role: "Population carrier and urban-rural service coherence"
+    frontier_flag: false
+    level2:
+      - code: "1.1"
+        name: "Metropolitan Core"
+        level3: ["1.1.1 High-Density Municipal Core", "1.1.2 Planned Civic/Institutional Core"]
+        level4_examples: ["Walled city wards", "CBD transit wards"]
+        boundary_effect: "Disaggregate into municipal wards along arterial roads/rivers; maintain urban transit corridor coherence"
+      - code: "1.2"
+        name: "Peri-Urban Fringe & Outgrowth"
+        level3: ["1.2.1 Statutory Outgrowth (OG)", "1.2.2 Commuter Ribbon Corridor"]
+        level4_examples: ["Ring-road mixed residential-industrial belt"]
+        boundary_effect: "Group with primary commuting municipality when road travel < 20 min"
+      - code: "1.3"
+        name: "Compact Rural Abadi"
+        level3: ["1.3.1 Nucleated Revenue Village", "1.3.2 Market-Town Cluster"]
+        level4_examples: ["Gram Panchayat headquarters village"]
+        boundary_effect: "Keep revenue village 100% indivisible and strongly preserve whole Gram Panchayat"
+      - code: "1.4"
+        name: "Dispersed & Sub-Canopy Tribal Habitation"
+        level3: ["1.4.1 Forest-Fringe Faliya/Pada", "1.4.2 High-Altitude Dispersed Hamlet"]
+        level4_examples: ["Sahyadri/Dang dispersed hamlets", "Spiti valley hamlets"]
+        boundary_effect: "High travel impedance weighting; qualifies toward ESRE habitation sparsity metric"
+      - code: "1.5"
+        name: "Industrial, Port, Logistics & Mining Zone"
+        level3: ["1.5.1 GIDC / Industrial Corridor", "1.5.2 Maritime Port & SEZ", "1.5.3 Extractive Quarry/Mine"]
+        level4_examples: ["Hazira / Mundra / Dahej / DMIC nodes"]
+        boundary_effect: "Strong PC-tier cohesion (Seventh Schedule Union List: ports, highways, railways, industries)"
+
+  - code: "2"
+    name: "Agrarian Systems"
+    governance_role: "Shared irrigation command and agricultural market catchments"
+    frontier_flag: false
+    level2:
+      - code: "2.1"
+        name: "Surface & Canal-Command Irrigated Cropland"
+        level3: ["2.1.1 Major Dam/Canal Distributary Command", "2.1.2 Tank/Check-Dam Cascade"]
+        level4_examples: ["Narmada Sardar Sarovar command", "Mahi-Kadana command"]
+        boundary_effect: "Positive AC-tier cohesion keeping villages on the same distributary under one MLA (State List Entry 17)"
+      - code: "2.2"
+        name: "Groundwater Multi-Crop Plains"
+        level3: ["2.2.1 Double/Triple-Cropped Alluvial Plain", "2.2.2 Horticulture & Cash-Crop Belt"]
+        level4_examples: ["Charotar / Mehsana agricultural plains"]
+        boundary_effect: "Shared APMC mandi and groundwater-electricity feeder coherence"
+      - code: "2.3"
+        name: "Rainfed Dryland Cropland"
+        level3: ["2.3.1 Semi-Arid Kharif Cropland", "2.3.2 Drought-Prone Deccan/Saurashtra Dryland"]
+        level4_examples: ["Saurashtra/Panchmahal rainfed blocks"]
+        boundary_effect: "Moderate cohesion aligned with micro-watershed and taluka service centers"
+      - code: "2.4"
+        name: "Plantations & Orchards"
+        level3: ["2.4.1 Hill Temperate Orchards", "2.4.2 Coastal/Subtropical Orchards"]
+        level4_examples: ["Kinnaur/Shimla apple belts", "Valsad/Gir mango belts"]
+        boundary_effect: "Cold-chain road access cohesion"
+
+  - code: "3"
+    name: "Pastoral Commons & Rangelands"
+    governance_role: "Prevent severing livestock-dependent communities from shared grazing commons"
+    frontier_flag: true
+    level2:
+      - code: "3.1"
+        name: "Perennial & Seasonal Grasslands"
+        level3: ["3.1.1 Semi-Arid Savannah (Banni/Vidi)", "3.1.2 Alpine Meadow (Bugyal/Thach)"]
+        level4_examples: ["Banni Grasslands of Kutch", "Lahaul-Spiti summer pastures"]
+        boundary_effect: "Strong AC-tier co-governance hyperedge linking pastoral villages to shared commons"
+      - code: "3.2"
+        name: "Village Gauchar & Open Scrub Commons"
+        level3: ["3.2.1 Village Grazing Common (Gauchar/Oran)", "3.2.2 Agro-Pastoral Scrub"]
+        level4_examples: ["Saurashtra/Kutch village gauchar belts"]
+        boundary_effect: "Weighted by 20th Livestock Census density; penalizes cutting high-livestock grazing corridors"
+
+  - code: "4"
+    name: "Forests & Conservation Reserves"
+    governance_role: "Separate strict uninhabited wildlife barriers from community livelihood forests"
+    frontier_flag: true
+    level2:
+      - code: "4.1"
+        name: "Strict Protected Core (National Park / Wildlife Sanctuary)"
+        level3: ["4.1.1 Core National Park", "4.1.2 Restricted Wildlife Sanctuary Core"]
+        level4_examples: ["Gir National Park core", "Great Himalayan NP", "Blackbuck NP"]
+        boundary_effect: "Natural traversal barrier (high cut affinity; penalizes merging settlements on opposite sides without road)"
+      - code: "4.2"
+        name: "Community & FRA Forest Livelihood Belt"
+        level3: ["4.2.1 Scheduled Area NTFP Forest", "4.2.2 Joint/Community Forest Management Belt"]
+        level4_examples: ["Dangs, Narmada, Chhota Udepur, Tapi tribal forest belts"]
+        boundary_effect: "Positive AC & PC cohesion (Concurrent List Entry 17A + PESA/FRA shared governance)"
+      - code: "4.3"
+        name: "Coastal Mangroves & Shelterbelts"
+        level3: ["4.3.1 Tidal Mangrove Creek", "4.3.2 Coastal Shelterbelt"]
+        level4_examples: ["Gulf of Kutch Marine NP mangroves"]
+        boundary_effect: "Marine/estuarine barrier except across verified causeways"
+
+  - code: "5"
+    name: "Hydrology, Rivers & Coasts"
+    governance_role: "Distinguish unbridged water barriers from bridged river corridors"
+    frontier_flag: true
+    level2:
+      - code: "5.1"
+        name: "Unbridged Perennial River or Estuary"
+        level3: ["5.1.1 Wide Lower Estuary", "5.1.2 Unbridged Main-Stem Channel"]
+        level4_examples: ["Lower Narmada estuary", "Mahi estuary", "Tapi lower channel"]
+        boundary_effect: "Natural boundary (high cut affinity); switches to cohesion where verified road bridge connects banks"
+      - code: "5.2"
+        name: "Seasonal Riverbed & Floodplain"
+        level3: ["5.2.1 Braided Seasonal Channel", "5.2.2 Monsoon Flash-Flood Nala"]
+        level4_examples: ["Banas / Sabarmati / Saurashtra seasonal streams"]
+        boundary_effect: "Moderate monsoon impedance unless all-weather bridge exists"
+      - code: "5.3"
+        name: "Reservoirs, Dams & Inter-District Canals"
+        level3: ["5.3.1 Multi-Purpose Reservoir", "5.3.2 Main Trunk Canal"]
+        level4_examples: ["Sardar Sarovar", "Ukai", "Kadana", "Gobind Sagar"]
+        boundary_effect: "Reservoir waterbody = physical barrier at AC tier; shared basin = PC-tier Union/Inter-state cohesion"
+      - code: "5.4"
+        name: "Salt Pans, Intertidal Flats & Marine Gulfs"
+        level3: ["5.4.1 Gulf/Sea Water Gap", "5.4.2 Coastal Salt-Pan Belt (Agariya)"]
+        level4_examples: ["Gulf of Khambhat", "Gulf of Kutch", "Little Rann salt pans"]
+        boundary_effect: "Prohibits water-jumping unless verified bridge or scheduled year-round Ro-Ro ferry exists"
+
+  - code: "6"
+    name: "Frontier & Extreme Terrain"
+    governance_role: "Objective physical evidence for sparse-region reachability exceptions (ESRE)"
+    frontier_flag: true
+    level2:
+      - code: "6.1"
+        name: "Salt Marsh & Seasonal Rann"
+        level3: ["6.1.1 Great & Little Rann Salt Flats", "6.1.2 Frontier Island Bet"]
+        level4_examples: ["Great Rann of Kutch bordering Pakistan", "Khadir Bet"]
+        boundary_effect: "Monsoon inundation barrier; frontier isolation solidarity"
+      - code: "6.2"
+        name: "Arid Sand Dunes & Barren Rocky Frontier"
+        level3: ["6.2.1 Desert Dune Field", "6.2.2 Cold High-Altitude Desert"]
+        level4_examples: ["Spiti cold desert", "Western Kutch arid tracts"]
+        boundary_effect: "Contributes directly to ESRE frontier LULC share"
+      - code: "6.3"
+        name: "Steep Mountain Ridges, Snow Passes & Ravines"
+        level3: ["6.3.1 High-Altitude Snowbound Pass (>3500m)", "6.3.2 Steep Gorge/Kotar Ravine"]
+        level4_examples: ["Rohtang Pass", "Kunzum La", "Baralacha La", "Mahi ravines"]
+        boundary_effect: "Maximum seasonal travel impedance; drives automatic ESRE certification for Lahaul & Spiti"
+

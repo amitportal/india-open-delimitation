@@ -1,0 +1,126 @@
+"""Command-line interface for India Open Delimitation."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+import sys
+
+from .datapack import (
+    compile_gujarat_datapack,
+    compile_himachal_datapack,
+    compile_maharashtra_datapack,
+    compile_tamilnadu_datapack,
+)
+from .pipeline import export_web_bundle, run_state_delimitation, verify_release
+from .runner import execute_shard, package_shard, verify_attestation
+from .schemas import load_rules
+
+
+STATE_CONFIGS = {
+    "gujarat": ("spec/state-gujarat-v1.yaml", Path("runs/datapacks/gujarat"), Path("runs/releases/gujarat-v1")),
+    "himachal": ("spec/state-himachal-v1.yaml", Path("runs/datapacks/himachal"), Path("runs/releases/himachal-v1")),
+    "tamilnadu": ("spec/state-tamilnadu-v1.yaml", Path("runs/datapacks/tamilnadu"), Path("runs/releases/tamilnadu-v1")),
+    "maharashtra": ("spec/state-maharashtra-v1.yaml", Path("runs/datapacks/maharashtra"), Path("runs/releases/maharashtra-v1")),
+}
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="open-delimitation", description="India Open Delimitation CLI")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    state_keys = list(STATE_CONFIGS.keys())
+    p_dp = sub.add_parser("build-datapack", help="Compile a state's geospatial datapack")
+    p_dp.add_argument("state", choices=[*state_keys, "all"])
+
+    p_run = sub.add_parser("run", help="Run the 4-stage constitutional delimitation engine")
+    p_run.add_argument("state", choices=state_keys)
+    p_run.add_argument("--output", type=Path, default=None)
+    p_run.add_argument("--recom-steps", type=int, default=250)
+    p_run.add_argument("--export-web", action="store_true", default=True)
+
+    p_ver = sub.add_parser("verify", help="Independently verify a release directory")
+    p_ver.add_argument("release_dir", type=Path)
+    p_ver.add_argument("--datapack", type=Path, default=None)
+
+    p_srv = sub.add_parser("serve", help="Launch the interactive browser workbench")
+    p_srv.add_argument("--port", type=int, default=8765)
+    p_srv.add_argument("--host", type=str, default="127.0.0.1")
+
+    p_site = sub.add_parser("build-site", help="Export 100% static GitHub Pages / Cloudflare bundle")
+    p_site.add_argument("--output", type=Path, default=Path("dist"))
+
+    p_runr = sub.add_parser("runner", help="Distributed volunteer/CI shard runner")
+    r_sub = p_runr.add_subparsers(dest="runner_cmd", required=True)
+    r_pkg = r_sub.add_parser("package")
+    r_pkg.add_argument("state", choices=state_keys)
+    r_pkg.add_argument("--output", type=Path, required=True)
+    r_exe = r_sub.add_parser("execute")
+    r_exe.add_argument("shard_dir", type=Path)
+    r_exe.add_argument("--output", type=Path, required=True)
+    r_exe.add_argument("--recom-steps", type=int, default=120)
+    r_ver = r_sub.add_parser("verify")
+    r_ver.add_argument("work_dir", type=Path)
+    r_ver.add_argument("--expected-sha", type=str, default=None)
+
+    args = parser.parse_args(argv)
+
+    if args.cmd == "build-datapack":
+        targets = state_keys if args.state == "all" else [args.state]
+        compilers = {
+            "gujarat": compile_gujarat_datapack,
+            "himachal": compile_himachal_datapack,
+            "tamilnadu": compile_tamilnadu_datapack,
+            "maharashtra": compile_maharashtra_datapack,
+        }
+        for st in targets:
+            spec_p, dp_dir, _ = STATE_CONFIGS[st]
+            rules = load_rules(spec_p)
+            m = compilers[st](rules, dp_dir)
+            print(json.dumps(m, indent=2))
+
+    elif args.cmd == "run":
+        spec_p, dp_dir, default_out = STATE_CONFIGS[args.state]
+        out_dir = args.output or default_out
+        rep = run_state_delimitation(dp_dir, spec_p, out_dir, recom_steps=args.recom_steps)
+        if args.export_web:
+            export_web_bundle(out_dir, dp_dir, Path("web/data") / args.state)
+        print(json.dumps({k: v for k, v in rep.items() if k != "citizen_rules"}, indent=2))
+
+    elif args.cmd == "verify":
+        res = verify_release(args.release_dir, args.datapack)
+        print(json.dumps(res, indent=2))
+        if not res["ok"]:
+            sys.exit(1)
+
+    elif args.cmd == "serve":
+        from .server import serve_workbench
+
+        serve_workbench(host=args.host, port=args.port)
+
+    elif args.cmd == "build-site":
+        out = args.output
+        if out.exists():
+            shutil.rmtree(out)
+        shutil.copytree(Path("web"), out)
+        print(f"Built static workbench at {out}")
+
+    elif args.cmd == "runner":
+        if args.runner_cmd == "package":
+            spec_p, dp_dir, _ = STATE_CONFIGS[args.state]
+            m = package_shard(args.state, dp_dir, Path(spec_p), args.output)
+            print(json.dumps(m, indent=2))
+        elif args.runner_cmd == "execute":
+            att = execute_shard(args.shard_dir, args.output, recom_steps=args.recom_steps)
+            print(json.dumps(att, indent=2))
+        elif args.runner_cmd == "verify":
+            v = verify_attestation(args.work_dir, expected_assignments_sha256=args.expected_sha)
+            print(json.dumps(v, indent=2))
+            if not v["ok"]:
+                sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

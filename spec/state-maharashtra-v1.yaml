@@ -1,0 +1,100 @@
+version: "state-maharashtra-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "27"
+eci_state_code: "S13"
+state_name: "Maharashtra"
+state_capital_district_name: "Mumbai"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-MH-ECOGEO"
+  one_line_rule: "Treat Sahyadri escarpment wildlife cores, unbridged Godavari/Krishna/Bhima/Tapi/Wainganga reaches, and unbridged Konkan creeks as natural boundaries while preserving canal commands, tribal forest cohesion, and Mumbai–Pune–Nagpur rail/port corridors."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 36 LGD districts)"
+  citizen_benefit: "Reflects Maharashtra's Western Ghats topography, major river basins, Konkan bridges and creeks, Vidarbha/Gadchiroli forest corridors, and mega-metropolitan wards without favouring any locality."
+  coastal_gulf_barrier_multiplier: 1.45
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.25
+  port_industrial_pc_boost: 1.30
+
+major_rivers:
+  - "Godavari"
+  - "Krishna"
+  - "Bhima"
+  - "Tapi"
+  - "Tapti"
+  - "Wainganga"
+  - "Wardha"
+  - "Penganga"
+  - "Purna"
+  - "Pranhita"
+  - "Indravati"
+  - "Nira"
+  - "Koyna"
+  - "Mula"
+  - "Mutha"
+  - "Ulhas"
+  - "Vaitarna"
+  - "Savitri"
+  - "Vashishti"
+  - "Panchganga"
+
+verified_water_crossings:
+  - name: "Bandra-Worli Sea Link (Mumbai City - Mumbai Suburban)"
+    kind: "bridge_crossing"
+    source: "https://msrdc.in/"
+    lon_a: 72.815
+    lat_a: 19.016
+    lon_b: 72.821
+    lat_b: 19.044
+  - name: "Vashi & Airoli Thane Creek Bridges (Mumbai Suburban - Navi Mumbai/Thane)"
+    kind: "bridge_crossing"
+    source: "https://msrdc.in/"
+    lon_a: 72.948
+    lat_a: 19.064
+    lon_b: 72.992
+    lat_b: 19.066
+  - name: "Atal Setu / Mumbai Trans Harbour Link (Sewri - Chirle/Raigad)"
+    kind: "bridge_crossing"
+    source: "https://mmrda.maharashtra.gov.in/"
+    lon_a: 72.857
+    lat_a: 18.999
+    lon_b: 73.014
+    lat_b: 18.948
+  - name: "Vasai Creek Rail & NH-48 Bridges (Thane - Palghar)"
+    kind: "bridge_crossing"
+    source: "https://nhai.gov.in/"
+    lon_a: 72.878
+    lat_a: 19.307
+    lon_b: 72.868
+    lat_b: 19.333
+  - name: "Mandwa - Mumbai Ro-Ro Ferry Corridor"
+    kind: "ferry_link"
+    source: "https://mahammb.maharashtra.gov.in/"
+    lon_a: 72.835
+    lat_a: 18.922
+    lon_b: 72.873
+    lat_b: 18.807
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Greater Mumbai"
+    - "Mumbai"
+    - "Mumbai Suburban"
+    - "Pune"
+    - "Nagpur"
+    - "Thane"
+    - "Pimpri Chinchwad"
+    - "Nashik"
+    - "Kalyan-Dombivli"
+    - "Vasai-Virar"
+    - "Aurangabad"
+    - "Navi Mumbai"
+    - "Solapur"
+    - "Mira-Bhayandar"
+    - "Bhiwandi"
+    - "Amravati"
+    - "Nanded"
+    - "Kolhapur"

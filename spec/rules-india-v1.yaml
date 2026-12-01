@@ -1,0 +1,132 @@
+version: "india-constitutional-v1"
+level: 1
+scope: "all_india"
+title: "Level-1 General All-India Constitutional Delimitation Rulebook"
+
+bicameral_architecture:
+  id: "L1-BICAMERAL"
+  principle: "population_parity_lower_houses"
+  one_line_rule: "Lower houses (Lok Sabha and Vidhan Sabhas) represent equal populations per seat, reserving non-population state and cultural representation for a separate upper chamber."
+  constitutional_anchor: "Articles 81, 82, 170 (paired with future directly elected Senate alongside Rajya Sabha)"
+  citizen_benefit: "Guarantees one-person-one-vote equality across every citizen in India while preserving distinct federal representation in the upper house."
+
+population:
+  id: "L1-POP-PARITY"
+  ac_target: 200000
+  pc_target: 1000000
+  max_deviation_bps: 1000
+  district_stage_deviation_bps: 820
+  one_line_rule: "Target 200,000 residents per Assembly seat and 1,000,000 per Parliament seat, keeping every non-exempt constituency within ±10% of the state mean."
+  constitutional_anchor: "Articles 81(2)(b) & 170(2) population-to-seat ratio uniformity"
+  citizen_benefit: "Prevents vote dilution between fast-growing cities and rural regions so every resident carries equal legislative weight."
+
+firewall:
+  id: "L1-ANTI-ABUSE"
+  allow_manual_boundary_edits: false
+  sc_st_blind_in_generation: true
+  canonical_tiebreak: "morton_epsg7755"
+  public_beacon_id: "india-open-delimitation-beacon-2026-v1"
+  forbidden_column_patterns:
+    - "vote"
+    - "party"
+    - "elector"
+    - "form20"
+    - "booth"
+    - "incumbent"
+    - "candidate"
+    - "religion"
+    - "caste_general"
+    - "margin"
+    - "turnout"
+  level3_anti_astroturfing:
+    allow_direct_seat_request: false
+    allow_custom_pair_weight: false
+    idempotent_deduplication: true
+    allowed_fact_types:
+      - "bridge_crossing"
+      - "ferry_link"
+      - "seasonal_closure"
+      - "shared_canal_command"
+      - "shared_grazing_common"
+      - "shared_facility_catchment"
+      - "ward_split_correction"
+  one_line_rule: "Maps are pure deterministic outputs of hashed public data and universal rules; electoral returns, partisan data, manual edits, and coordinated filing floods are blocked."
+  constitutional_anchor: "Article 14 non-arbitrariness & Article 329(a) verifiable finality"
+  citizen_benefit: "Eliminates backdoor gerrymandering and astroturfing because no official or lobby can move a single line without changing a public statewide rule."
+
+external_boundaries:
+  id: "L1-EXT-BORDERS"
+  international_land_border_transit: false
+  coastal_water_crossing: "verified_bridge_or_year_round_ferry_only"
+  min_shared_boundary_m: 25.0
+  separate_external_from_internal_perimeter: true
+  one_line_rule: "International borders and seas fix outer sovereignty; constituencies never jump across water without a verified bridge or year-round ferry."
+  constitutional_anchor: "Article 1 sovereign territory & Delimitation Act geographic compactness"
+  citizen_benefit: "Prevents absurd water-jumping seats across gulfs or estuaries and protects coastal districts from having all inland borders erased."
+
+sparse_exception_esre:
+  id: "L1-ESRE-SPARSE"
+  enabled: true
+  max_density_per_km2: 25.0
+  min_frontier_lulc_share: 0.60
+  min_worst_season_travel_minutes: 180.0
+  max_all_weather_corridors: 2
+  min_boundary_barrier_share: 0.70
+  min_external_domination_share: 0.65
+  one_line_rule: "An under-quota sparse region receives its own Assembly seat only when objective terrain, density, worst-season travel time, and electoral-domination metrics prove merging would abandon it."
+  constitutional_anchor: "Substantive democratic representation for geographically isolated frontier communities"
+  citizen_benefit: "Protects genuinely unreachable regions like Lahaul & Spiti without letting politicians carve out fake pocket districts for extra seats."
+
+districts:
+  id: "L1-DISTRICTS-OVERLAP"
+  starting_baseline: "current_lgd"
+  ac_contained_in_proposed_district: true
+  anchor_district_hq_and_state_capital: true
+  min_area_iou: 0.55
+  min_retained_pop_share: 0.65
+  min_internal_perimeter_retention: 0.50
+  prefer_whole_subdistrict_transfers: true
+  one_line_rule: "Start from current LGD districts and adjust borders along whole talukas or peripheral panchayats when needed for ±10% parity while keeping every district's HQ anchored and major geographic overlap intact."
+  constitutional_anchor: "Administrative alignment under Delimitation Act s.9(1)(a) reconciled with Article 170 parity"
+  citizen_benefit: "Ensures every MLA works inside one district administration while preventing districts from being abolished or distorted beyond recognition."
+
+hierarchy_and_costs:
+  id: "L1-SPATIAL-COSTS"
+  keep_villages_whole: true
+  urban_ward_disaggregation_threshold_pop: 60000
+  ac_objective_weights:
+    population_variance: 40.0
+    gp_split_penalty: 18.0
+    subdistrict_split_penalty: 6.0
+    severed_cohesion_weight: 10.0
+    natural_barrier_cut_bonus: 8.0
+    hub_travel_time_weight: 5.0
+  pc_objective_weights:
+    population_variance: 40.0
+    district_split_penalty: 12.0
+    severed_pc_cohesion_weight: 14.0
+    cut_perimeter_weight: 4.0
+  seventh_schedule_multipliers:
+    water_irrigation: {ac: 3, pc: 1, schedule: "State List Entry 17"}
+    grazing_commons: {ac: 3, pc: 1, schedule: "State List Entries 15, 18"}
+    local_health_edu_market: {ac: 3, pc: 1, schedule: "State List Entries 6, 28"}
+    road_transport: {ac: 2, pc: 1, schedule: "State List Entry 13"}
+    community_forest_belt: {ac: 2, pc: 2, schedule: "Concurrent List Entry 17A"}
+    interdistrict_river_basin: {ac: 1, pc: 3, schedule: "Union List Entry 56"}
+    rail_corridor: {ac: 0, pc: 3, schedule: "Union List Entry 22"}
+    national_highway_port: {ac: 1, pc: 3, schedule: "Union List Entries 23, 27"}
+  one_line_rule: "Keep villages and Gram Panchayats intact, follow unbridged rivers and protected cores as natural boundaries, and weight shared canals, pastures, roads, and railways by Seventh Schedule legislative duties."
+  constitutional_anchor: "Article 243G (Panchayats) & Article 246 / Seventh Schedule federal division of powers"
+  citizen_benefit: "Places residents with the neighbours who share their daily roads, markets, water channels, and forests under the legislator actually empowered to solve those issues."
+
+reservations:
+  id: "L1-RESERVATIONS"
+  stage: "post_freeze"
+  st_ranking: "descending_share"
+  sc_ac_dispersal: "district_proportional_capacity"
+  sc_pc_dispersal: "regional_non_adjacent_spread"
+  womens_reservation_numerator: 1
+  womens_reservation_denominator: 3
+  one_line_rule: "Designate ST, geographically dispersed SC, and one-third Women's seats strictly after boundaries are mathematically frozen."
+  constitutional_anchor: "Articles 330, 332, 330A, 332A & Delimitation Act s.9(1)(c)-(d)"
+  citizen_benefit: "Fulfills constitutional affirmative representation transparently without allowing boundary lines to be manipulated around reserved communities."

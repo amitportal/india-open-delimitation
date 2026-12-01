@@ -1,0 +1,22 @@
+# Hugging Face Jobs / Open Volunteer Compute Runner Specification
+# Run any state shard deterministically on commodity CPU hardware:
+#   hf jobs run --flavor cpu-upgrade --image ghcr.io/india-open-delimitation/runner:v1 \
+#     -- execute /work/shard --output /work/out
+apiVersion: open-delimitation/v1
+kind: ComputeJobSpec
+metadata:
+  name: india-open-delimitation-state-runner
+  license: AGPL-3.0
+resources:
+  cpu: "8-16 vCPU"
+  memory: "8Gi"
+  gpu: "none (CPU CP-SAT + ReCom)"
+  estimated_runtime_minutes:
+    small_state: 1
+    large_state_gujarat: 4
+    uttar_pradesh_2027: 12
+verification:
+  deterministic_morton_ordering: true
+  require_firewall_audit: true
+  require_population_conservation: true
+  require_assignments_sha256_match: true

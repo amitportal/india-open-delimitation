@@ -1,0 +1,42 @@
+name: Constitutional Firewall, Tests & Distributed Shard Runner
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      state:
+        description: "State shard to verify (gujarat or himachal)"
+        required: true
+        default: "himachal"
+        type: choice
+        options:
+          - himachal
+          - gujarat
+
+jobs:
+  firewall-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Sync environment
+        run: uv sync
+      - name: Run constitutional anti-abuse & mathematical invariant suite
+        run: uv run pytest -v
+
+  verify-static-site:
+    runs-on: ubuntu-latest
+    needs: firewall-and-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv sync
+      - name: Build static workbench bundle
+        run: uv run open-delimitation build-site --output dist
+      - name: Upload static preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-delimitation-workbench
+          path: dist/

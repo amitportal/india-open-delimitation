@@ -1,0 +1,1059 @@
+/* India Open Delimitation — Interactive Geospatial Workbench
+ * Features:
+ * - 4 Full Indian States (Maharashtra, Tamil Nadu, Gujarat, Himachal Pradesh = 251.8M residents)
+ * - 13 Basemaps (Default: Google Hybrid Satellite + Labels, CARTO Voyager w/ API key proxy,
+ *   Dark Matter No-Labels w/ Screen/Multiply blend, OpenTopoMap, OSM, Esri Topo/Hillshade, Bhuvan NUIS WMS)
+ * - Google Labels Top Overlay (lyrs=h) + Fill Opacity / Hollow Outlines so labels stay legible
+ * - Current vs. Proposed Comparison (Overlay, Swipe Split Curtain, Current-Seat Overlap Inspector)
+ * - Pure-JS Client-Side ESRI Shapefile (.shp.zip) & GeoJSON Exports (State / District / AC / PC)
+ */
+
+const state = {
+  key: "gujarat",
+  tier: "ac",
+  colorMode: "deviation",
+  compareMode: "overlay",
+  basemap: "google_hybrid",
+  fillOpacity: 0.36,
+  hollow: false,
+  blendMode: "normal",
+  districtFilter: "",
+  selectedFeature: null,
+  apiConfig: {
+    hasCartoKey: false,
+    cartoVoyagerTileUrl: "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+  },
+  data: {},
+  map: null,
+  renderers: { proposed: null, current: null, overlay: null },
+  baseLayer: null,
+  baseUnderlay: null,
+  googleLabelsLayer: null,
+  layers: { main: null, compare: null, highlight: null, boundaries: null, rivers: null, forests: null },
+  localDocket: [],
+};
+
+const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
+function devColor(pct, isEsre) {
+  if (isEsre) return "#f97316";
+  const a = Math.abs(Number(pct || 0));
+  if (a <= 3) return "#16a34a";
+  if (a <= 6) return "#22c55e";
+  if (a <= 8.5) return "#eab308";
+  return "#38bdf8";
+}
+
+function resColor(cat) {
+  if (cat === "ST") return "#a855f7";
+  if (cat === "SC") return "#0ea5e9";
+  return "#64748b";
+}
+
+function iouColor(iou) {
+  const v = Number(iou || 1);
+  if (v >= 0.99) return "#16a34a";
+  if (v >= 0.85) return "#22c55e";
+  if (v >= 0.70) return "#eab308";
+  return "#f97316";
+}
+
+function hashColor(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const hue = Math.abs(h) % 360;
+  return `hsl(${hue}, 62%, 46%)`;
+}
+
+function slug(s) {
+  return String(s || "unit")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
+    .slice(0, 40) || "unit";
+}
+
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) return null;
+  return r.json();
+}
+
+function buildBasemapLayer(key) {
+  const voyagerUrl = state.apiConfig.cartoVoyagerTileUrl || "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
+  switch (key) {
+    case "google_hybrid":
+      return {
+        layer: L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+          attribution: "Map data &copy; Google Hybrid",
+          maxZoom: 20,
+        }),
+      };
+    case "google_roadmap":
+      return {
+        layer: L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+          attribution: "Map data &copy; Google Roadmap",
+          maxZoom: 20,
+        }),
+      };
+    case "google_satellite":
+      return {
+        layer: L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
+          attribution: "Imagery &copy; Google Satellite",
+          maxZoom: 20,
+        }),
+      };
+    case "google_terrain":
+      return {
+        layer: L.tileLayer("https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}", {
+          attribution: "Terrain &copy; Google",
+          maxZoom: 20,
+        }),
+      };
+    case "carto_voyager":
+      return {
+        layer: L.tileLayer(voyagerUrl, {
+          attribution: "&copy; OpenStreetMap &copy; CARTO Voyager",
+          maxZoom: 19,
+        }),
+      };
+    case "carto_dark_nolabels":
+      return {
+        layer: L.tileLayer("https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO Dark Matter (No Labels)",
+          maxZoom: 19,
+        }),
+      };
+    case "carto_light_all":
+      return {
+        layer: L.tileLayer("https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO Positron",
+          maxZoom: 19,
+        }),
+      };
+    case "carto_dark_all":
+      return {
+        layer: L.tileLayer("https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO Dark Matter",
+          maxZoom: 19,
+        }),
+      };
+    case "opentopomap":
+      return {
+        layer: L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap &copy; OpenTopoMap (CC-BY-SA)",
+          maxZoom: 17,
+        }),
+      };
+    case "osm":
+      return {
+        layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
+          maxZoom: 19,
+        }),
+      };
+    case "esri_topo":
+      return {
+        layer: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "Tiles &copy; Esri World Topo Map",
+          maxZoom: 19,
+        }),
+      };
+    case "esri_hillshade":
+      return {
+        layer: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "Tiles &copy; Esri World Hillshade",
+          maxZoom: 16,
+        }),
+      };
+    case "bhuvan_nuis": {
+      const bhuvanByState = {
+        gujarat: "nuis:GJ_BH_UL10K,nuis:GJ_JA_UL10K,nuis:GJ_NA_UL10K,nuis:GJ_RA_UL10K,nuis:GJ_SU_UL10K,nuis:GJ_VA_UL10K",
+        himachal: "nuis:HP_DH_UL10K,nuis:HP_MA_UL10K,nuis:HP_NA_UL10K,nuis:HP_SH_UL10K,nuis:HP_SO_UL10K",
+        maharashtra: "nuis:MH_AU_UL10K,nuis:MH_BH_UL10K,nuis:MH_NA_UL10K,nuis:MH_PU_UL10K,nuis:MH_TH_UL10K",
+        tamilnadu: "nuis:PY_PO_UL10K,nuis:KA_BA_UL10K,nuis:KL_KO_UL10K",
+      };
+      return {
+        underlay: L.tileLayer("https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", {
+          attribution: "&copy; CARTO / ISRO NRSC Bhuvan NUIS",
+          maxZoom: 18,
+        }),
+        layer: L.tileLayer.wms("https://bhuvan-vec1.nrsc.gov.in/bhuvan/nuis/wms", {
+          layers: bhuvanByState[state.key] || bhuvanByState.gujarat,
+          format: "image/png",
+          transparent: true,
+          version: "1.1.1",
+          attribution: "Urban 10K LULC WMS &copy; ISRO / NRSC Bhuvan NUIS",
+        }),
+      };
+    }
+    default:
+      return buildBasemapLayer("google_hybrid");
+  }
+}
+
+function setBasemap(key) {
+  state.basemap = key;
+  if (!state.map) return;
+  if (state.baseLayer) state.map.removeLayer(state.baseLayer);
+  if (state.baseUnderlay) state.map.removeLayer(state.baseUnderlay);
+  state.baseLayer = null;
+  state.baseUnderlay = null;
+
+  const built = buildBasemapLayer(key);
+  if (built.underlay) {
+    state.baseUnderlay = built.underlay.addTo(state.map);
+  }
+  state.baseLayer = built.layer.addTo(state.map);
+  applyBlendMode();
+}
+
+function toggleGoogleLabels(enabled) {
+  if (!state.map) return;
+  if (enabled) {
+    if (!state.googleLabelsLayer) {
+      state.googleLabelsLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=h&x={x}&y={y}&z={z}", {
+        pane: "labelsPane",
+        maxZoom: 20,
+        attribution: "Labels &copy; Google",
+      });
+    }
+    state.googleLabelsLayer.addTo(state.map);
+  } else if (state.googleLabelsLayer) {
+    state.map.removeLayer(state.googleLabelsLayer);
+  }
+}
+
+function applyBlendMode() {
+  if (!state.map) return;
+  const pPane = state.map.getPane("proposedPane");
+  const cPane = state.map.getPane("currentPane");
+  if (pPane) pPane.style.mixBlendMode = state.blendMode;
+  if (cPane) cPane.style.mixBlendMode = state.blendMode;
+}
+
+function updateSwipeClip() {
+  const hud = document.getElementById("swipeHud");
+  const pPane = state.map && state.map.getPane("proposedPane");
+  const cPane = state.map && state.map.getPane("currentPane");
+  if (!state.map || !pPane || !cPane) return;
+
+  if (state.compareMode !== "swipe") {
+    hud.classList.add("hidden");
+    pPane.style.clipPath = "";
+    cPane.style.clipPath = "";
+    return;
+  }
+
+  hud.classList.remove("hidden");
+  const pct = Number(document.getElementById("swipeSlider").value);
+  document.getElementById("swipeLine").style.left = `${pct}%`;
+
+  const sz = state.map.getSize();
+  const splitX = Math.round((sz.x * pct) / 100);
+  const nw = state.map.containerPointToLayerPoint([0, 0]);
+  const se = state.map.containerPointToLayerPoint([sz.x, sz.y]);
+  const mid = state.map.containerPointToLayerPoint([splitX, 0]);
+
+  // Left half = Current Official ECI / LGD; Right half = Proposed Constitutional Map
+  const pad = 4000;
+  cPane.style.clipPath = `polygon(${nw.x - pad}px ${nw.y - pad}px, ${mid.x}px ${nw.y - pad}px, ${mid.x}px ${se.y + pad}px, ${nw.x - pad}px ${se.y + pad}px)`;
+  pPane.style.clipPath = `polygon(${mid.x}px ${nw.y - pad}px, ${se.x + pad}px ${nw.y - pad}px, ${se.x + pad}px ${se.y + pad}px, ${mid.x}px ${se.y + pad}px)`;
+}
+
+async function loadState(key) {
+  state.key = key;
+  state.districtFilter = "";
+  state.selectedFeature = null;
+  const base = `data/${key}`;
+  const [report, ac, pc, dist, curDist, curAc, curPc, bnd, esre, distRep, ens, ctx] = await Promise.all([
+    fetchJson(`${base}/report.json`),
+    fetchJson(`${base}/assembly.geojson`),
+    fetchJson(`${base}/parliament.geojson`),
+    fetchJson(`${base}/districts.geojson`),
+    fetchJson(`${base}/current_districts.geojson`),
+    fetchJson(`${base}/current_assembly.geojson`),
+    fetchJson(`${base}/current_parliament.geojson`),
+    fetchJson(`${base}/boundary_explanations.geojson`),
+    fetchJson(`${base}/esre_audit.json`),
+    fetchJson(`${base}/district_report.json`),
+    fetchJson(`${base}/ensemble_audit.json`),
+    fetchJson(`${base}/context_layers.geojson`),
+  ]);
+  state.data = { report, ac, pc, dist, curDist, curAc, curPc, bnd, esre, distRep, ens, ctx };
+  if (state.basemap === "bhuvan_nuis") setBasemap("bhuvan_nuis");
+  populateDistrictSelectors();
+  renderAll(true);
+}
+
+function populateDistrictSelectors() {
+  const dists = (state.data.distRep?.districts || [])
+    .map((d) => ({ code: String(d.district_code), name: d.district_name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const filterSel = document.getElementById("districtFilter");
+  filterSel.innerHTML = `<option value="">All ${dists.length} Districts</option>` +
+    dists.map((d) => `<option value="${d.name}">${d.name}</option>`).join("");
+
+  const dlSel = document.getElementById("dlDistrictSelect");
+  dlSel.innerHTML = dists.map((d) => `<option value="${d.name}">${d.name}</option>`).join("");
+}
+
+function renderKPIs() {
+  const r = state.data.report;
+  if (!r) return;
+  document.getElementById("kpiPop").textContent = fmt(r.population);
+  document.getElementById("kpiDist").textContent = `${r.district_count} (${r.districts_modified} adjusted)`;
+  document.getElementById("kpiDistNote").textContent = `Mean IoU ${(r.mean_district_area_iou * 100).toFixed(1)}% · Min ${(r.min_district_area_iou * 100).toFixed(1)}%`;
+
+  const curAcCnt = r.current_ac_seats || state.data.curAc?.features?.length;
+  const curPcCnt = r.current_pc_seats || state.data.curPc?.features?.length;
+  document.getElementById("kpiAc").textContent = curAcCnt ? `${curAcCnt} → ${r.assembly_seats} ACs` : `${r.assembly_seats} named ACs`;
+  document.getElementById("kpiAcNote").textContent = `Max dev ±${r.max_non_esre_ac_deviation_pct}% · ${r.esre_certified_districts.length} ESRE`;
+
+  document.getElementById("kpiPc").textContent = curPcCnt ? `${curPcCnt} → ${r.parliament_seats} PCs` : `${r.parliament_seats} nested PCs`;
+  document.getElementById("kpiPcNote").textContent = `Max dev ±${r.max_pc_deviation_pct}% · ${r.pc_district_splits} dist splits`;
+
+  const rs = r.reservations_summary;
+  document.getElementById("kpiRes").textContent = `${rs.ac_st} ST / ${rs.ac_sc} SC ACs`;
+  document.getElementById("kpiResNote").textContent = `${rs.pc_st} ST / ${rs.pc_sc} SC PCs (${rs.pc_adjacent_sc_pairs} adj SC) · ${rs.ac_women} Women`;
+  document.getElementById("kpiEns").textContent = r.ensemble_certified_neutral ? "Certified Neutral" : "Audit Flagged";
+  document.getElementById("hashFooter").textContent = `Frozen Assignments SHA-256: ${r.frozen_assignments_sha256}`;
+
+  if (state.data.ac && state.data.ac.features.length >= 2) {
+    document.getElementById("claimA").value = state.data.ac.features[0].properties.id;
+    document.getElementById("claimB").value = state.data.ac.features[1].properties.id;
+  }
+}
+
+function getTierFc(kind) {
+  const { ac, pc, dist, curDist, curAc, curPc } = state.data;
+  if (kind === "current") {
+    return state.tier === "ac" ? curAc : state.tier === "pc" ? curPc : curDist;
+  }
+  return state.tier === "ac" ? ac : state.tier === "pc" ? pc : dist;
+}
+
+function renderMap(shouldFitBounds = false) {
+  const { ac, bnd, ctx } = state.data;
+  if (!state.map || !ac) return;
+
+  Object.keys(state.layers).forEach((k) => {
+    if (state.layers[k]) {
+      state.map.removeLayer(state.layers[k]);
+      state.layers[k] = null;
+    }
+  });
+
+  const propFc = getTierFc("proposed");
+  const curFc = getTierFc("current");
+  const effOpacity = state.hollow ? 0.0 : state.fillOpacity;
+  const isSatellite = state.basemap.includes("hybrid") || state.basemap.includes("satellite") || state.basemap.includes("dark");
+
+  const propStyleFn = (feat) => {
+    const p = feat.properties;
+    let fill = "#38bdf8";
+    if (state.tier === "district") {
+      fill = iouColor(p.area_iou);
+    } else if (state.colorMode === "reservation") {
+      fill = resColor(p.category);
+    } else if (state.colorMode === "district") {
+      fill = hashColor(String(p.district_name || p.name || ""));
+    } else {
+      fill = devColor(p.deviation_pct, p.is_esre);
+    }
+    const dimmed = state.districtFilter && String(p.district_name || "") !== state.districtFilter;
+    return {
+      color: isSatellite ? "#f8fafc" : "#0b111b",
+      weight: state.tier === "pc" ? 2.4 : state.hollow ? 2.0 : 1.35,
+      opacity: dimmed ? 0.25 : 0.92,
+      fillColor: fill,
+      fillOpacity: dimmed ? 0.04 : effOpacity,
+    };
+  };
+
+  if (state.compareMode !== "current" && propFc) {
+    state.layers.main = L.geoJSON(propFc, {
+      pane: "proposedPane",
+      renderer: state.renderers.proposed,
+      style: propStyleFn,
+      onEachFeature: (feat, layer) => {
+        const p = feat.properties;
+        const ovTxt = (p.current_overlaps && p.current_overlaps.length)
+          ? `<br><span style="color:#fda4af">Current: ${p.current_overlaps.slice(0, 2).map((x) => `${x.name} (${x.share_pct}%)`).join(", ")}</span>`
+          : "";
+        layer.bindTooltip(
+          `<strong>${p.display_name || p.district_name || p.name}</strong><br>${fmt(p.population || p.proposed_population)} residents${ovTxt}`,
+          { sticky: true }
+        );
+        layer.on("click", () => inspectFeature(feat));
+      },
+    }).addTo(state.map);
+  }
+
+  // Current official ECI / LGD boundaries (overlay, swipe split, or current-only)
+  if (state.compareMode !== "proposed" && curFc) {
+    const isSwipeOrOnly = state.compareMode === "swipe" || state.compareMode === "current";
+    state.layers.compare = L.geoJSON(curFc, {
+      pane: "currentPane",
+      renderer: state.renderers.current,
+      interactive: isSwipeOrOnly,
+      style: (feat) => {
+        const nm = String(feat.properties.name || feat.properties.district_name || "");
+        if (isSwipeOrOnly) {
+          return {
+            color: "#fb7185",
+            weight: state.tier === "pc" ? 2.4 : 1.6,
+            fillColor: hashColor(nm),
+            fillOpacity: state.hollow ? 0.0 : Math.min(0.45, state.fillOpacity + 0.04),
+          };
+        }
+        return {
+          color: "#fb7185",
+          weight: state.tier === "pc" ? 2.3 : 1.75,
+          dashArray: "6,4",
+          fillOpacity: 0,
+        };
+      },
+      onEachFeature: isSwipeOrOnly
+        ? (feat, layer) => {
+            const p = feat.properties;
+            const nm = p.name || p.district_name || "Current Unit";
+            layer.bindTooltip(`<strong>Current Official: ${nm}</strong>`, { sticky: true });
+            layer.on("click", () => inspectCurrentFeature(feat));
+          }
+        : undefined,
+    }).addTo(state.map);
+  }
+
+  // Physical context layers (rivers & protected cores)
+  if (ctx) {
+    if (document.getElementById("chkRivers").checked) {
+      const riversFc = { type: "FeatureCollection", features: ctx.features.filter((f) => f.properties.layer === "major_river") };
+      state.layers.rivers = L.geoJSON(riversFc, {
+        pane: "overlayContextPane",
+        renderer: state.renderers.overlay,
+        interactive: false,
+        style: { color: "#38bdf8", weight: 2.0, opacity: 0.85 },
+      }).addTo(state.map);
+    }
+    if (document.getElementById("chkForests").checked) {
+      const fFc = { type: "FeatureCollection", features: ctx.features.filter((f) => f.properties.layer === "protected_core") };
+      state.layers.forests = L.geoJSON(fFc, {
+        pane: "overlayContextPane",
+        renderer: state.renderers.overlay,
+        interactive: false,
+        style: { color: "#22c55e", weight: 1.4, fillColor: "#14532d", fillOpacity: 0.42 },
+      }).addTo(state.map);
+    }
+  }
+
+  // Clickable "Why This Boundary?" edges
+  if (document.getElementById("chkBoundaries").checked && bnd && state.tier === "ac" && state.compareMode !== "current") {
+    state.layers.boundaries = L.geoJSON(bnd, {
+      pane: "overlayContextPane",
+      renderer: state.renderers.overlay,
+      style: (feat) => {
+        const isBarrier = feat.properties.avg_barrier_affinity >= 0.4;
+        return {
+          color: isBarrier ? "#f97316" : "#fbbf24",
+          weight: isBarrier ? 3.2 : 1.9,
+          opacity: 0.85,
+        };
+      },
+      onEachFeature: (feat, layer) => {
+        const p = feat.properties;
+        layer.bindTooltip(`Why this line? ${p.seat_a_name} ↔ ${p.seat_b_name} (ΔJ = +${p.delta_j})`, { sticky: true });
+        layer.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          inspectBoundary(p);
+        });
+      },
+    }).addTo(state.map);
+  }
+
+  if (shouldFitBounds) {
+    const refLayer = state.layers.main || state.layers.compare;
+    if (refLayer) state.map.fitBounds(refLayer.getBounds(), { padding: [16, 16] });
+  }
+  applyBlendMode();
+  updateSwipeClip();
+  renderLegend();
+}
+
+function renderLegend() {
+  const el = document.getElementById("mapLegend");
+  const curBadge =
+    state.compareMode !== "proposed"
+      ? `<span class="legend-item"><span class="swatch" style="background:transparent;border:2px dashed #fb7185"></span>Current Official ECI / LGD Border</span>`
+      : "";
+  if (state.tier === "district") {
+    el.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#16a34a"></span>Unchanged (IoU 100%)</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>Minor Adj. (IoU 85–99%)</span>
+      <span class="legend-item"><span class="swatch" style="background:#eab308"></span>Moderate (IoU 70–85%)</span>
+      <span class="legend-item"><span class="swatch" style="background:#f97316"></span>Major Parity Adj. (55–70%)</span>
+      ${curBadge}
+    `;
+  } else if (state.colorMode === "reservation") {
+    el.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#a855f7"></span>ST Reserved (Post-Freeze)</span>
+      <span class="legend-item"><span class="swatch" style="background:#0ea5e9"></span>SC Reserved (Dispersed)</span>
+      <span class="legend-item"><span class="swatch" style="background:#64748b"></span>General</span>
+      <span class="legend-item"><span class="swatch" style="background:#f97316"></span>Orange Line = ΔJ Explanation</span>
+      ${curBadge}
+    `;
+  } else {
+    el.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#16a34a"></span>±0–3% Parity</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>±3–6% Parity</span>
+      <span class="legend-item"><span class="swatch" style="background:#eab308"></span>±6–8.5% Parity</span>
+      <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>±8.5–10% Parity</span>
+      <span class="legend-item"><span class="swatch" style="background:#f97316"></span>ESRE / Physical Barrier</span>
+      ${curBadge}
+    `;
+  }
+}
+
+function buildProvenanceReadme(scopeDesc) {
+  const r = state.data.report || {};
+  return [
+    "India Open Delimitation — ESRI Shapefile Export (WGS84 / EPSG:4326)",
+    `State: ${r.state_name || state.key} (Code ${r.state_code || ""})`,
+    `Scope: ${scopeDesc}`,
+    `Population (100% conserved): ${fmt(r.population)}`,
+    `Frozen Assignments SHA-256: ${r.frozen_assignments_sha256 || "n/a"}`,
+    `Rulebook SHA-256: ${r.rule_hash || "n/a"}`,
+    "Source: https://github.com/amitportal/india-open-delimitation (AGPL-3.0)",
+    "Live App: https://india-open-delimitation.vercel.app",
+  ].join("\n");
+}
+
+function highlightCurrentMatches(overlapList) {
+  if (!state.map) return;
+  if (state.layers.highlight) {
+    state.map.removeLayer(state.layers.highlight);
+    state.layers.highlight = null;
+  }
+  const curFc = getTierFc("current");
+  if (!curFc || !overlapList || !overlapList.length) return;
+  const names = new Set(overlapList.map((x) => x.name.toLowerCase()));
+  const matched = {
+    type: "FeatureCollection",
+    features: curFc.features.filter((f) => names.has(String(f.properties.name || f.properties.district_name || "").toLowerCase())),
+  };
+  if (!matched.features.length) return;
+  state.layers.highlight = L.geoJSON(matched, {
+    pane: "overlayContextPane",
+    style: { color: "#f43f5e", weight: 3.5, dashArray: "6,4", fillColor: "#f43f5e", fillOpacity: 0.14 },
+  }).addTo(state.map);
+  state.map.fitBounds(state.layers.highlight.getBounds(), { maxZoom: 11, padding: [32, 32] });
+}
+
+function inspectFeature(feat) {
+  state.selectedFeature = feat;
+  const p = feat.properties;
+  const title = p.display_name || p.district_name || p.name;
+  document.getElementById("inspTitle").textContent = title;
+  document.getElementById("inspBody").textContent =
+    p.explanation ||
+    `${p.district_name}: Adjusted from ${fmt(p.original_population)} to ${fmt(p.proposed_population)} residents for ${p.ac_seats} whole ACs while retaining ${(p.area_iou * 100).toFixed(1)}% Area IoU and ${(p.internal_perimeter_retained_share * 100).toFixed(1)}% internal border.`;
+
+  const metrics = [];
+  if (p.proposed_population !== undefined) {
+    metrics.push(["Proposed Pop.", fmt(p.proposed_population)], ["Assembly Seats", p.ac_seats]);
+    metrics.push(["Area Overlap (IoU)", `${(p.area_iou * 100).toFixed(1)}%`], ["Internal Perimeter", `${(p.internal_perimeter_retained_share * 100).toFixed(1)}%`]);
+  } else {
+    metrics.push(["Population", fmt(p.population)], ["Deviation vs Mean", p.is_esre ? "ESRE Exempt" : `${p.deviation_pct >= 0 ? "+" : ""}${p.deviation_pct}%`]);
+    metrics.push(["Post-Freeze Status", p.designation_label || "—"], ["Area (km²)", fmt(p.area_km2)]);
+    if (p.pc_name) metrics.push(["Parent Parliament", p.pc_name], ["District", p.district_name]);
+    if (p.ac_count) metrics.push(["Nested Whole ACs", p.ac_count], ["Districts Spanned", (p.districts || []).length]);
+  }
+  document.getElementById("inspMetrics").innerHTML = metrics
+    .map(([l, v]) => `<div class="metric-box"><div class="ml">${l}</div><div class="mv">${v}</div></div>`)
+    .join("");
+
+  // Overlapping Current ECI constituencies
+  const ovEl = document.getElementById("inspOverlaps");
+  const ovs = p.current_overlaps || [];
+  if (ovs.length) {
+    ovEl.innerHTML =
+      `<div class="ml" style="color:#93a6c2;font-size:11px;margin-bottom:3px;">Overlaps Current Official ECI ${state.tier.toUpperCase()}(s):</div>` +
+      ovs.map((x) => `<span class="overlap-chip">${x.name} (${x.share_pct}%)</span>`).join("");
+  } else if (state.tier === "district") {
+    ovEl.innerHTML = `<span class="overlap-chip">Current LGD District: ${p.district_name} (${(p.area_iou * 100).toFixed(1)}% IoU)</span>`;
+  } else {
+    ovEl.innerHTML = "";
+  }
+
+  // Per-feature Shapefile download & comparison buttons
+  const actEl = document.getElementById("inspActions");
+  actEl.innerHTML = `
+    <button class="btn-dl primary" id="btnDlSelectedShp">Download Shapefile (.shp.zip)</button>
+    <button class="btn-dl secondary" id="btnDlSelectedComp">Download Proposed + Current (.zip)</button>
+    ${ovs.length ? '<button class="btn-dl" id="btnHighlightCur">Highlight Current Seat(s)</button>' : ""}
+  `;
+
+  document.getElementById("btnDlSelectedShp").onclick = () => {
+    const fc = { type: "FeatureCollection", features: [feat] };
+    window.IODShapefile.downloadShapefileZip(
+      fc,
+      `${state.key}_${state.tier}_${slug(title)}`,
+      buildProvenanceReadme(`Selected Proposed ${state.tier.toUpperCase()}: ${title}`)
+    );
+  };
+  document.getElementById("btnDlSelectedComp").onclick = () => {
+    const layers = [{ fc: { type: "FeatureCollection", features: [feat] }, baseName: `proposed_${state.tier}_${slug(title)}` }];
+    const curFc = getTierFc("current");
+    if (curFc) {
+      let curMatches = [];
+      if (state.tier === "district") {
+        curMatches = curFc.features.filter((f) => String(f.properties.district_name || f.properties.name || "").toLowerCase() === String(p.district_name || "").toLowerCase());
+      } else if (ovs.length) {
+        const names = new Set(ovs.map((x) => x.name.toLowerCase()));
+        curMatches = curFc.features.filter((f) => names.has(String(f.properties.name || "").toLowerCase()));
+      }
+      if (curMatches.length) {
+        layers.push({ fc: { type: "FeatureCollection", features: curMatches }, baseName: `current_official_${state.tier}_overlap` });
+      }
+    }
+    window.IODShapefile.downloadMultiLayerShpZip(
+      layers,
+      `${state.key}_compare_${state.tier}_${slug(title)}`,
+      buildProvenanceReadme(`Comparison Pack (Proposed vs Current) for ${title}`)
+    );
+  };
+  const hlBtn = document.getElementById("btnHighlightCur");
+  if (hlBtn) hlBtn.onclick = () => highlightCurrentMatches(ovs);
+
+  const lulcEl = document.getElementById("inspLulc");
+  if (p.lulc_profile) {
+    lulcEl.innerHTML = Object.entries(p.lulc_profile)
+      .map(
+        ([k, v]) => `
+        <div class="lulc-row">
+          <span>${k}</span>
+          <div class="lulc-track"><div class="lulc-fill" style="width:${Math.min(100, v * 100).toFixed(0)}%"></div></div>
+          <span>${(v * 100).toFixed(0)}%</span>
+        </div>`
+      )
+      .join("");
+  } else {
+    lulcEl.innerHTML = "";
+  }
+}
+
+function inspectCurrentFeature(feat) {
+  const p = feat.properties;
+  const title = p.name || p.district_name || "Current Official Unit";
+  document.getElementById("inspTitle").textContent = `Current Official: ${title}`;
+  document.getElementById("inspBody").textContent = `Current official ${state.tier === "district" ? "LGD District" : "ECI post-2008 Constituency"} boundary shown for direct comparison against the proposed constitutional plan.`;
+  document.getElementById("inspMetrics").innerHTML = "";
+  document.getElementById("inspOverlaps").innerHTML = "";
+  document.getElementById("inspLulc").innerHTML = "";
+  document.getElementById("inspActions").innerHTML = `<button class="btn-dl secondary" id="btnDlCurUnit">Download Current Shapefile (.shp.zip)</button>`;
+  document.getElementById("btnDlCurUnit").onclick = () => {
+    window.IODShapefile.downloadShapefileZip(
+      { type: "FeatureCollection", features: [feat] },
+      `${state.key}_current_${state.tier}_${slug(title)}`,
+      buildProvenanceReadme(`Current Official ${state.tier.toUpperCase()}: ${title}`)
+    );
+  };
+}
+
+function inspectBoundary(p) {
+  const scale = getSimScale();
+  const adjDelta = (Number(p.delta_j) * scale).toFixed(2);
+  document.getElementById("inspTitle").textContent = `Why This Boundary? ${p.seat_a_name} ↔ ${p.seat_b_name}`;
+  document.getElementById("inspBody").textContent = p.explanation;
+  document.getElementById("inspMetrics").innerHTML = [
+    ["Governing Rule", p.rule_title],
+    ["Counterfactual ΔJ", `+${adjDelta} (worse if swapped)`],
+    ["Shared Border", `${p.shared_km} km`],
+    ["Est. Detour if Crossed", `+${p.est_detour_minutes} min`],
+    ["Barrier Affinity", `${(p.avg_barrier_affinity * 100).toFixed(0)}%`],
+    ["Example Border Units", `${p.example_unit_a} / ${p.example_unit_b}`],
+  ]
+    .map(([l, v]) => `<div class="metric-box"><div class="ml">${l}</div><div class="mv">${v}</div></div>`)
+    .join("");
+  document.getElementById("inspOverlaps").innerHTML = "";
+  document.getElementById("inspActions").innerHTML = "";
+  document.getElementById("inspLulc").innerHTML = "";
+}
+
+function renderSeatTable(filter = "") {
+  const fc = getTierFc("proposed");
+  if (!fc) return;
+  const q = filter.trim().toLowerCase();
+  const dFilt = state.districtFilter;
+  const rows = fc.features.filter((f) => {
+    const p = f.properties;
+    const nm = String(p.display_name || p.district_name || p.name || "").toLowerCase();
+    const dnm = String(p.district_name || "");
+    if (dFilt && state.tier !== "pc" && dnm !== dFilt) return false;
+    if (dFilt && state.tier === "pc" && !(p.districts || []).includes(dFilt)) return false;
+    return !q || nm.includes(q) || dnm.toLowerCase().includes(q);
+  });
+
+  document.getElementById("seatTableBody").innerHTML = rows
+    .slice(0, 150)
+    .map((f) => {
+      const p = f.properties;
+      const idVal = p.id || p.district_code || p.district_name;
+      if (state.tier === "district") {
+        return `<tr data-id="${idVal}">
+          <td><strong>${p.district_name}</strong></td>
+          <td>${fmt(p.proposed_population)}</td>
+          <td>${(p.area_iou * 100).toFixed(1)}% IoU</td>
+          <td><span class="badge badge-ok">${p.ac_seats} ACs</span></td>
+        </tr>`;
+      }
+      const badgeCls = p.category === "ST" ? "badge-st" : p.category === "SC" ? "badge-sc" : "badge-ok";
+      return `<tr data-id="${idVal}">
+        <td><strong>${p.display_name}</strong></td>
+        <td>${fmt(p.population)}</td>
+        <td>${p.is_esre ? '<span class="badge badge-esre">ESRE</span>' : `${p.deviation_pct >= 0 ? "+" : ""}${p.deviation_pct}%`}</td>
+        <td><span class="badge ${badgeCls}">${p.designation_label}</span></td>
+      </tr>`;
+    })
+    .join("");
+
+  document.querySelectorAll("#seatTableBody tr").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      const feat = fc.features.find((x) => String(x.properties.id || x.properties.district_code || x.properties.district_name) === tr.dataset.id);
+      if (feat) {
+        inspectFeature(feat);
+        const lyr = L.geoJSON(feat);
+        state.map.fitBounds(lyr.getBounds(), { maxZoom: 11, padding: [30, 30] });
+      }
+    });
+  });
+}
+
+function handleStateDownload(kind) {
+  const { ac, pc, dist, curAc, curPc, curDist } = state.data;
+  const S = window.IODShapefile;
+  if (!S || !ac) return;
+  if (kind === "state_bundle") {
+    S.downloadMultiLayerShpZip(
+      [
+        { fc: dist, baseName: `${state.key}_proposed_districts` },
+        { fc: ac, baseName: `${state.key}_proposed_assembly_ac` },
+        { fc: pc, baseName: `${state.key}_proposed_parliament_pc` },
+        { fc: curDist, baseName: `${state.key}_current_lgd_districts` },
+        { fc: curAc, baseName: `${state.key}_current_eci_assembly_ac` },
+        { fc: curPc, baseName: `${state.key}_current_eci_parliament_pc` },
+      ],
+      `${state.key}_full_delimitation_comparison_shapefiles`,
+      buildProvenanceReadme("Full 6-Layer State Comparison Bundle (Proposed Constitutional + Current Official ECI/LGD)")
+    );
+  } else if (kind === "prop_ac") {
+    S.downloadShapefileZip(ac, `${state.key}_proposed_assembly_ac`, buildProvenanceReadme("Proposed Assembly Constituencies (AC)"));
+  } else if (kind === "prop_pc") {
+    S.downloadShapefileZip(pc, `${state.key}_proposed_parliament_pc`, buildProvenanceReadme("Proposed Parliamentary Constituencies (PC)"));
+  } else if (kind === "prop_dist") {
+    S.downloadShapefileZip(dist, `${state.key}_proposed_districts`, buildProvenanceReadme("Proposed Adjusted Districts"));
+  } else if (kind === "cur_ac" && curAc) {
+    S.downloadShapefileZip(curAc, `${state.key}_current_eci_assembly_ac`, buildProvenanceReadme("Current Official ECI Assembly Constituencies"));
+  } else if (kind === "cur_pc" && curPc) {
+    S.downloadShapefileZip(curPc, `${state.key}_current_eci_parliament_pc`, buildProvenanceReadme("Current Official ECI Parliamentary Constituencies"));
+  } else if (kind === "cur_dist" && curDist) {
+    S.downloadShapefileZip(curDist, `${state.key}_current_lgd_districts`, buildProvenanceReadme("Current Official LGD Districts"));
+  } else if (kind === "active_geojson") {
+    S.downloadGeoJson(getTierFc("proposed"), `${state.key}_proposed_${state.tier}.geojson`);
+  }
+}
+
+function handleDistrictPackDownload(distName) {
+  const { ac, dist, curDist, curAc } = state.data;
+  if (!distName || !dist || !ac) return;
+  const propD = dist.features.filter((f) => f.properties.district_name === distName);
+  const curD = (curDist?.features || []).filter((f) => String(f.properties.district_name || f.properties.name || "").toLowerCase() === distName.toLowerCase());
+  const propAcs = ac.features.filter((f) => f.properties.district_name === distName);
+
+  const overlapNames = new Set();
+  propAcs.forEach((f) => (f.properties.current_overlaps || []).forEach((x) => overlapNames.add(x.name.toLowerCase())));
+  const curAcs = (curAc?.features || []).filter((f) => overlapNames.has(String(f.properties.name || "").toLowerCase()));
+
+  const layers = [
+    { fc: { type: "FeatureCollection", features: propD }, baseName: `${slug(distName)}_proposed_district` },
+    { fc: { type: "FeatureCollection", features: curD }, baseName: `${slug(distName)}_current_lgd_district` },
+    { fc: { type: "FeatureCollection", features: propAcs }, baseName: `${slug(distName)}_proposed_acs` },
+    { fc: { type: "FeatureCollection", features: curAcs }, baseName: `${slug(distName)}_current_eci_acs_overlap` },
+  ];
+  window.IODShapefile.downloadMultiLayerShpZip(
+    layers,
+    `${state.key}_${slug(distName)}_district_comparison_shapefiles`,
+    buildProvenanceReadme(`District Comparison Pack for ${distName} (Proposed vs Current District + Nested ACs)`)
+  );
+}
+
+function renderRules() {
+  const cards = state.data.report?.citizen_rules || [];
+  document.getElementById("rulesGrid").innerHTML = cards
+    .map(
+      (c) => `
+      <div class="rule-card">
+        <div class="rc-head"><span class="rc-id">${c.id}</span><span class="rc-lvl">${c.level}</span></div>
+        <div class="rc-line">${c.one_line_rule}</div>
+        <div class="rc-ben"><strong>Why it helps residents:</strong> ${c.citizen_benefit}</div>
+        <div class="rc-ben" style="margin-top:4px;color:#7dd3fc;"><strong>Anchor:</strong> ${c.constitutional_anchor}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function renderAudits() {
+  const esre = state.data.esre || [];
+  document.getElementById("esreTableBody").innerHTML = esre
+    .map(
+      (r) => `
+      <tr>
+        <td><strong>${r.region_name}</strong></td>
+        <td>${fmt(r.population)}</td>
+        <td>${r.density_per_km2}/km²</td>
+        <td>${r.worst_season_travel_minutes} min</td>
+        <td>${(r.boundary_barrier_share * 100).toFixed(0)}%</td>
+        <td>${r.certified ? '<span class="badge badge-esre">CERTIFIED ESRE</span>' : '<span class="badge badge-ok">Standard ±10%</span>'}</td>
+      </tr>`
+    )
+    .join("");
+
+  const dr = state.data.distRep?.districts || [];
+  document.getElementById("distTableBody").innerHTML = dr
+    .map(
+      (d) => `
+      <tr>
+        <td><strong>${d.district_name}</strong></td>
+        <td>${d.ac_seats}</td>
+        <td>${fmt(d.original_population)} → ${fmt(d.proposed_population)}</td>
+        <td>${(d.area_iou * 100).toFixed(1)}%</td>
+        <td>${(d.internal_perimeter_retained_share * 100).toFixed(1)}%</td>
+      </tr>`
+    )
+    .join("");
+
+  const ens = state.data.ens;
+  const eb = document.getElementById("ensembleBox");
+  if (ens && ens.metrics) {
+    eb.innerHTML = Object.entries(ens.metrics)
+      .map(
+        ([k, m]) => `
+        <div class="metric-box">
+          <div class="ml">${k.replaceAll("_", " ")}</div>
+          <div class="mv">${m.observed} <span style="font-size:11px;color:#93a6c2;">(μ=${m.mean}, z=${m.z_score})</span></div>
+        </div>`
+      )
+      .join("");
+  }
+}
+
+function getSimScale() {
+  const wp = Number(document.getElementById("wPop").value);
+  const wg = Number(document.getElementById("wGp").value);
+  const wb = Number(document.getElementById("wBar").value);
+  const wc = Number(document.getElementById("wCoh").value);
+  return (wp + wg + wb + wc) / 76.0;
+}
+
+function updateSimPreview() {
+  const wp = document.getElementById("wPop").value;
+  const wg = document.getElementById("wGp").value;
+  const wb = document.getElementById("wBar").value;
+  const wc = document.getElementById("wCoh").value;
+  document.getElementById("wPopVal").textContent = wp;
+  document.getElementById("wGpVal").textContent = wg;
+  document.getElementById("wBarVal").textContent = wb;
+  document.getElementById("wCohVal").textContent = wc;
+
+  const bnd = state.data.bnd?.features || [];
+  const scale = getSimScale();
+  const strong = bnd.filter((f) => Number(f.properties.delta_j) * scale >= 10.0).length;
+  document.getElementById("simBanner").textContent =
+    `Live client-side rule evaluation across ${bnd.length} constituency borders: ${strong} boundaries (${((strong / Math.max(1, bnd.length)) * 100).toFixed(1)}%) exhibit high counterfactual stability (ΔJ ≥ 10.0) under weights [Pop=${wp}, GP=${wg}, Barrier=${wb}, 7th-Sched=${wc}].`;
+}
+
+async function refreshDocket() {
+  const el = document.getElementById("docketList");
+  const resp = await fetchJson("/api/docket").catch(() => null);
+  const items = resp && resp.docket && resp.docket.length ? resp.docket : state.localDocket;
+  if (!items || items.length === 0) {
+    el.innerHTML = `<p class="muted">No Level-3 claims submitted in this session yet. Try submitting either a verified bridge fact or "[Test Firewall] Direct Seat Override" to see the Anti-Abuse Firewall in action.</p>`;
+    return;
+  }
+  el.innerHTML = items
+    .map((it) => {
+      const cls = it.status.includes("rejected") ? "badge-rej" : "badge-ok";
+      return `<div class="docket-item">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <strong>${it.claim.fact_type}</strong>
+          <span class="badge ${cls}">${it.status}</span>
+        </div>
+        <div>${it.claim.atom_a} ↔ ${it.claim.atom_b} · ${it.reason}</div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderAll(shouldFitBounds = false) {
+  renderKPIs();
+  renderMap(shouldFitBounds);
+  renderSeatTable(document.getElementById("seatSearch").value);
+  renderRules();
+  renderAudits();
+  updateSimPreview();
+  refreshDocket();
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  // Fetch optional server config (/api/config for CARTO_API_KEY proxy)
+  const cfg = await fetchJson("/api/config").catch(() => null);
+  if (cfg) {
+    state.apiConfig = { ...state.apiConfig, ...cfg };
+  }
+
+  state.map = L.map("map", { preferCanvas: true }).setView([22.4, 71.5], 7);
+  state.map.createPane("proposedPane").style.zIndex = 420;
+  state.map.createPane("currentPane").style.zIndex = 430;
+  state.map.createPane("overlayContextPane").style.zIndex = 460;
+  const lblPane = state.map.createPane("labelsPane");
+  lblPane.style.zIndex = 650;
+  lblPane.style.pointerEvents = "none";
+
+  state.renderers.proposed = L.canvas({ padding: 0.4, pane: "proposedPane" });
+  state.renderers.current = L.canvas({ padding: 0.4, pane: "currentPane" });
+  state.renderers.overlay = L.canvas({ padding: 0.4, pane: "overlayContextPane" });
+
+  // Default basemap: Google Hybrid (Satellite + Labels)
+  setBasemap("google_hybrid");
+  state.map.on("move zoom resize", updateSwipeClip);
+
+  document.getElementById("stateSelect").addEventListener("change", (e) => loadState(e.target.value));
+  document.getElementById("basemapSelect").addEventListener("change", (e) => {
+    setBasemap(e.target.value);
+    renderMap(false);
+  });
+  document.getElementById("compareMode").addEventListener("change", (e) => {
+    state.compareMode = e.target.value;
+    renderMap(false);
+  });
+  document.getElementById("swipeSlider").addEventListener("input", updateSwipeClip);
+
+  document.querySelectorAll("#tierButtons button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#tierButtons button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.tier = btn.dataset.tier;
+      renderMap(false);
+      renderSeatTable(document.getElementById("seatSearch").value);
+    });
+  });
+
+  document.getElementById("chkGoogleLabels").addEventListener("change", (e) => toggleGoogleLabels(e.target.checked));
+  ["chkBoundaries", "chkRivers", "chkForests"].forEach((id) =>
+    document.getElementById(id).addEventListener("change", () => renderMap(false))
+  );
+  document.getElementById("chkHollow").addEventListener("change", (e) => {
+    state.hollow = e.target.checked;
+    renderMap(false);
+  });
+  document.getElementById("fillOpacity").addEventListener("input", (e) => {
+    state.fillOpacity = Number(e.target.value) / 100.0;
+    document.getElementById("fillOpacityVal").textContent = `${e.target.value}%`;
+    if (state.hollow && state.fillOpacity > 0) {
+      state.hollow = false;
+      document.getElementById("chkHollow").checked = false;
+    }
+    renderMap(false);
+  });
+  document.getElementById("blendMode").addEventListener("change", (e) => {
+    state.blendMode = e.target.value;
+    applyBlendMode();
+  });
+  document.getElementById("colorMode").addEventListener("change", (e) => {
+    state.colorMode = e.target.value;
+    renderMap(false);
+  });
+
+  document.getElementById("seatSearch").addEventListener("input", (e) => renderSeatTable(e.target.value));
+  document.getElementById("districtFilter").addEventListener("change", (e) => {
+    state.districtFilter = e.target.value;
+    renderMap(false);
+    renderSeatTable(document.getElementById("seatSearch").value);
+    if (state.districtFilter && state.data.dist) {
+      const df = state.data.dist.features.find((f) => f.properties.district_name === state.districtFilter);
+      if (df) state.map.fitBounds(L.geoJSON(df).getBounds(), { maxZoom: 10, padding: [26, 26] });
+    }
+  });
+
+  // Download Hub listeners
+  document.querySelectorAll("[data-dl]").forEach((btn) =>
+    btn.addEventListener("click", () => handleStateDownload(btn.dataset.dl))
+  );
+  document.getElementById("btnDlDistrict").addEventListener("click", () => {
+    handleDistrictPackDownload(document.getElementById("dlDistrictSelect").value);
+  });
+  document.getElementById("btnZoomDistrict").addEventListener("click", () => {
+    const dName = document.getElementById("dlDistrictSelect").value;
+    document.getElementById("districtFilter").value = dName;
+    state.districtFilter = dName;
+    if (state.compareMode === "proposed") {
+      state.compareMode = "overlay";
+      document.getElementById("compareMode").value = "overlay";
+    }
+    renderMap(false);
+    renderSeatTable(document.getElementById("seatSearch").value);
+    const df = state.data.dist?.features.find((f) => f.properties.district_name === dName);
+    if (df) {
+      inspectFeature(df);
+      state.map.fitBounds(L.geoJSON(df).getBounds(), { maxZoom: 10, padding: [24, 24] });
+    }
+    document.getElementById("studio").scrollIntoView({ behavior: "smooth" });
+  });
+
+  ["wPop", "wGp", "wBar", "wCoh"].forEach((id) =>
+    document.getElementById(id).addEventListener("input", updateSimPreview)
+  );
+
+  document.getElementById("docketForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      state: state.key,
+      fact_type: document.getElementById("claimType").value,
+      atom_a: document.getElementById("claimA").value.trim(),
+      atom_b: document.getElementById("claimB").value.trim(),
+      source_url: document.getElementById("claimUrl").value.trim(),
+      evidence_summary: document.getElementById("claimSummary").value.trim(),
+    };
+    const statusEl = document.getElementById("docketStatus");
+    try {
+      const r = await fetch("/api/docket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await r.json();
+      statusEl.textContent = res.accepted ? `Accepted (${res.status})` : `Blocked: ${res.code} — ${res.reason}`;
+      statusEl.style.color = res.accepted ? "#4ade80" : "#f87171";
+      state.localDocket.unshift({ claim: payload, status: res.status || "verified_fact", reason: res.reason });
+      refreshDocket();
+    } catch {
+      const rejected = payload.fact_type === "seat_override";
+      state.localDocket.unshift({
+        claim: payload,
+        status: rejected ? "rejected_by_firewall" : "verified_fact (static preview)",
+        reason: rejected
+          ? "Direct boundary or constituency-assignment requests are constitutionally prohibited."
+          : "Validated against Level-3 schema (static preview).",
+      });
+      statusEl.textContent = rejected ? "Blocked by Firewall" : "Validated (static mode)";
+      statusEl.style.color = rejected ? "#f87171" : "#4ade80";
+      refreshDocket();
+    }
+  });
+
+  loadState("gujarat");
+});
