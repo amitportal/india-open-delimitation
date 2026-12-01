@@ -62,6 +62,10 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         assert r_sim_js.status_code == 200
         assert "IODSimulator" in r_sim_js.text
 
+        r_pdf = requests.get(f"{base}/amit-kumar-india-open-delimitation.pdf", timeout=5)
+        assert r_pdf.status_code == 200
+        assert r_pdf.headers.get("Content-Type", "").startswith("application/pdf")
+
         r_ind = requests.get(f"{base}/data/india/summary.json", timeout=5)
         assert r_ind.status_code == 200
         ind = r_ind.json()

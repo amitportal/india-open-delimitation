@@ -2,7 +2,7 @@
 
 **Constitutional by Calculation: A Non-Discretionary Geospatial-Mathematical Protocol for Democratic Delimitation in India**
 
-*Software licence: AGPL-3.0 · 2027 EO Backbone: TESSERA v2.1 (CC0-1.0 / MIT) · Live App: [india-open-delimitation.vercel.app](https://india-open-delimitation.vercel.app) · Paper: [paper/main.pdf](paper/main.pdf)*
+*Software licence: AGPL-3.0 · 2027 EO Backbone: TESSERA v2.1 (CC0-1.0 / MIT) · Live App: [india-open-delimitation.vercel.app](https://india-open-delimitation.vercel.app) · Paper: [amit-kumar-india-open-delimitation.pdf](paper/amit-kumar-india-open-delimitation.pdf)*
 
 India Open Delimitation replaces backroom line-drawing with an auditable, constitutionally adoptable calculation $M = \mathcal{F}(\mathcal{D}, \mathcal{R})$. Citizens and legislatures debate prospective, universal rules across three nested levels behind a geographic veil of ignorance; once census counts and public geospatial layers are frozen, the engine generates contiguous, named, and locally explainable districts, Assembly Constituencies (ACs), and Parliamentary Constituencies (PCs) with **zero manual boundary editing**.
 
