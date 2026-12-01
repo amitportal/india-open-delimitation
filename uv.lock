@@ -882,7 +882,10 @@ wheels = [
 name = "open-delimitation"
 version = "1.0.0"
 source = { editable = "." }
-dependencies = [
+default-groups = ["analysis"]
+
+[package.dev-dependencies]
+analysis = [
     { name = "matplotlib" },
     { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -903,7 +906,9 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [
+
+[package.metadata.requires-dev]
+analysis = [
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "networkx", specifier = ">=3.3" },
     { name = "numpy", specifier = ">=2.0" },
