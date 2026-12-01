@@ -17,7 +17,7 @@ import networkx as nx
 from .solver_ac import _collect_subtree, _subtree_pops
 
 
-def _stats_summary(values: list[float], observed: float) -> dict[str, float]:
+def _stats_summary(values: list[float], observed: float, *, min_std: float = 0.0) -> dict[str, float]:
     n = len(values)
     if n == 0:
         return {"observed": observed, "mean": observed, "std": 0.0, "p05": observed, "p50": observed, "p95": observed, "z_score": 0.0, "percentile": 50.0}
@@ -25,7 +25,8 @@ def _stats_summary(values: list[float], observed: float) -> dict[str, float]:
     mean = sum(s) / n
     var = sum((x - mean) ** 2 for x in s) / max(1, n - 1)
     std = math.sqrt(var)
-    z = (observed - mean) / std if std > 1e-9 else 0.0
+    eff_std = max(std, min_std)
+    z = (observed - mean) / eff_std if eff_std > 1e-9 else 0.0
     below = sum(1 for x in s if x <= observed)
     return {
         "observed": round(observed, 4),
@@ -178,7 +179,7 @@ def run_recom_pc_ensemble(
         "cut_edges": _stats_summary(ens_cuts, float(obs_cuts)),
         "district_splits": _stats_summary(ens_dsplits, float(obs_dsplits)),
         "retained_seventh_schedule_cohesion": _stats_summary(ens_coh, obs_coh),
-        "high_st_opportunity_pcs": _stats_summary(ens_hst, float(obs_hst)),
+        "high_st_opportunity_pcs": _stats_summary(ens_hst, float(obs_hst), min_std=0.5),
     }
     return {
         "steps_requested": steps,

@@ -1,0 +1,50 @@
+version: "state-punjab-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "03"
+eci_state_code: "S19"
+state_name: "Punjab"
+state_capital_district_name: "S.A.S. Nagar"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-PB-ECOGEO"
+  one_line_rule: "Preserve CWC India-WRIS Sutlej–Beas–Ravi Doab watersheds, Bhakra–Sirhind canal irrigation commands, and NH/rail agro-industrial corridors while enforcing ±10% parity across all 23 LGD districts."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 23 LGD districts)"
+  citizen_benefit: "Keeps Majha, Doaba, and Malwa canal-irrigated agrarian blocks coherent and avoids crossing unbridged Sutlej/Beas river stretches."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.30
+  protected_forest_barrier_bonus: 1.15
+  canal_command_cohesion_boost: 1.35
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Sutlej"
+  - "Satluj"
+  - "Beas"
+  - "Ravi"
+  - "Ghaggar"
+  - "Sirhind Canal"
+
+verified_water_crossings:
+  - name: "Harike Barrage (Firozpur - Tarn Taran)"
+    kind: "bridge_crossing"
+    lon_a: 74.946
+    lat_a: 31.148
+    lon_b: 74.960
+    lat_b: 31.168
+  - name: "Phillaur Sutlej Bridge (Ludhiana - Jalandhar)"
+    kind: "bridge_crossing"
+    lon_a: 75.792
+    lat_a: 31.003
+    lon_b: 75.792
+    lat_b: 31.024
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Ludhiana"
+    - "Amritsar"
+    - "Jalandhar"
+    - "Patiala"
+    - "Bathinda"

@@ -1,0 +1,31 @@
+version: "state-chandigarh-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "04"
+eci_state_code: "U02"
+state_name: "Chandigarh"
+state_capital_district_name: "Chandigarh"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-CH-ECOGEO"
+  one_line_rule: "Partition Chandigarh's planned urban sectors and peri-urban villages into compact ±10% parity constituencies using GEM-15 urban structure height and CWC WRIS Sukhna–Patiali Ki Rao drainage lines."
+  constitutional_anchor: "Level-2 prospective urban-UT calibration (uniform across Chandigarh)"
+  citizen_benefit: "Produces compact, sector-coherent urban constituencies within ±10% population parity while respecting Sukhna Wildlife Sanctuary and major arterial grids."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.10
+  protected_forest_barrier_bonus: 1.25
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Sukhna Choe"
+  - "Patiali Ki Rao"
+  - "Ghaggar"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Chandigarh"

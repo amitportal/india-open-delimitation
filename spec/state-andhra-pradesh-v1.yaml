@@ -1,0 +1,62 @@
+version: "state-andhra-pradesh-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "28"
+eci_state_code: "S01"
+state_name: "Andhra Pradesh"
+state_capital_district_name: "Guntur"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-AP-ECOGEO"
+  one_line_rule: "Use CWC India-WRIS Godavari, Krishna, Pennar, and Vamsadhara river basins plus Eastern Ghats GEM-15 escarpment slope and Fifth-Schedule Agency tracts while enforcing ±10% parity across all 26 LGD districts."
+  constitutional_anchor: "Level-2 prospective coastal-and-ghats calibration (uniform across all 26 LGD districts)"
+  citizen_benefit: "Preserves Godavari–Krishna delta canal commands, Visakhapatnam–Kakinada coastal port corridors, and Araku/Alluri Eastern Ghats tribal valleys intact."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.50
+  protected_forest_barrier_bonus: 1.40
+  canal_command_cohesion_boost: 1.35
+  port_industrial_pc_boost: 1.30
+
+major_rivers:
+  - "Godavari"
+  - "Krishna"
+  - "Pennar"
+  - "Penna"
+  - "Tungabhadra"
+  - "Vamsadhara"
+  - "Nagavali"
+  - "Sabari"
+  - "Sileru"
+  - "Gundlakamma"
+  - "Swarnamukhi"
+
+verified_water_crossings:
+  - name: "Prakasam Barrage (NTR Vijayawada - Guntur)"
+    kind: "bridge_crossing"
+    lon_a: 80.601
+    lat_a: 16.502
+    lon_b: 80.608
+    lat_b: 16.512
+  - name: "Godavari Arch / Road-cum-Rail Bridge (East Godavari - West Godavari)"
+    kind: "bridge_crossing"
+    lon_a: 81.727
+    lat_a: 16.999
+    lon_b: 81.766
+    lat_b: 17.003
+  - name: "Dowleswaram Barrage (Godavari Delta)"
+    kind: "bridge_crossing"
+    lon_a: 81.751
+    lat_a: 16.929
+    lon_b: 81.780
+    lat_b: 16.935
+
+seasonal_regime:
+  worst_season: "monsoon_cyclone_jul_nov"
+  major_urban_disaggregation_cities:
+    - "Visakhapatnam"
+    - "Vijayawada"
+    - "Guntur"
+    - "Tirupati"
+    - "Kurnool"
+    - "Nellore"

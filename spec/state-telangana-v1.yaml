@@ -1,0 +1,53 @@
+version: "state-telangana-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "36"
+eci_state_code: "S29"
+state_name: "Telangana"
+state_capital_district_name: "Hyderabad"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-TG-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Godavari, Krishna, Manjira, Musi, and Pranahita sub-basins, Kaleshwaram/SRSP canal commands, and Fifth-Schedule forest tracts while enforcing ±10% parity across all 33 LGD districts."
+  constitutional_anchor: "Level-2 prospective Deccan-plateau calibration (uniform across all 33 LGD districts)"
+  citizen_benefit: "Keeps Greater Hyderabad urban corridors compact and prevents splitting rural constituencies across the wide Godavari and Krishna river floodplains."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.45
+  protected_forest_barrier_bonus: 1.35
+  canal_command_cohesion_boost: 1.30
+  port_industrial_pc_boost: 1.20
+
+major_rivers:
+  - "Godavari"
+  - "Krishna"
+  - "Manjira"
+  - "Musi"
+  - "Pranahita"
+  - "Penganga"
+  - "Manair"
+  - "Tungabhadra"
+  - "Dindi"
+
+verified_water_crossings:
+  - name: "Bhadrachalam Godavari Bridge"
+    kind: "bridge_crossing"
+    lon_a: 80.880
+    lat_a: 17.660
+    lon_b: 80.892
+    lat_b: 17.674
+  - name: "Mancherial - Ramagundam Godavari Bridge"
+    kind: "bridge_crossing"
+    lon_a: 79.486
+    lat_a: 18.828
+    lon_b: 79.494
+    lat_b: 18.855
+
+seasonal_regime:
+  worst_season: "monsoon_jul_oct"
+  major_urban_disaggregation_cities:
+    - "Hyderabad"
+    - "Warangal"
+    - "Nizamabad"
+    - "Karimnagar"
+    - "Khammam"

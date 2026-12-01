@@ -1,0 +1,57 @@
+version: "state-ladakh-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "37"
+eci_state_code: "U09"
+state_name: "Ladakh"
+state_capital_district_name: "Leh"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-LA-ECOGEO"
+  one_line_rule: "Apply the objective four-metric ESRE gate across trans-Himalayan high-altitude basins (Zoji La, Fotu La, Khardung La, Tanglang La) using GEM-15 bare-earth elevation and CWC WRIS Indus–Shyok–Zanskar sub-basins."
+  constitutional_anchor: "Level-2 prospective trans-Himalayan UT calibration (uniform across Leh and Kargil LGD districts)"
+  citizen_benefit: "Guarantees both Leh (Indus–Shyok–Nubra) and Kargil (Suru–Zanskar) independent, accountable representation across 59,000+ km² of winter-isolated trans-Himalayan terrain."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.25
+  high_altitude_travel_multiplier: 2.8
+  pastoral_alpine_cohesion_boost: 1.35
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Indus"
+  - "Shyok"
+  - "Zanskar"
+  - "Suru"
+  - "Dras"
+  - "Nubra"
+  - "Wakha"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "winter_oct_may"
+  pass_closure_detour_minutes: 320.0
+  monitored_high_passes:
+    - name: "Zoji La (Kargil - Kashmir Gateway)"
+      ele_m: 3528
+      lon: 75.472
+      lat: 34.281
+    - name: "Fotu La (Leh - Kargil Watershed)"
+      ele_m: 4108
+      lon: 76.702
+      lat: 34.294
+    - name: "Khardung La (Leh - Nubra)"
+      ele_m: 5359
+      lon: 77.604
+      lat: 34.279
+    - name: "Pensi La (Suru - Zanskar)"
+      ele_m: 4400
+      lon: 76.359
+      lat: 33.852
+    - name: "Chang La (Leh - Pangong)"
+      ele_m: 5360
+      lon: 77.930
+      lat: 34.047

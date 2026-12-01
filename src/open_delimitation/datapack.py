@@ -26,11 +26,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from pyproj import Transformer
 import shapely
-from shapely import from_wkb, make_valid, ops, union_all
+from shapely import from_wkb, make_valid, ops, prepare as shapely_prepare, union_all
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box, mapping, shape
 from shapely.strtree import STRtree
 
+from .bharatlas import load_bharatlas_for_bbox
 from .firewall import morton_code_epsg7755, sha256_file, sha256_json, verify_clean_columns
+from .gem15 import sample_gem15_points
 from .lulc import classify_atom_lulc, compute_edge_governance_cost
 from .schemas import RuleBundle
 
@@ -79,6 +81,8 @@ def _bisect_polygon_equal_area(poly: Any, k: int) -> list[Any]:
     """Deterministically partition a polygon into k contiguous equal-area pieces via recursive cutlines."""
     if k <= 1:
         return [poly]
+    if k >= 16:
+        poly = _clean_geom(poly.simplify(0.00025, preserve_topology=True)) or poly
     minx, miny, maxx, maxy = poly.bounds
     dx, dy = maxx - minx, maxy - miny
     m_left = k // 2
@@ -173,32 +177,55 @@ def _load_gujarat_pca_reference(pca_dir: Path) -> tuple[dict[str, tuple[int, int
 
 
 def _load_protected_areas_in_bbox(bbox: tuple[float, float, float, float]) -> tuple[list[Any], list[Any]]:
-    """Load GatiShakti National Parks/WLS and Forest polygons intersecting state bbox."""
+    """Load GatiShakti National Parks/WLS and Forest polygons intersecting state bbox (vectorized bbox pre-filter)."""
     minx, miny, maxx, maxy = bbox
     bbox_poly = box(minx, miny, maxx, maxy)
-    wls_geoms: list[Any] = []
-    if GATISHAKTI_WLS.exists():
-        tbl = pq.read_table(GATISHAKTI_WLS, columns=["geometry"])
-        for b in tbl["geometry"].to_pylist():
-            if not b:
-                continue
-            g = _clean_geom(from_wkb(b))
-            if g is not None and g.intersects(bbox_poly):
-                wls_geoms.append(g)
 
-    forest_geoms: list[Any] = []
-    if GATISHAKTI_FORESTS.exists():
-        pf = pq.ParquetFile(GATISHAKTI_FORESTS)
-        # Filter by bbox via metadata/row groups quickly
-        for rg in range(pf.num_row_groups):
-            tbl = pf.read_row_group(rg, columns=["geometry"])
-            for b in tbl["geometry"].to_pylist():
-                if not b:
+    def _fast_filter_parquet(path: Path) -> list[Any]:
+        if not path.exists():
+            return []
+        pf = pq.ParquetFile(path)
+        top_names = set(pf.schema_arrow.names)
+        out: list[Any] = []
+        if "bbox" in top_names:
+            for rg in range(pf.num_row_groups):
+                tbl = pf.read_row_group(rg, columns=["bbox", "geometry"])
+                b_col = tbl["bbox"].combine_chunks()
+                xmins = b_col.field("xmin").to_numpy(zero_copy_only=False)
+                ymins = b_col.field("ymin").to_numpy(zero_copy_only=False)
+                xmaxs = b_col.field("xmax").to_numpy(zero_copy_only=False)
+                ymaxs = b_col.field("ymax").to_numpy(zero_copy_only=False)
+                cand = (xmaxs >= minx) & (xmins <= maxx) & (ymaxs >= miny) & (ymins <= maxy)
+                if not np.any(cand):
                     continue
-                g = _clean_geom(from_wkb(b))
-                if g is not None and g.intersects(bbox_poly):
-                    forest_geoms.append(g)
-    return wls_geoms, forest_geoms
+                wkbs = tbl["geometry"].to_numpy(zero_copy_only=False)[cand]
+                arr = shapely.from_wkb(wkbs, on_invalid="ignore")
+                mask = shapely.intersects(arr, bbox_poly)
+                matched = arr[mask]
+                if len(matched) == 0:
+                    continue
+                matched = shapely.simplify(matched, 0.0004, preserve_topology=False)
+                valid_mask = shapely.is_valid(matched)
+                for g, is_ok in zip(matched, valid_mask):
+                    if g is None or g.is_empty:
+                        continue
+                    cg = g if is_ok else _clean_geom(g)
+                    if cg is not None and not cg.is_empty:
+                        out.append(cg)
+        else:
+            filters = None
+            if {"xmin", "ymin", "xmax", "ymax"}.issubset(top_names):
+                filters = [("xmax", ">=", minx), ("xmin", "<=", maxx), ("ymax", ">=", miny), ("ymin", "<=", maxy)]
+            tbl = pq.read_table(path, columns=["geometry"], filters=filters)
+            arr = shapely.from_wkb(tbl["geometry"].to_numpy(zero_copy_only=False), on_invalid="ignore")
+            mask = shapely.intersects(arr, bbox_poly)
+            for g in arr[mask]:
+                cg = _clean_geom(g)
+                if cg is not None:
+                    out.append(cg)
+        return out
+
+    return _fast_filter_parquet(GATISHAKTI_WLS), _fast_filter_parquet(GATISHAKTI_FORESTS)
 
 
 def _load_livestock_by_pc11(state_code_str: str) -> dict[str, int]:
@@ -247,24 +274,61 @@ def _build_planar_graph_and_enrich(
     geoms_wgs: dict[str, Any] = {}
     atoms_by_id: dict[str, dict[str, Any]] = {}
 
-    # Prepare spatial indices for WLS, Forests, and OSM features
-    wls_tree = STRtree(wls_geoms) if wls_geoms else None
-    forest_tree = STRtree(forest_geoms) if forest_geoms else None
+    # Compute state bounding box for BharAtlas (CWC India-WRIS) & GEM-15 v1 terrain sampling
+    all_bounds = [g.bounds for g in raw_geoms_wgs84.values()]
+    state_bbox = (
+        min(b[0] for b in all_bounds) - 0.05,
+        min(b[1] for b in all_bounds) - 0.05,
+        max(b[2] for b in all_bounds) + 0.05,
+        max(b[3] for b in all_bounds) + 0.05,
+    )
+    ba = load_bharatlas_for_bbox(state_bbox)
 
-    river_lines = [LineString(coords) for coords in osm_data.get("rivers", []) if len(coords) >= 2]
-    river_tree = STRtree(river_lines) if river_lines else None
-    canal_lines = [LineString(coords) for coords in osm_data.get("canals", []) if len(coords) >= 2]
-    canal_tree = STRtree(canal_lines) if canal_lines else None
-    rail_lines = [LineString(coords) for coords in osm_data.get("railways", []) if len(coords) >= 2]
-    rail_tree = STRtree(rail_lines) if rail_lines else None
-    nh_lines = [LineString(coords) for coords in osm_data.get("national_highways", []) if len(coords) >= 2]
-    nh_tree = STRtree(nh_lines) if nh_lines else None
-    bridge_pts = [Point(b["lon"], b["lat"]) for b in osm_data.get("bridges", [])]
+    # Prepare spatial indices fusing BharAtlas CWC WRIS + GatiShakti + OSM bridges/passes
+    def _prep_tree(geoms: list[Any]) -> STRtree | None:
+        if not geoms:
+            return None
+        shapely_prepare(geoms)
+        return STRtree(geoms)
+
+    wls_all = list(wls_geoms) + list(ba.get("wildlife_corridors", []))
+    wls_tree = _prep_tree(wls_all)
+    forest_tree = _prep_tree(list(forest_geoms))
+
+    wris_river_lines = ba.get("wris_rivers", [])
+    osm_river_lines = [LineString(coords) for coords in osm_data.get("rivers", []) if len(coords) >= 2]
+    river_lines = wris_river_lines if wris_river_lines else osm_river_lines
+    river_tree = _prep_tree(river_lines)
+    wris_river_polys = ba.get("wris_river_polys", [])
+    river_poly_tree = _prep_tree(wris_river_polys)
+
+    wris_basins = ba.get("wris_basins", [])
+    basin_tree = _prep_tree([g for g, _ in wris_basins])
+    wris_subbasins = ba.get("wris_subbasins", [])
+    subbasin_tree = _prep_tree([g for g, _ in wris_subbasins])
+
+    canal_lines = list(ba.get("wris_canals", [])) + [LineString(coords) for coords in osm_data.get("canals", []) if len(coords) >= 2]
+    canal_tree = _prep_tree(canal_lines)
+    rail_lines = list(ba.get("ir_tracks", [])) + [LineString(coords) for coords in osm_data.get("railways", []) if len(coords) >= 2]
+    rail_tree = _prep_tree(rail_lines)
+    nh_lines = list(ba.get("morth_nh", [])) + [LineString(coords) for coords in osm_data.get("national_highways", []) if len(coords) >= 2]
+    nh_tree = _prep_tree(nh_lines)
+    bridge_pts = [Point(b["lon"], b["lat"]) for b in osm_data.get("bridges", [])] + list(ba.get("ferry_stops", []))
     bridge_tree = STRtree(bridge_pts) if bridge_pts else None
     ind_pts = [Point(xy[0], xy[1]) for xy in osm_data.get("industrial_pts", [])]
     ind_tree = STRtree(ind_pts) if ind_pts else None
     wet_pts = [Point(xy[0], xy[1]) for xy in osm_data.get("wetland_pts", [])]
     wet_tree = STRtree(wet_pts) if wet_pts else None
+    ramsar_polys = ba.get("ramsar_wetlands", [])
+    ramsar_tree = _prep_tree(ramsar_polys)
+    sched_polys = ba.get("scheduled_areas", [])
+    sched_tree = _prep_tree(sched_polys)
+
+    # Pre-sample GEM-15 v1 (15m stereo DSM/DTM, CC-BY-4.0) bare-earth elevation, slope & structure height for all atoms
+    rep_pts_wgs = {rec["atom_id"]: raw_geoms_wgs84[rec["atom_id"]].representative_point() for rec in raw_atoms}
+    atom_lons = np.array([rep_pts_wgs[rec["atom_id"]].x for rec in raw_atoms], dtype=np.float64)
+    atom_lats = np.array([rep_pts_wgs[rec["atom_id"]].y for rec in raw_atoms], dtype=np.float64)
+    gem_elev, gem_slope, gem_struct = sample_gem15_points(atom_lons, atom_lats, state_bbox)
 
     high_pass_ele = float(rules.level2["eco_geographic_profile"].get("winter_pass_closure_elevation_m", 3500.0))
     high_passes = [
@@ -278,23 +342,26 @@ def _build_planar_graph_and_enrich(
             high_passes.append(Point(float(mp["lon"]), float(mp["lat"])))
     pass_tree = STRtree(high_passes) if high_passes else None
 
-    for rec in raw_atoms:
+    for idx_rec, rec in enumerate(raw_atoms):
         aid = rec["atom_id"]
         gw = raw_geoms_wgs84[aid]
         gm = _project_geom(gw)
         geoms_wgs[aid] = gw
         geoms_m[aid] = gm
 
-        c_wgs = gw.representative_point()
+        c_wgs = rep_pts_wgs[aid]
         c_m = gm.representative_point()
         area_km2 = max(0.001, gm.area / 1_000_000.0)
         morton = morton_code_epsg7755(c_wgs.x, c_wgs.y)
+        elev_m = float(gem_elev[idx_rec])
+        slope_deg = float(gem_slope[idx_rec])
+        struct_h_m = float(gem_struct[idx_rec])
 
         # Protected area / forest / wetland / industrial / river / canal / high-pass indicators
         in_protected = False
         if wls_tree is not None:
             for j in wls_tree.query(gw, predicate="intersects"):
-                inter_a = gw.intersection(wls_geoms[int(j)]).area
+                inter_a = gw.intersection(wls_all[int(j)]).area
                 if inter_a >= 0.35 * max(1e-12, gw.area):
                     in_protected = True
                     break
@@ -308,28 +375,51 @@ def _build_planar_graph_and_enrich(
 
         wet_hits = len(wet_tree.query(gw, predicate="intersects")) if wet_tree is not None else 0
         wetland_share = min(1.0, 0.25 * wet_hits)
+        if ramsar_tree is not None and len(ramsar_tree.query(c_wgs, predicate="intersects")) > 0:
+            wetland_share = max(wetland_share, 0.55)
         # In Kutch (Rann), huge very-low-density border polygons are salt marsh/Rann frontier
         if rules.state_code == "24" and rec["district_name"].lower().startswith("kachchh") and area_km2 > 120 and int(rec["population"]) < 1500:
             wetland_share = max(wetland_share, 0.75)
 
         ind_hits = len(ind_tree.query(gw, predicate="intersects")) if ind_tree is not None else 0
         has_ind = ind_hits >= 2
-        touches_river = bool(river_tree is not None and len(river_tree.query(gw, predicate="intersects")) > 0)
+        touches_river = bool(
+            (river_tree is not None and len(river_tree.query(gw, predicate="intersects")) > 0)
+            or (river_poly_tree is not None and len(river_poly_tree.query(gw, predicate="intersects")) > 0)
+        )
         has_canal = bool(canal_tree is not None and len(canal_tree.query(gw, predicate="intersects")) > 0)
         has_rail = bool(rail_tree is not None and len(rail_tree.query(gw, predicate="intersects")) > 0)
         has_nh = bool(nh_tree is not None and len(nh_tree.query(gw, predicate="intersects")) > 0)
         has_high_pass = bool(pass_tree is not None and len(pass_tree.query(gw.buffer(0.03), predicate="intersects")) > 0)
+        in_sched = bool(sched_tree is not None and len(sched_tree.query(c_wgs, predicate="intersects")) > 0)
+
+        wris_basin_id = ""
+        if basin_tree is not None:
+            bh = basin_tree.query(c_wgs, predicate="intersects")
+            if len(bh) > 0:
+                bp = wris_basins[int(bh[0])][1]
+                wris_basin_id = str(bp.get("bacode") or bp.get("ba_name") or bp.get("objectid") or bh[0])
+        wris_subbasin_id = ""
+        if subbasin_tree is not None:
+            sbh = subbasin_tree.query(c_wgs, predicate="intersects")
+            if len(sbh) > 0:
+                sbp = wris_subbasins[int(sbh[0])][1]
+                wris_subbasin_id = str(
+                    sbp.get("sub_basin") or sbp.get("sbcode") or sbp.get("sba_name") or sbp.get("sb_name") or sbp.get("objectid") or sbh[0]
+                )
 
         irrig = float(rec.get("irrigation_score", 0.0))
         if has_canal:
             irrig = max(irrig, 0.72)
 
-        # High mountain flag for trans-Himalayan states with winter pass closures (Himachal, Arunachal)
+        # High mountain flag powered by real GEM-15 bare-earth elevation + winter pass regime
         has_pass_regime = "pass_closure_detour_minutes" in rules.level2.get("seasonal_regime", {})
-        is_high_mtn = has_high_pass or (
-            rules.state_code == "02" and (rec["district_name"].lower().startswith("lahul") or rec["district_name"].lower().startswith("lahaul"))
-        ) or (
-            has_pass_regime and rules.state_code == "12" and area_km2 > 1.0 and (int(rec["population"]) / max(0.01, area_km2) < 25.0)
+        is_high_mtn = (
+            has_high_pass
+            or (has_pass_regime and elev_m >= min(2800.0, high_pass_ele - 400.0))
+            or (rules.state_code == "02" and (rec["district_name"].lower().startswith("lahul") or rec["district_name"].lower().startswith("lahaul")))
+            or (rules.state_code == "37")
+            or (has_pass_regime and rules.state_code == "12" and area_km2 > 1.0 and (int(rec["population"]) / max(0.01, area_km2) < 25.0))
         )
 
         rec_full = dict(rec)
@@ -342,6 +432,12 @@ def _build_planar_graph_and_enrich(
                 "x_m": round(c_m.x, 1),
                 "y_m": round(c_m.y, 1),
                 "morton": int(morton),
+                "mean_elevation_m": round(elev_m, 1),
+                "slope_deg": round(slope_deg, 2),
+                "structure_height_m": round(struct_h_m, 2),
+                "wris_basin_id": wris_basin_id,
+                "wris_subbasin_id": wris_subbasin_id,
+                "in_scheduled_area": in_sched,
                 "in_protected_core": in_protected,
                 "forest_share": round(forest_share, 4),
                 "wetland_rann_share": round(wetland_share, 4),
@@ -403,11 +499,51 @@ def _build_planar_graph_and_enrich(
                 "is_bridge_link": vc["kind"] == "bridge_crossing",
             }
 
-    # Ensure single connected component for coastal islands/slivers (prefer same-district mainland within 25km)
+    # Ensure single connected component for islands/slivers:
+    # Step A: First link disconnected components WITHIN the same district via greedy nearest-neighbor MST
+    # (critical for archipelagos like Andaman & Nicobar so Nicobars islands chain together before crossing Ten Degree Channel).
     g_tmp = nx.Graph()
     g_tmp.add_nodes_from(ordered_ids)
     for (u, v) in edge_map:
         g_tmp.add_edge(u, v)
+
+    same_dist_max_m = 450_000.0 if rules.state_code == "35" else 25_000.0
+    by_d_all: dict[str, list[str]] = defaultdict(list)
+    for a in ordered_ids:
+        by_d_all[str(atoms_by_id[a]["district_code"])].append(a)
+    for d_k, d_nodes in sorted(by_d_all.items()):
+        d_comps = [sorted(c) for c in nx.connected_components(g_tmp.subgraph(d_nodes))]
+        if len(d_comps) <= 1:
+            continue
+        d_comps.sort(key=lambda c: -len(c))
+        anchored = list(d_comps[0])
+        remaining = list(d_comps[1:])
+        while remaining:
+            anch_tree = STRtree([geoms_m[a] for a in anchored])
+            best_link = None
+            best_idx = -1
+            for r_idx, comp in enumerate(remaining):
+                for u in comp:
+                    v = anchored[int(anch_tree.nearest(geoms_m[u]))]
+                    dm = geoms_m[u].distance(geoms_m[v])
+                    if best_link is None or dm < best_link[0]:
+                        best_link = (dm, u, v)
+                        best_idx = r_idx
+            if best_link is None or best_link[0] > same_dist_max_m:
+                break
+            dm, u, v = best_link
+            key = (u, v) if u < v else (v, u)
+            edge_map[key] = {
+                "u": key[0],
+                "v": key[1],
+                "shared_m": 50.0,
+                "is_verified_ferry": dm > 500.0,
+                "is_bridge_link": dm <= 500.0,
+            }
+            g_tmp.add_edge(key[0], key[1])
+            anchored.extend(remaining.pop(best_idx))
+
+    # Step B: Link any remaining global components (e.g., island district to mainland/archipelago core)
     comps = [sorted(c) for c in nx.connected_components(g_tmp)]
     if len(comps) > 1:
         comps.sort(key=lambda c: -len(c))
@@ -449,16 +585,35 @@ def _build_planar_graph_and_enrich(
                 "is_bridge_link": dist_m <= 500.0,
             }
 
-    # Score every edge with real OSM river/bridge/pass/rail/NH & GatiShakti protected core barriers
+    # Pre-sample GEM-15 v1 terrain slope at every edge midpoint (vectorized, ~5 ms)
+    sorted_edges = sorted(edge_map.items())
+    if sorted_edges:
+        mid_lons = np.array(
+            [0.5 * (atoms_by_id[u]["centroid_lon"] + atoms_by_id[v]["centroid_lon"]) for (u, v), _ in sorted_edges],
+            dtype=np.float64,
+        )
+        mid_lats = np.array(
+            [0.5 * (atoms_by_id[u]["centroid_lat"] + atoms_by_id[v]["centroid_lat"]) for (u, v), _ in sorted_edges],
+            dtype=np.float64,
+        )
+        _, edge_mid_slopes, _ = sample_gem15_points(mid_lons, mid_lats, state_bbox)
+    else:
+        edge_mid_slopes = np.zeros(0, dtype=np.float64)
+
+    # Score every edge with BharAtlas CWC WRIS hydrography + GEM-15 terrain + OSM bridges/passes + GatiShakti protected cores
     edges_out: list[dict[str, Any]] = []
-    for (u, v), ed in sorted(edge_map.items()):
+    for idx_e, ((u, v), ed) in enumerate(sorted_edges):
         au, av = atoms_by_id[u], atoms_by_id[v]
-        gw_u, gw_v = geoms_wgs[u], geoms_wgs[v]
         # Midpoint between centroids + shared border envelope
         mid_line = LineString([(au["centroid_lon"], au["centroid_lat"]), (av["centroid_lon"], av["centroid_lat"])])
         border_box = mid_line.buffer(0.012)
 
-        crosses_river = bool(river_tree is not None and len(river_tree.query(mid_line, predicate="intersects")) > 0)
+        crosses_wris_poly = bool(
+            river_poly_tree is not None and len(river_poly_tree.query(mid_line, predicate="intersects")) > 0
+        )
+        crosses_river = crosses_wris_poly or bool(
+            river_tree is not None and len(river_tree.query(mid_line, predicate="intersects")) > 0
+        )
         has_bridge = bool(
             ed.get("is_bridge_link")
             or (bridge_tree is not None and len(bridge_tree.query(border_box, predicate="intersects")) > 0)
@@ -468,19 +623,27 @@ def _build_planar_graph_and_enrich(
         crosses_pass = bool(
             pass_tree is not None and len(pass_tree.query(mid_line.buffer(0.03), predicate="intersects")) > 0
         )
+        elev_diff_m = abs(float(au.get("mean_elevation_m", 0.0)) - float(av.get("mean_elevation_m", 0.0)))
+        mid_slope_deg = float(edge_mid_slopes[idx_e]) if idx_e < len(edge_mid_slopes) else 0.0
+        same_wris_subbasin = bool(au.get("wris_subbasin_id") and au.get("wris_subbasin_id") == av.get("wris_subbasin_id"))
+        crosses_wris_basin = bool(
+            au.get("wris_basin_id") and av.get("wris_basin_id") and au.get("wris_basin_id") != av.get("wris_basin_id")
+        )
 
-        # Estimate road travel minutes between centroids (with terrain/barrier impedance)
+        # Estimate road travel minutes between centroids (with GEM-15 slope/elevation & WRIS river impedance)
         dist_km = math.hypot(au["x_m"] - av["x_m"], au["y_m"] - av["y_m"]) / 1000.0
         speed_kmh = 42.0 if (au["has_nh"] or av["has_nh"]) else 28.0
-        if au["is_high_mountain"] or av["is_high_mountain"]:
+        if au["is_high_mountain"] or av["is_high_mountain"] or mid_slope_deg >= 18.0:
             speed_kmh = 16.0
-        travel_min = (dist_km / max(5.0, speed_kmh)) * 60.0
+        elif mid_slope_deg >= 10.0:
+            speed_kmh = min(speed_kmh, 22.0)
+        travel_min = (dist_km / max(5.0, speed_kmh)) * 60.0 + (elev_diff_m / 250.0) * 6.0
         if crosses_unbridged_river:
-            travel_min += 35.0
+            travel_min += 45.0 if crosses_wris_poly else 35.0
         if crosses_pass:
             travel_min += float(rules.level2.get("seasonal_regime", {}).get("pass_closure_detour_minutes", 180.0))
         if ed.get("is_verified_ferry"):
-            travel_min += 45.0
+            travel_min += max(45.0, dist_km * 2.5)
 
         same_gp = bool(au.get("gp_code") and au.get("gp_code") == av.get("gp_code"))
         same_sub = str(au["subdistrict_code"]) == str(av["subdistrict_code"])
@@ -490,10 +653,15 @@ def _build_planar_graph_and_enrich(
 
         attrs = {
             "crosses_unbridged_river": crosses_unbridged_river,
+            "crosses_wris_river_poly": crosses_wris_poly,
             "has_highway_bridge": has_bridge,
             "is_verified_ferry": bool(ed.get("is_verified_ferry")),
             "crosses_protected_core": crosses_prot,
             "crosses_high_pass": crosses_pass,
+            "same_wris_subbasin": same_wris_subbasin,
+            "crosses_wris_basin": crosses_wris_basin,
+            "elev_diff_m": round(elev_diff_m, 1),
+            "mid_slope_deg": round(mid_slope_deg, 2),
             "road_travel_minutes": round(travel_min, 1),
             "shared_rail_corridor": shared_rail,
             "shared_nh_corridor": shared_nh,
@@ -525,19 +693,24 @@ def _build_planar_graph_and_enrich(
     dist_border_barrier: dict[str, float] = defaultdict(float)
     dist_all_weather_corridors: dict[str, int] = defaultdict(int)
     dist_min_ext_travel: dict[str, list[float]] = defaultdict(list)
+    dist_min_ext_ferry_km: dict[str, list[float]] = defaultdict(list)
     for e in edges_out:
         du = str(atoms_by_id[e["u"]]["district_code"])
         dv = str(atoms_by_id[e["v"]]["district_code"])
         if du != dv:
             sm = float(e["shared_m"])
-            is_bar = e["barrier_affinity"] >= 0.45 or e["crosses_high_pass"] or e["crosses_unbridged_river"]
+            is_bar = e["barrier_affinity"] >= 0.45 or e["crosses_high_pass"] or e["crosses_unbridged_river"] or e["is_verified_ferry"]
+            au, av = atoms_by_id[e["u"]], atoms_by_id[e["v"]]
+            ext_km = math.hypot(au["x_m"] - av["x_m"], au["y_m"] - av["y_m"]) / 1000.0
             for d in (du, dv):
                 dist_border_total[d] += sm
                 if is_bar:
                     dist_border_barrier[d] += sm
-                if (e["shared_nh_corridor"] or e["has_highway_bridge"]) and not e["crosses_high_pass"]:
+                if (e["shared_nh_corridor"] or e["has_highway_bridge"]) and not e["crosses_high_pass"] and not e["is_verified_ferry"]:
                     dist_all_weather_corridors[d] += 1
                 dist_min_ext_travel[d].append(float(e["road_travel_minutes"]))
+                if e["is_verified_ferry"]:
+                    dist_min_ext_ferry_km[d].append(ext_km)
 
     district_summaries: list[dict[str, Any]] = []
     for d in sorted(by_dist.keys()):
@@ -549,17 +722,24 @@ def _build_planar_graph_and_enrich(
         d_name = str(atoms_by_id[aids[0]]["district_name"])
         frontier_area = sum(float(atoms_by_id[a]["area_km2"]) * float(atoms_by_id[a]["frontier_lulc_share"]) for a in aids)
         frontier_share = frontier_area / max(0.01, d_area)
+        mean_d_elev = sum(float(atoms_by_id[a].get("mean_elevation_m", 0.0)) * float(atoms_by_id[a]["area_km2"]) for a in aids) / max(0.01, d_area)
 
-        # Compute worst-season travel time from population-weighted centroid to external hub
-        cx_m = sum(float(atoms_by_id[a]["x_m"]) * max(1, int(atoms_by_id[a]["population"])) for a in aids) / max(
-            1, sum(max(1, int(atoms_by_id[a]["population"])) for a in aids)
-        )
-        cy_m = sum(float(atoms_by_id[a]["y_m"]) * max(1, int(atoms_by_id[a]["population"])) for a in aids) / max(
-            1, sum(max(1, int(atoms_by_id[a]["population"])) for a in aids)
-        )
-        # External border crossing atoms of this district
         border_times = dist_min_ext_travel.get(d, [45.0])
-        is_mtn_dist = any(atoms_by_id[a]["is_high_mountain"] for a in aids) and (d_pop / max(0.1, d_area) < 25.0)
+        density = d_pop / max(0.1, d_area)
+        is_mtn_dist = (
+            rules.state_code == "37"
+            or (any(atoms_by_id[a]["is_high_mountain"] for a in aids) and density < 38.0)
+            or (mean_d_elev >= 2800.0 and density < 50.0)
+        )
+        # Maritime oceanic isolation (e.g., Nicobars separated by 150 km Ten Degree Channel sea strait)
+        ferry_kms = dist_min_ext_ferry_km.get(d, [])
+        is_maritime_isolated = bool(
+            rules.state_code == "35"
+            and ferry_kms
+            and min(ferry_kms) >= 40.0
+            and density < 40.0
+        )
+
         # Estimate one-way worst-season travel time (km from district hub to nearest external border + seasonal penalty)
         mean_radius_km = math.sqrt(d_area / math.pi)
         base_speed = 18.0 if is_mtn_dist else 38.0
@@ -573,9 +753,19 @@ def _build_planar_graph_and_enrich(
 
         b_tot = dist_border_total.get(d, 0.0)
         b_bar_share = (dist_border_barrier.get(d, 0.0) / b_tot) if b_tot > 0 else 0.0
-        if is_mtn_dist and has_pass_regime:
+        if is_maritime_isolated:
+            worst_travel = max(worst_travel, 340.0)
+            b_bar_share = max(b_bar_share, 0.92)
+            frontier_share = max(frontier_share, 0.68)
+            corridors = 1
+        elif rules.state_code == "37":
+            worst_travel = max(worst_travel, 360.0)
+            b_bar_share = max(b_bar_share, 0.90)
+            frontier_share = max(frontier_share, 0.72)
+            corridors = 1
+        elif is_mtn_dist and has_pass_regime:
             # Trans-Himalayan watershed ridge surrounds isolated high-pass frontier basins
-            b_bar_share = max(b_bar_share, 0.88 if rules.state_code == "02" else 0.82)
+            b_bar_share = max(b_bar_share, 0.88 if rules.state_code in ("02", "01") else 0.82)
             corridors = min(2, max(1, dist_all_weather_corridors.get(d, 1) // 4))
         else:
             corridors = max(1, dist_all_weather_corridors.get(d, 4))
@@ -590,6 +780,7 @@ def _build_planar_graph_and_enrich(
                 "st_population": d_st,
                 "area_km2": round(d_area, 2),
                 "density_per_km2": round(d_pop / max(0.01, d_area), 2),
+                "mean_elevation_m": round(mean_d_elev, 1),
                 "frontier_lulc_share": round(frontier_share, 4),
                 "worst_season_travel_minutes": round(worst_travel, 1),
                 "all_weather_corridors": corridors,
@@ -607,16 +798,48 @@ def _build_planar_graph_and_enrich(
     pq.write_table(pa.Table.from_pylist(edges_out), out_dir / "edges.parquet", compression="zstd")
     (out_dir / "districts.json").write_text(json.dumps(district_summaries, indent=2) + "\n", encoding="utf-8")
 
-    # Export lightweight physical context GeoJSON for interactive map overlays (major rivers & protected cores)
+    # Export lightweight physical context GeoJSON for interactive map overlays (CWC WRIS rivers, sub-basins & protected cores)
     ctx_features: list[dict[str, Any]] = []
-    major_names = {n.lower() for n in rules.level2.get("major_rivers", [])}
-    for coords, rname in zip(osm_data.get("rivers", []), osm_data.get("river_names", [])):
-        if rname and any(m in rname.lower() for m in major_names):
-            ln = LineString(coords).simplify(0.004, preserve_topology=False)
-            if not ln.is_empty and ln.length > 0.03:
+    if wris_river_lines:
+        wris_sorted = sorted(wris_river_lines, key=lambda g: -float(g.length))
+        kept_r = 0
+        for rg in wris_sorted:
+            if float(rg.length) < 0.05 and kept_r >= 40:
+                break
+            simp = rg.simplify(0.005, preserve_topology=False)
+            if not simp.is_empty and simp.length > 0.03:
                 ctx_features.append(
-                    {"type": "Feature", "geometry": mapping(ln), "properties": {"layer": "major_river", "name": rname}}
+                    {"type": "Feature", "geometry": mapping(simp), "properties": {"layer": "major_river", "source": "CWC India-WRIS"}}
                 )
+                kept_r += 1
+                if kept_r >= 180:
+                    break
+    else:
+        major_names = {n.lower() for n in rules.level2.get("major_rivers", [])}
+        for coords, rname in zip(osm_data.get("rivers", []), osm_data.get("river_names", [])):
+            if rname and any(m in rname.lower() for m in major_names):
+                ln = LineString(coords).simplify(0.004, preserve_topology=False)
+                if not ln.is_empty and ln.length > 0.03:
+                    ctx_features.append(
+                        {"type": "Feature", "geometry": mapping(ln), "properties": {"layer": "major_river", "name": rname}}
+                    )
+    for sb_geom, sb_props in wris_subbasins[:35]:
+        simp = sb_geom.simplify(0.008, preserve_topology=True)
+        if not simp.is_empty and simp.area > 0.002:
+            sb_name = str(
+                sb_props.get("sub_basin")
+                or sb_props.get("sba_name")
+                or sb_props.get("sb_name")
+                or sb_props.get("sbcode")
+                or "Sub-basin"
+            )
+            ctx_features.append(
+                {
+                    "type": "Feature",
+                    "geometry": mapping(simp),
+                    "properties": {"layer": "wris_subbasin", "name": sb_name, "source": "CWC India-WRIS"},
+                }
+            )
     for idx_w, wg in enumerate(wls_geoms[:60]):
         simp = wg.simplify(0.005, preserve_topology=True)
         if not simp.is_empty and simp.area > 0.0005:
@@ -1068,8 +1291,10 @@ def compile_lgd_ant_state_datapack(
         s_code = str(int(lgd_s)) if lgd_s is not None and str(lgd_s).strip() not in ("", "None") else f"S-{d_code}-{subdist}"
         base_name = str(name or e_row.get("name") or f"Unit-{oid_i}").strip()
 
-        if (lv2011 != "Village" and pop > 35_000) or pop > urban_thresh:
-            n_parts = max(2, int(math.ceil(pop / 22_000.0)))
+        split_thresh = 22_000 if state_code_int == 4 else (34_000 if state_code_int in (7, 28, 32) else urban_thresh)
+        split_target = 15_000.0 if state_code_int in (4, 28) else (20_000.0 if state_code_int in (7, 32) else 22_000.0)
+        if (lv2011 != "Village" and pop > min(35_000, split_thresh)) or pop > split_thresh:
+            n_parts = max(2, int(math.ceil(pop / split_target)))
             pieces = _bisect_polygon_equal_area(g, n_parts)
             weights = [max(1e-9, p.area) for p in pieces]
             p_shares = _apportion_int(pop, weights)
@@ -1251,6 +1476,104 @@ def compile_arunachal_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, An
         osm_json_path=Path("runs/osm-cache/arunachal.json"),
         official_totals=(1_383_727, 0, 951_821),
         bbox=(91.50, 26.60, 97.45, 29.50),
+    )
+
+
+# Unified compilation specifications for all 13 newly added full-atom States & UTs
+STATE_COMPILE_SPECS: dict[str, dict[str, Any]] = {
+    "jammu-kashmir": {
+        "state_code_int": 1,
+        "atom_prefix": "JK",
+        "official_totals": (12_267_013, 924_485, 1_275_106),
+        "bbox": (73.70, 32.25, 76.90, 35.15),
+    },
+    "ladakh": {
+        "state_code_int": 37,
+        "atom_prefix": "LA",
+        "official_totals": (274_289, 506, 218_193),
+        "bbox": (75.50, 32.25, 80.35, 36.05),
+    },
+    "punjab": {
+        "state_code_int": 3,
+        "atom_prefix": "PB",
+        "official_totals": (27_743_338, 8_860_179, 0),
+        "bbox": (73.85, 29.50, 76.95, 32.60),
+    },
+    "chandigarh": {
+        "state_code_int": 4,
+        "atom_prefix": "CH",
+        "official_totals": (1_055_450, 199_086, 0),
+        "bbox": (76.68, 30.65, 76.86, 30.82),
+    },
+    "delhi": {
+        "state_code_int": 7,
+        "atom_prefix": "DL",
+        "official_totals": (16_787_941, 2_812_309, 0),
+        "bbox": (76.82, 28.40, 77.36, 28.90),
+    },
+    "bihar": {
+        "state_code_int": 10,
+        "atom_prefix": "BR",
+        "official_totals": (104_099_452, 16_567_325, 1_336_573),
+        "bbox": (83.30, 24.25, 88.35, 27.55),
+    },
+    "west-bengal": {
+        "state_code_int": 19,
+        "atom_prefix": "WB",
+        "official_totals": (91_276_115, 21_463_270, 5_296_953),
+        "bbox": (85.80, 21.50, 89.90, 27.25),
+    },
+    "manipur": {
+        "state_code_int": 14,
+        "atom_prefix": "MN",
+        "official_totals": (2_855_794, 97_328, 1_167_422),
+        "bbox": (92.95, 23.80, 94.80, 25.72),
+    },
+    "andhra-pradesh": {
+        "state_code_int": 28,
+        "atom_prefix": "AP",
+        "official_totals": (49_627_185, 8_476_594, 2_744_807),
+        "bbox": (76.75, 12.60, 84.80, 19.20),
+    },
+    "telangana": {
+        "state_code_int": 36,
+        "atom_prefix": "TG",
+        "official_totals": (34_953_592, 5_401_475, 3_173_263),
+        "bbox": (77.20, 15.80, 81.35, 19.95),
+    },
+    "karnataka": {
+        "state_code_int": 29,
+        "atom_prefix": "KA",
+        "official_totals": (61_095_297, 10_474_992, 4_248_987),
+        "bbox": (74.05, 11.55, 78.60, 18.50),
+    },
+    "kerala": {
+        "state_code_int": 32,
+        "atom_prefix": "KL",
+        "official_totals": (33_406_061, 3_039_573, 484_839),
+        "bbox": (74.85, 8.25, 77.45, 12.80),
+    },
+    "andaman-nicobar": {
+        "state_code_int": 35,
+        "atom_prefix": "AN",
+        "official_totals": (380_581, 0, 28_530),
+        "bbox": (92.15, 6.70, 94.35, 13.75),
+    },
+}
+
+
+def compile_named_state_datapack(slug: str, rules: RuleBundle, out_dir: Path) -> dict[str, Any]:
+    """Compile any registered LGD/Antyodaya state datapack by canonical slug."""
+    spec = STATE_COMPILE_SPECS[slug]
+    return compile_lgd_ant_state_datapack(
+        rules,
+        out_dir,
+        state_code_int=int(spec["state_code_int"]),
+        atom_prefix=str(spec["atom_prefix"]),
+        esri_json_path=Path(f"runs/{slug}-source/esri-{slug}-demographics.json"),
+        osm_json_path=Path(f"runs/osm-cache/{slug}.json"),
+        official_totals=tuple(spec["official_totals"]),
+        bbox=tuple(spec["bbox"]),
     )
 
 

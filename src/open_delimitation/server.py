@@ -21,14 +21,27 @@ WEB_ROOT = ROOT_DIR / "web"
 DOCKET_DB = Path("runs/public_docket.sqlite")
 STATE_ORDER = (
     "maharashtra",
+    "bihar",
+    "west-bengal",
     "tamilnadu",
     "rajasthan",
+    "karnataka",
     "gujarat",
+    "andhra-pradesh",
+    "telangana",
+    "kerala",
     "assam",
+    "punjab",
+    "delhi",
+    "jammu-kashmir",
     "himachal",
     "tripura",
     "meghalaya",
+    "manipur",
     "arunachal",
+    "chandigarh",
+    "andaman-nicobar",
+    "ladakh",
 )
 SPA_ROUTE_RE = re.compile(r"^/(india|simulate|downloads|rules|audit|docket|state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?)/?$")
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")

@@ -1,0 +1,75 @@
+version: "state-bihar-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "10"
+eci_state_code: "S04"
+state_name: "Bihar"
+state_capital_district_name: "Patna"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-BR-ECOGEO"
+  one_line_rule: "Use CWC India-WRIS wide river polygons for the Ganga, Kosi, Gandak, Bagmati, and Son floodplains so constituencies never straddle unbridged flood channels while enforcing ±10% parity across all 38 LGD districts."
+  constitutional_anchor: "Level-2 prospective Gangetic-plain calibration (uniform across all 38 LGD districts)"
+  citizen_benefit: "Prevents monsoon-isolated riverine diara villages from being split across opposite banks of the Ganga, Kosi, or Gandak without verified bridge links."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.55
+  protected_forest_barrier_bonus: 1.25
+  canal_command_cohesion_boost: 1.25
+  port_industrial_pc_boost: 1.10
+
+major_rivers:
+  - "Ganga"
+  - "Ganges"
+  - "Kosi"
+  - "Gandak"
+  - "Burhi Gandak"
+  - "Bagmati"
+  - "Son"
+  - "Punpun"
+  - "Phalgu"
+  - "Mahananda"
+  - "Kamla"
+  - "Ghaghara"
+
+verified_water_crossings:
+  - name: "Mahatma Gandhi Setu (Patna - Vaishali)"
+    kind: "bridge_crossing"
+    lon_a: 85.207
+    lat_a: 25.595
+    lon_b: 85.209
+    lat_b: 25.675
+  - name: "JP Setu (Patna - Saran)"
+    kind: "bridge_crossing"
+    lon_a: 85.093
+    lat_a: 25.643
+    lon_b: 85.106
+    lat_b: 25.702
+  - name: "Rajendra Setu (Patna - Begusarai)"
+    kind: "bridge_crossing"
+    lon_a: 85.998
+    lat_a: 25.357
+    lon_b: 86.002
+    lat_b: 25.394
+  - name: "Vikramshila Setu (Bhagalpur - Naugachhia)"
+    kind: "bridge_crossing"
+    lon_a: 87.024
+    lat_a: 25.258
+    lon_b: 87.031
+    lat_b: 25.310
+  - name: "Kosi Mahasetu (Supaul - Madhubani)"
+    kind: "bridge_crossing"
+    lon_a: 86.605
+    lat_a: 26.298
+    lon_b: 86.652
+    lat_b: 26.306
+
+seasonal_regime:
+  worst_season: "monsoon_jul_oct"
+  major_urban_disaggregation_cities:
+    - "Patna"
+    - "Gaya"
+    - "Bhagalpur"
+    - "Muzaffarpur"
+    - "Darbhanga"
+    - "Purnia"

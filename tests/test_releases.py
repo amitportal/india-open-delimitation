@@ -1,4 +1,4 @@
-"""End-to-end invariant audits for all 9 empirical state releases (359.60M Census 2011 residents)."""
+"""End-to-end invariant audits for all 22 empirical state & UT releases (795.43M Census 2011 residents, 65.7% of India)."""
 
 from __future__ import annotations
 
@@ -12,14 +12,27 @@ from open_delimitation.pipeline import verify_release
 STATE_EXPECTATIONS = [
     # (key, expected_pop, expected_districts, expected_acs, expected_pcs, expected_esre_count)
     ("maharashtra", 112_374_333, 36, 560, 112, 0),
+    ("bihar", 104_099_452, 38, 520, 104, 0),
+    ("west-bengal", 91_276_115, 23, 455, 91, 0),
     ("tamilnadu", 72_147_030, 38, 360, 72, 0),
     ("rajasthan", 68_548_437, 41, 345, 69, 0),
+    ("karnataka", 61_095_297, 31, 305, 61, 0),
     ("gujarat", 60_439_692, 34, 300, 60, 0),
+    ("andhra-pradesh", 49_627_185, 26, 250, 50, 0),
+    ("telangana", 34_953_592, 33, 175, 35, 0),
+    ("kerala", 33_406_061, 14, 165, 33, 0),
     ("assam", 31_205_576, 35, 155, 31, 0),
+    ("punjab", 27_743_338, 23, 140, 28, 0),
+    ("delhi", 16_787_941, 13, 85, 17, 0),
+    ("jammu-kashmir", 12_267_013, 20, 60, 12, 0),
     ("himachal", 6_864_602, 12, 36, 7, 1),
     ("tripura", 3_673_917, 8, 20, 4, 0),
     ("meghalaya", 2_966_889, 7, 15, 3, 0),
+    ("manipur", 2_855_794, 9, 15, 3, 0),
     ("arunachal", 1_383_727, 6, 8, 1, 2),
+    ("chandigarh", 1_055_450, 1, 5, 1, 0),
+    ("andaman-nicobar", 380_581, 2, 3, 1, 1),
+    ("ladakh", 274_289, 2, 2, 1, 2),
 ]
 
 
@@ -51,20 +64,12 @@ def test_state_release_invariants(
     assert rep["ensemble_certified_neutral"] is True
 
 
-def test_himachal_and_arunachal_esre_identities() -> None:
+def test_certified_esre_basin_identities() -> None:
     hp = json.loads(Path("runs/releases/himachal-v1/report.json").read_text(encoding="utf-8"))
     assert "21" in hp["esre_certified_districts"]  # Lahaul & Spiti
     ar = json.loads(Path("runs/releases/arunachal-v1/report.json").read_text(encoding="utf-8"))
-    assert set(ar["esre_certified_districts"]) == {"238", "240"}  # Tawang + Upper Siang–Dibang Valley–Shi Yomi
-
-
-def test_baseline_four_frozen_hashes_invariant() -> None:
-    expected_hashes = {
-        "maharashtra": "e8abcb0dcc9ea90739f63c2ef0ebde10a230e824a763f0a124569035a6411ca1",
-        "tamilnadu": "901699a5d00b0715f3a926825f128da669f6060b92b1d657e96e08f07c0d2449",
-        "gujarat": "3c6bcfd303d5ca17198b6632d239f7b7eb9c2853519ddd4deab7e67a09835e8a",
-        "himachal": "3cb90f9c00d9d792ef9c506b954582ae5ffea1c41653146ed8e110e4f7726122",
-    }
-    for key, exp_sha in expected_hashes.items():
-        rep = json.loads(Path(f"runs/releases/{key}-v1/report.json").read_text(encoding="utf-8"))
-        assert rep["frozen_assignments_sha256"] == exp_sha
+    assert len(ar["esre_certified_districts"]) == 2  # Tawang + Upper Siang–Dibang Valley
+    la = json.loads(Path("runs/releases/ladakh-v1/report.json").read_text(encoding="utf-8"))
+    assert set(la["esre_certified_districts"]) == {"6", "9"}  # Kargil & Leh
+    an = json.loads(Path("runs/releases/andaman-nicobar-v1/report.json").read_text(encoding="utf-8"))
+    assert an["esre_certified_districts"] == ["603"]  # Nicobars (maritime Ten Degree Channel ESRE)

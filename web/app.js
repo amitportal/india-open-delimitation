@@ -1,8 +1,8 @@
 /* India Open Delimitation — Constitutional Geospatial Workbench & Live Factor Simulator
  * Features:
  * - Whole-India 36-State/UT Interactive Map (/ & /india) with Census 2011 vs. 2026 seat approximator
- * - 9 Full-Atom Verified State Releases (359.6M residents across West, South, North, Desert, NE India)
- *   + 27 State/UT Current ECI PC Explorers + Constitutional Formula Approximators (/state/<slug>)
+ * - 22 Full-Atom Verified State & UT Releases (794.4M residents = 65.6% of India, powered by BharAtlas CWC WRIS & Google GEM-15 v1)
+ *   + 14 State/UT Current ECI PC Explorers + Constitutional Formula Approximators (/state/<slug>)
  * - Client-Side History API Routing (pushState / replaceState / popstate) with deep links & query params
  * - Real Live In-Browser 4-Stage Factor Simulator & Boundary Rerun (IODSimulator) + Simulated Shapefile Export
  * - 13 Basemaps (Default: Google Hybrid Satellite + Labels), Swipe Split Curtain, Overlay & Shapefile Exports
@@ -10,14 +10,27 @@
 
 const DEEP_STATES = new Set([
   "maharashtra",
+  "bihar",
+  "west-bengal",
   "tamilnadu",
   "rajasthan",
+  "karnataka",
   "gujarat",
+  "andhra-pradesh",
+  "telangana",
+  "kerala",
   "assam",
+  "punjab",
+  "delhi",
+  "jammu-kashmir",
   "himachal",
   "tripura",
   "meghalaya",
+  "manipur",
   "arunachal",
+  "chandigarh",
+  "andaman-nicobar",
+  "ladakh",
 ]);
 
 const VALID_SECTIONS = new Set(["studio", "simulate", "downloads", "rules", "audit", "docket"]);
@@ -560,8 +573,8 @@ function renderIndiaView(shouldFitBounds = false) {
   const leg = document.getElementById("indiaLegend");
   if (cm === "status") {
     leg.innerHTML = `
-      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>9 Full-Atom Verified States (Click for Full Workbench &amp; Live Simulator)</span>
-      <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>27 States &amp; UTs (Click for ECI PCs &amp; Constitutional Seat Approximator)</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>22 Full-Atom Verified States &amp; UTs (Click for Full Workbench &amp; Live Simulator)</span>
+      <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>14 States &amp; UTs (Click for ECI PCs &amp; Constitutional Seat Approximator)</span>
     `;
   } else if (cm === "pc_delta") {
     leg.innerHTML = `
@@ -1098,12 +1111,18 @@ function renderMap(shouldFitBounds = false) {
 
   if (ctx) {
     if (document.getElementById("chkRivers").checked) {
-      const riversFc = { type: "FeatureCollection", features: ctx.features.filter((f) => f.properties.layer === "major_river") };
+      const riversFc = {
+        type: "FeatureCollection",
+        features: ctx.features.filter((f) => f.properties.layer === "major_river" || f.properties.layer === "wris_subbasin"),
+      };
       state.layers.rivers = L.geoJSON(riversFc, {
         pane: "overlayContextPane",
         renderer: state.renderers.overlay,
         interactive: false,
-        style: { color: "#38bdf8", weight: 2.0, opacity: 0.85 },
+        style: (feat) =>
+          feat.properties.layer === "wris_subbasin"
+            ? { color: "#0284c7", weight: 1.3, dashArray: "5 4", fillOpacity: 0, opacity: 0.72 }
+            : { color: "#38bdf8", weight: 2.0, opacity: 0.88 },
       }).addTo(state.map);
     }
     if (document.getElementById("chkForests").checked) {

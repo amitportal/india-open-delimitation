@@ -1,0 +1,71 @@
+version: "state-west-bengal-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "19"
+eci_state_code: "S25"
+state_name: "West Bengal"
+state_capital_district_name: "Kolkata"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-WB-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Ganga–Bhagirathi–Hooghly, Damodar, Teesta, and Sundarbans estuarine channels plus GEM-15 Darjeeling Himalayan ridges while enforcing ±10% parity across all 23 LGD districts."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 23 LGD districts)"
+  citizen_benefit: "Keeps Darjeeling–Kalimpong hill catchments, North Bengal river basins, Kolkata–Howrah urban cores, and Sundarbans island blocks physically coherent."
+  winter_pass_closure_elevation_m: 3200.0
+  unbridged_river_barrier_bonus: 1.50
+  protected_forest_barrier_bonus: 1.40
+  canal_command_cohesion_boost: 1.20
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Ganga"
+  - "Hooghly"
+  - "Hugli"
+  - "Bhagirathi"
+  - "Damodar"
+  - "Teesta"
+  - "Tista"
+  - "Torsa"
+  - "Jaldhaka"
+  - "Mahananda"
+  - "Subarnarekha"
+  - "Kangsabati"
+  - "Rupnarayan"
+  - "Ajay"
+  - "Mayurakshi"
+
+verified_water_crossings:
+  - name: "Farakka Barrage (Murshidabad - Malda)"
+    kind: "bridge_crossing"
+    lon_a: 87.926
+    lat_a: 24.798
+    lon_b: 87.934
+    lat_b: 24.828
+  - name: "Howrah / Vidyasagar Setu (Kolkata - Howrah)"
+    kind: "bridge_crossing"
+    lon_a: 88.329
+    lat_a: 22.559
+    lon_b: 88.348
+    lat_b: 22.559
+  - name: "Coronation / Sevoke Teesta Bridge (Darjeeling - Kalimpong)"
+    kind: "bridge_crossing"
+    lon_a: 88.472
+    lat_a: 26.898
+    lon_b: 88.481
+    lat_b: 26.904
+  - name: "Kakdwip - Sagar Island Ferry (South 24 Parganas)"
+    kind: "ferry_link"
+    lon_a: 88.165
+    lat_a: 21.882
+    lon_b: 88.133
+    lat_b: 21.855
+
+seasonal_regime:
+  worst_season: "monsoon_jul_oct"
+  major_urban_disaggregation_cities:
+    - "Kolkata"
+    - "Howrah"
+    - "Asansol"
+    - "Siliguri"
+    - "Durgapur"

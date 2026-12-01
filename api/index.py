@@ -24,14 +24,27 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB_DATA = ROOT / "web" / "data"
 STATE_ORDER = (
     "maharashtra",
+    "bihar",
+    "west-bengal",
     "tamilnadu",
     "rajasthan",
+    "karnataka",
     "gujarat",
+    "andhra-pradesh",
+    "telangana",
+    "kerala",
     "assam",
+    "punjab",
+    "delhi",
+    "jammu-kashmir",
     "himachal",
     "tripura",
     "meghalaya",
+    "manipur",
     "arunachal",
+    "chandigarh",
+    "andaman-nicobar",
+    "ladakh",
 )
 
 ALLOWED_LEVEL3_FACT_TYPES = frozenset(

@@ -1,0 +1,62 @@
+version: "state-jammu-kashmir-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "01"
+eci_state_code: "U08"
+state_name: "Jammu & Kashmir"
+state_capital_district_name: "Srinagar"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-JK-ECOGEO"
+  one_line_rule: "Evaluate Pir Panjal and Great Himalayan winter snowbound passes above 3,200m (Sinthan, Razdan, Mughal, Margan) and CWC India-WRIS Jhelum–Chenab gorges uniformly across all 20 LGD districts."
+  constitutional_anchor: "Level-2 prospective mountain-UT eco-geographic calibration (uniform across all 20 LGD districts)"
+  citizen_benefit: "Respects Pir Panjal and Chenab–Jhelum watershed divides so residents are never grouped across winter-closed mountain walls while preserving ±10% parity across the Valley and Jammu plains."
+  winter_pass_closure_elevation_m: 3200.0
+  unbridged_river_barrier_bonus: 1.30
+  protected_forest_barrier_bonus: 1.30
+  high_altitude_travel_multiplier: 2.3
+  pastoral_alpine_cohesion_boost: 1.25
+  canal_command_cohesion_boost: 1.10
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Jhelum"
+  - "Chenab"
+  - "Tawi"
+  - "Ravi"
+  - "Sind"
+  - "Lidder"
+  - "Kishanganga"
+  - "Marusudar"
+  - "Ujh"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "winter_nov_apr"
+  pass_closure_detour_minutes: 250.0
+  monitored_high_passes:
+    - name: "Sinthan Top (Anantnag - Kishtwar)"
+      ele_m: 3784
+      lon: 75.512
+      lat: 33.581
+    - name: "Razdan Pass (Bandipora - Gurez)"
+      ele_m: 3558
+      lon: 74.636
+      lat: 34.552
+    - name: "Pir Ki Gali / Mughal Road (Shopian - Poonch)"
+      ele_m: 3488
+      lon: 74.524
+      lat: 33.628
+    - name: "Margan Top (Anantnag - Warwan/Kishtwar)"
+      ele_m: 3700
+      lon: 75.479
+      lat: 33.743
+    - name: "Sadhna Top (Kupwara - Karnah)"
+      ele_m: 3130
+      lon: 73.952
+      lat: 34.402
+  major_urban_disaggregation_cities:
+    - "Srinagar"
+    - "Jammu"

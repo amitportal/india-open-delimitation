@@ -29,25 +29,39 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         r_states = requests.get(f"{base}/api/states", timeout=5)
         assert r_states.status_code == 200
         keys = {s["key"] for s in r_states.json()["states"]}
-        expected_9 = {
-            "gujarat",
-            "himachal",
-            "tamilnadu",
+        expected_22 = {
             "maharashtra",
+            "bihar",
+            "west-bengal",
+            "tamilnadu",
             "rajasthan",
+            "karnataka",
+            "gujarat",
+            "andhra-pradesh",
+            "telangana",
+            "kerala",
             "assam",
+            "punjab",
+            "delhi",
+            "jammu-kashmir",
+            "himachal",
             "tripura",
             "meghalaya",
+            "manipur",
             "arunachal",
+            "chandigarh",
+            "andaman-nicobar",
+            "ladakh",
         }
-        assert expected_9.issubset(keys)
+        assert len(keys) == 22
+        assert expected_22 == keys
 
-        r_rj = requests.get(f"{base}/api/state/rajasthan", timeout=5)
+        r_rj = requests.get(f"{base}/api/state/bihar", timeout=5)
         assert r_rj.status_code == 200
-        assert r_rj.json()["population"] == 68_548_437
+        assert r_rj.json()["population"] == 104_099_452
 
         # History API SPA deep-link routes must return index.html (HTTP 200, never 404)
-        for route in ("/", "/india", "/state/rajasthan", "/state/assam/simulate", "/state/kerala", "/simulate"):
+        for route in ("/", "/india", "/state/bihar", "/state/kerala", "/state/ladakh", "/state/delhi/simulate", "/simulate"):
             r_spa = requests.get(f"{base}{route}", timeout=5)
             assert r_spa.status_code == 200, f"SPA route {route} failed with {r_spa.status_code}"
             assert "India Open Delimitation" in r_spa.text
@@ -70,14 +84,14 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         assert r_ind.status_code == 200
         ind = r_ind.json()
         assert ind["total_states_uts"] == 36
-        assert ind["deep_solved_count"] == 9
+        assert ind["deep_solved_count"] == 22
 
         # 1. Direct seat override must be blocked with 422
         bad_claim = {
             "state": "rajasthan",
             "fact_type": "seat_override",
-            "atom_a": "S08-AC-001",
-            "atom_b": "S08-AC-002",
+            "atom_a": "RJ-AC-001",
+            "atom_b": "RJ-AC-002",
             "source_url": "https://example.org/override",
             "evidence_summary": "Move this locality to another seat.",
         }
@@ -89,8 +103,8 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         good_claim = {
             "state": "assam",
             "fact_type": "bridge_crossing",
-            "atom_a": "S18-AC-001",
-            "atom_b": "S18-AC-002",
+            "atom_a": "AS-AC-001",
+            "atom_b": "AS-AC-002",
             "source_url": "https://nhai.gov.in/bogibeel",
             "evidence_summary": "Verified rail-cum-road bridge connects north and south banks year-round.",
         }

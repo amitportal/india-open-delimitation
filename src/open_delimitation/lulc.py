@@ -37,18 +37,20 @@ def classify_atom_lulc(row: Mapping[str, Any]) -> dict[str, Any]:
     has_industrial_port = bool(row.get("has_industrial_port", False))
     is_high_mountain = bool(row.get("is_high_mountain", False))
     elevation_m = float(row.get("mean_elevation_m", 0.0))
+    slope_deg = float(row.get("slope_deg", 0.0))
+    struct_h_m = float(row.get("structure_height_m", 0.0))
 
-    # Normalized macro-LULC shares summing to 1.0
-    if level_2011 in ("Ward", "Town") or density >= 1500.0:
-        l1_habitation = 0.78 if density >= 3000 else 0.55
-        l2_class = "1.1" if density >= 4000 else ("1.5" if has_industrial_port else "1.2")
+    # Normalized macro-LULC shares summing to 1.0 (GEM-15 bare-earth elevation/slope/dsm-dtm + WRIS + fallback)
+    if level_2011 in ("Ward", "Town") or density >= 1500.0 or (density >= 800.0 and struct_h_m >= 6.0):
+        l1_habitation = 0.78 if (density >= 3000 or struct_h_m >= 8.0) else 0.55
+        l2_class = "1.1" if (density >= 4000 or struct_h_m >= 9.0) else ("1.5" if has_industrial_port else "1.2")
     elif is_protected or level_2011 == "Reserve Forest":
         l1_habitation = 0.02
         l2_class = "4.1"
     elif wetland_rann_share >= 0.45:
         l1_habitation = 0.03
         l2_class = "6.1"
-    elif is_high_mountain or elevation_m >= 3000.0:
+    elif is_high_mountain or elevation_m >= 3000.0 or (slope_deg >= 22.0 and density < 120.0):
         l1_habitation = 0.04
         l2_class = "6.3"
     elif forest_share >= 0.35:
@@ -67,7 +69,7 @@ def classify_atom_lulc(row: Mapping[str, Any]) -> dict[str, Any]:
     l1_forest = max(forest_share, 0.75 if is_protected else 0.0)
     l1_frontier = max(
         wetland_rann_share,
-        0.80 if (is_high_mountain or elevation_m >= 3000.0) else 0.0,
+        0.80 if (is_high_mountain or elevation_m >= 3000.0) else (0.55 if (slope_deg >= 18.0 and density < 120.0) else 0.0),
         0.65 if (density < 15.0 and pop > 0 and irrigation_score < 0.25) else 0.0,
     )
     l1_pastoral = min(0.60, livestock_per_km2 / 500.0) * (1.0 - l1_habitation)
@@ -114,6 +116,13 @@ def compute_edge_governance_cost(
     has_nh = bool(edge_attrs.get("shared_nh_corridor", False))
     same_gp = bool(edge_attrs.get("same_gp", False))
     same_sub = bool(edge_attrs.get("same_subdistrict", False))
+    crosses_wide_river = bool(edge_attrs.get("crosses_wris_river_poly", False))
+    same_wris_subbasin = bool(edge_attrs.get("same_wris_subbasin", False))
+    crosses_wris_basin = bool(edge_attrs.get("crosses_wris_basin", False))
+    elev_diff_m = float(edge_attrs.get("elev_diff_m", 0.0))
+    mid_slope_deg = float(edge_attrs.get("mid_slope_deg", 0.0))
+    both_scheduled = bool(atom_u.get("in_scheduled_area", False)) and bool(atom_v.get("in_scheduled_area", False))
+    crosses_scheduled = bool(atom_u.get("in_scheduled_area", False)) != bool(atom_v.get("in_scheduled_area", False))
 
     # 1. Natural barrier cut affinity B_uv in [0, 1]
     barrier = 0.0
@@ -121,8 +130,9 @@ def compute_edge_governance_cost(
     if crosses_high_pass:
         barrier = max(barrier, 0.95)
         dominant = "high_mountain_pass_barrier"
-    if unbridged_river and not has_bridge:
-        b_river = min(1.0, 0.72 * float(eco.get("unbridged_river_barrier_bonus", 1.0)))
+    if (unbridged_river or crosses_wide_river) and not has_bridge:
+        base_r = 0.86 if crosses_wide_river else 0.72
+        b_river = min(1.0, base_r * float(eco.get("unbridged_river_barrier_bonus", 1.0)))
         if b_river > barrier:
             barrier = b_river
             dominant = "unbridged_river_barrier"
@@ -133,6 +143,17 @@ def compute_edge_governance_cost(
             dominant = "protected_forest_barrier"
     if is_ferry:
         barrier = max(barrier, 0.45)
+    # GEM-15 bare-earth escarpment / steep ridge relief barrier
+    if elev_diff_m >= 350.0 or mid_slope_deg >= 18.0:
+        b_terr = min(0.82, max(0.0, elev_diff_m / 950.0) + max(0.0, mid_slope_deg - 15.0) / 42.0)
+        if b_terr > barrier:
+            barrier = b_terr
+            if barrier >= 0.45:
+                dominant = "steep_terrain_escarpment"
+    if crosses_wris_basin and barrier < 0.85:
+        barrier = min(1.0, barrier + 0.14)
+    if crosses_scheduled and barrier < 0.70:
+        barrier = min(1.0, barrier + 0.12)
 
     # 2. Functional cohesion weights weighted by Seventh Schedule multipliers
     # Road accessibility decay: fast road link => high cohesion
@@ -193,9 +214,12 @@ def compute_edge_governance_cost(
         barrier = min(1.0, barrier + 0.45)
 
     # Discount cohesion when separated by an unbridged physical barrier
+    wris_sub_ac = 0.30 if same_wris_subbasin else 0.0
+    wris_sub_pc = 0.55 if same_wris_subbasin else 0.0
+    sched_ac = 0.35 if both_scheduled else 0.0
     cohesion_attenuation = max(0.15, 1.0 - 0.80 * barrier)
-    ac_cohesion = (water_ac + grazing_ac + forest_ac + service_ac + road_ac + nh_port_ac) * cohesion_attenuation
-    pc_cohesion = (water_pc + grazing_pc + forest_pc + service_pc + road_pc + rail_pc + nh_port_pc) * max(
+    ac_cohesion = (water_ac + grazing_ac + forest_ac + service_ac + road_ac + nh_port_ac + wris_sub_ac + sched_ac) * cohesion_attenuation
+    pc_cohesion = (water_pc + grazing_pc + forest_pc + service_pc + road_pc + rail_pc + nh_port_pc + wris_sub_pc) * max(
         0.25, 1.0 - 0.55 * barrier
     )
 

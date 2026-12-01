@@ -1,0 +1,50 @@
+version: "state-delhi-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "07"
+eci_state_code: "U05"
+state_name: "NCT of Delhi"
+state_capital_district_name: "New Delhi"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-DL-ECOGEO"
+  one_line_rule: "Respect the CWC India-WRIS Yamuna river corridor, Delhi Ridge protected forest, and GEM-15 built-up structure morphology while strictly enforcing ±10% parity across all 11 LGD districts."
+  constitutional_anchor: "Level-2 prospective metropolitan-UT calibration (uniform across all 11 LGD districts)"
+  citizen_benefit: "Separates trans-Yamuna and west-bank communities cleanly along the Yamuna floodplain except at verified arterial bridges, eliminating extreme seat-size disparities across Delhi."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.45
+  protected_forest_barrier_bonus: 1.25
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Yamuna"
+  - "Sahibi"
+  - "Najafgarh Drain"
+
+verified_water_crossings:
+  - name: "Signature Bridge (North - North East Delhi)"
+    kind: "bridge_crossing"
+    lon_a: 77.226
+    lat_a: 28.705
+    lon_b: 77.243
+    lat_b: 28.706
+  - name: "ITO Yamuna Barrage Bridge (Central - East Delhi)"
+    kind: "bridge_crossing"
+    lon_a: 77.248
+    lat_a: 28.627
+    lon_b: 77.269
+    lat_b: 28.627
+  - name: "DND Flyway / Nizamuddin Bridge (South East - East Delhi)"
+    kind: "bridge_crossing"
+    lon_a: 77.258
+    lat_a: 28.583
+    lon_b: 77.291
+    lat_b: 28.585
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Delhi"
+    - "New Delhi"

@@ -9,12 +9,14 @@ import shutil
 import sys
 
 from .datapack import (
+    STATE_COMPILE_SPECS,
     compile_arunachal_datapack,
     compile_assam_datapack,
     compile_gujarat_datapack,
     compile_himachal_datapack,
     compile_maharashtra_datapack,
     compile_meghalaya_datapack,
+    compile_named_state_datapack,
     compile_rajasthan_datapack,
     compile_tamilnadu_datapack,
     compile_tripura_datapack,
@@ -34,6 +36,19 @@ STATE_CONFIGS = {
     "tripura": ("spec/state-tripura-v1.yaml", Path("runs/datapacks/tripura"), Path("runs/releases/tripura-v1")),
     "meghalaya": ("spec/state-meghalaya-v1.yaml", Path("runs/datapacks/meghalaya"), Path("runs/releases/meghalaya-v1")),
     "arunachal": ("spec/state-arunachal-v1.yaml", Path("runs/datapacks/arunachal"), Path("runs/releases/arunachal-v1")),
+    "jammu-kashmir": ("spec/state-jammu-kashmir-v1.yaml", Path("runs/datapacks/jammu-kashmir"), Path("runs/releases/jammu-kashmir-v1")),
+    "ladakh": ("spec/state-ladakh-v1.yaml", Path("runs/datapacks/ladakh"), Path("runs/releases/ladakh-v1")),
+    "punjab": ("spec/state-punjab-v1.yaml", Path("runs/datapacks/punjab"), Path("runs/releases/punjab-v1")),
+    "chandigarh": ("spec/state-chandigarh-v1.yaml", Path("runs/datapacks/chandigarh"), Path("runs/releases/chandigarh-v1")),
+    "delhi": ("spec/state-delhi-v1.yaml", Path("runs/datapacks/delhi"), Path("runs/releases/delhi-v1")),
+    "bihar": ("spec/state-bihar-v1.yaml", Path("runs/datapacks/bihar"), Path("runs/releases/bihar-v1")),
+    "west-bengal": ("spec/state-west-bengal-v1.yaml", Path("runs/datapacks/west-bengal"), Path("runs/releases/west-bengal-v1")),
+    "manipur": ("spec/state-manipur-v1.yaml", Path("runs/datapacks/manipur"), Path("runs/releases/manipur-v1")),
+    "andhra-pradesh": ("spec/state-andhra-pradesh-v1.yaml", Path("runs/datapacks/andhra-pradesh"), Path("runs/releases/andhra-pradesh-v1")),
+    "telangana": ("spec/state-telangana-v1.yaml", Path("runs/datapacks/telangana"), Path("runs/releases/telangana-v1")),
+    "karnataka": ("spec/state-karnataka-v1.yaml", Path("runs/datapacks/karnataka"), Path("runs/releases/karnataka-v1")),
+    "kerala": ("spec/state-kerala-v1.yaml", Path("runs/datapacks/kerala"), Path("runs/releases/kerala-v1")),
+    "andaman-nicobar": ("spec/state-andaman-nicobar-v1.yaml", Path("runs/datapacks/andaman-nicobar"), Path("runs/releases/andaman-nicobar-v1")),
 }
 
 
@@ -93,7 +108,12 @@ def main(argv: list[str] | None = None) -> None:
         for st in targets:
             spec_p, dp_dir, _ = STATE_CONFIGS[st]
             rules = load_rules(spec_p)
-            m = compilers[st](rules, dp_dir)
+            if st in compilers:
+                m = compilers[st](rules, dp_dir)
+            elif st in STATE_COMPILE_SPECS:
+                m = compile_named_state_datapack(st, rules, dp_dir)
+            else:
+                raise KeyError(f"No datapack compiler registered for {st}")
             print(json.dumps(m, indent=2))
 
     elif args.cmd == "run":

@@ -36,15 +36,53 @@ from .solver_pc import solve_nested_pcs
 
 POLITICAL_REF_DIR = Path("/home/kamit/india_political_backend/data/geography/releases/political_20261022_v2")
 STATE_CODE_TO_ECI_NAME = {
-    "24": "Gujarat",
+    "01": "Jammu And Kashmir",
     "02": "Himachal Pradesh",
-    "33": "Tamil Nadu",
-    "27": "Maharashtra",
+    "03": "Punjab",
+    "04": "Chandigarh",
+    "07": "Delhi",
     "08": "Rajasthan",
-    "18": "Assam",
+    "10": "Bihar",
+    "12": "Arunachal Pradesh",
+    "14": "Manipur",
     "16": "Tripura",
     "17": "Meghalaya",
-    "12": "Arunachal Pradesh",
+    "18": "Assam",
+    "19": "West Bengal",
+    "24": "Gujarat",
+    "27": "Maharashtra",
+    "28": "Andhra Pradesh",
+    "29": "Karnataka",
+    "32": "Kerala",
+    "33": "Tamil Nadu",
+    "35": "Andaman and Nicobar Islands",
+    "36": "Telangana",
+    "37": "Ladakh",
+}
+
+STATE_CODE_TO_ABBREV = {
+    "01": "JK",
+    "02": "HP",
+    "03": "PB",
+    "04": "CH",
+    "07": "DL",
+    "08": "RJ",
+    "10": "BR",
+    "12": "AR",
+    "14": "MN",
+    "16": "TR",
+    "17": "ML",
+    "18": "AS",
+    "19": "WB",
+    "24": "GJ",
+    "27": "MH",
+    "28": "AP",
+    "29": "KA",
+    "32": "KL",
+    "33": "TN",
+    "35": "AN",
+    "36": "TG",
+    "37": "LA",
 }
 
 
@@ -228,7 +266,8 @@ def run_state_delimitation(
                     a["district_name"] = dm_by_code[rc]["district_name"]
                 district_metrics = [dm_by_code[c] for c in sorted({resolve_d(k) for k in dm_by_code})]
 
-    esre_reports = evaluate_state_esre(district_metrics, rules)
+    tot_pop_all = sum(int(a["population"]) for a in atoms_blind.values())
+    esre_reports = evaluate_state_esre(district_metrics, rules, state_total_pop=tot_pop_all)
     esre_districts = {r.region_id for r in esre_reports if r.certified}
     # Cap ESRE seats in small Himalayan states to at most 2 highest-isolation basins (preventing wholesale non-parity)
     if rules.state_code not in ("24", "02", "33", "27") and len(esre_districts) > 2:
@@ -390,7 +429,7 @@ def run_state_delimitation(
 
     # Deterministic Toponymic Naming for ACs
     eci_ac_refs, eci_pc_refs = _load_eci_reference(rules.state_code)
-    state_abbrev = "GJ" if rules.state_code == "24" else ("HP" if rules.state_code == "02" else f"S{rules.state_code}")
+    state_abbrev = STATE_CODE_TO_ABBREV.get(str(rules.state_code).zfill(2), f"S{rules.state_code}")
     named_acs = name_constituencies(
         raw_ac_records,
         raw_ac_geoms,
@@ -873,15 +912,18 @@ def export_web_bundle(release_dir: Path, datapack_dir: Path, web_state_dir: Path
             obj = json.loads(src.read_text(encoding="utf-8"))
             (web_state_dir / fname).write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8")
 
-    # Compact & annotate GeoJSONs
+    # Compact & annotate GeoJSONs (tighter quantization on mega-states >= 250 ACs so 22-state bundle stays < 85 MB)
+    is_mega = int(report.get("assembly_seats", 0)) >= 250
+    digits_out = 4 if is_mega else 5
+    scale = 1.45 if is_mega else 1.0
     for fname, ptol, ltol in (
-        ("districts.geojson", 0.0020, 0.0015),
-        ("current_districts.geojson", 0.0020, 0.0015),
-        ("assembly.geojson", 0.0016, 0.0015),
-        ("parliament.geojson", 0.0020, 0.0015),
-        ("boundary_explanations.geojson", 0.0018, 0.0018),
-        ("current_assembly.geojson", 0.0020, 0.0015),
-        ("current_parliament.geojson", 0.0022, 0.0015),
+        ("districts.geojson", 0.0020 * scale, 0.0016 * scale),
+        ("current_districts.geojson", 0.0020 * scale, 0.0016 * scale),
+        ("assembly.geojson", 0.0017 * scale, 0.0016 * scale),
+        ("parliament.geojson", 0.0020 * scale, 0.0016 * scale),
+        ("boundary_explanations.geojson", 0.0020 * scale, 0.0020 * scale),
+        ("current_assembly.geojson", 0.0022 * scale, 0.0018 * scale),
+        ("current_parliament.geojson", 0.0024 * scale, 0.0018 * scale),
     ):
         src = release_dir / fname
         if not src.exists():
@@ -891,7 +933,7 @@ def export_web_bundle(release_dir: Path, datapack_dir: Path, web_state_dir: Path
             _annotate_current_overlaps(fc, cur_ac_fc)
         elif fname == "parliament.geojson" and cur_pc_fc is not None:
             _annotate_current_overlaps(fc, cur_pc_fc)
-        compact = _compact_geojson(fc, poly_tol=ptol, line_tol=ltol, digits=5)
+        compact = _compact_geojson(fc, poly_tol=ptol, line_tol=ltol, digits=digits_out)
         (web_state_dir / fname).write_text(json.dumps(compact, separators=(",", ":")), encoding="utf-8")
 
     ctx = datapack_dir / "context_layers.geojson"

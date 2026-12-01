@@ -1,0 +1,62 @@
+version: "state-kerala-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "32"
+eci_state_code: "S11"
+state_name: "Kerala"
+state_capital_district_name: "Thiruvananthapuram"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-KL-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Periyar, Bharathapuzha, Pamba, and Vembanad–Ashtamudi backwater barriers plus GEM-15 Western Ghats High Range escarpment slopes while enforcing ±10% parity across all 14 LGD districts."
+  constitutional_anchor: "Level-2 prospective coastal-backwater-ghats calibration (uniform across all 14 LGD districts)"
+  citizen_benefit: "Keeps coastal backwater communities, midland urban corridors, and Idukki–Wayanad Western Ghats highland settlements distinct and accessible within ±10% parity."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.40
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.20
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Periyar"
+  - "Bharathapuzha"
+  - "Pamba"
+  - "Chaliyar"
+  - "Chalakudy"
+  - "Kadalundi"
+  - "Achenkovil"
+  - "Kallada"
+  - "Meenachil"
+  - "Valapattanam"
+  - "Kabini"
+
+verified_water_crossings:
+  - name: "Goshree Bridges (Ernakulam - Vypin)"
+    kind: "bridge_crossing"
+    lon_a: 76.245
+    lat_a: 9.989
+    lon_b: 76.272
+    lat_b: 9.989
+  - name: "Thanneermukkom Bund (Alappuzha - Kottayam)"
+    kind: "bridge_crossing"
+    lon_a: 76.382
+    lat_a: 9.673
+    lon_b: 76.410
+    lat_b: 9.675
+  - name: "Kochi - Fort Kochi Water Metro / Ferry"
+    kind: "ferry_link"
+    lon_a: 76.244
+    lat_a: 9.968
+    lon_b: 76.277
+    lat_b: 9.972
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Thiruvananthapuram"
+    - "Kochi"
+    - "Kozhikode"
+    - "Thrissur"
+    - "Kollam"
+    - "Kannur"

@@ -1,0 +1,58 @@
+version: "state-karnataka-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "29"
+eci_state_code: "S10"
+state_name: "Karnataka"
+state_capital_district_name: "Bengaluru Urban"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-KA-ECOGEO"
+  one_line_rule: "Respect the GEM-15 Western Ghats (Sahyadri/Malnad) escarpment divide, CWC India-WRIS Kaveri–Krishna–Tungabhadra–Netravati sub-basins, and Western Ghats protected reserves while enforcing ±10% parity across all 31 LGD districts."
+  constitutional_anchor: "Level-2 prospective coast-ghats-plateau calibration (uniform across all 31 LGD districts)"
+  citizen_benefit: "Separates Coastal Karavali, Malnad Western Ghats hills, Bengaluru metro, and Deccan Maidan watersheds along objective terrain and river divides."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.40
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.25
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Kaveri"
+  - "Cauvery"
+  - "Krishna"
+  - "Tungabhadra"
+  - "Bhima"
+  - "Ghataprabha"
+  - "Malaprabha"
+  - "Sharavati"
+  - "Netravati"
+  - "Kali"
+  - "Hemavati"
+  - "Kabini"
+  - "Shimsha"
+
+verified_water_crossings:
+  - name: "Netravati Bridge NH-66 (Mangaluru)"
+    kind: "bridge_crossing"
+    lon_a: 74.856
+    lat_a: 12.838
+    lon_b: 74.863
+    lat_b: 12.856
+  - name: "Kali Bridge (Karwar - Sadashivgad)"
+    kind: "bridge_crossing"
+    lon_a: 74.128
+    lat_a: 14.832
+    lon_b: 74.132
+    lat_b: 14.844
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Bengaluru"
+    - "Mysuru"
+    - "Hubballi-Dharwad"
+    - "Mangaluru"
+    - "Belagavi"
+    - "Kalaburagi"

@@ -1,0 +1,46 @@
+version: "state-manipur-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "14"
+eci_state_code: "S14"
+state_name: "Manipur"
+state_capital_district_name: "Imphal West"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-MN-ECOGEO"
+  one_line_rule: "Respect the GEM-15 Imphal Valley–Hill Rim topographic break, Loktak Ramsar wetland, and CWC India-WRIS Barak–Imphal–Thoubal river basins while enforcing objective ESRE and ±10% parity across all 16 LGD districts."
+  constitutional_anchor: "Level-2 prospective valley-and-hills calibration (uniform across all 16 LGD districts)"
+  citizen_benefit: "Separates the flat Imphal Valley from steep surrounding hill ridges along objective GEM-15 slope breaks while protecting sparsely settled frontier hill districts via transparent ESRE criteria."
+  winter_pass_closure_elevation_m: 2600.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.10
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Barak"
+  - "Imphal"
+  - "Iril"
+  - "Thoubal"
+  - "Nambul"
+  - "Chakpi"
+  - "Irang"
+  - "Makru"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  pass_closure_detour_minutes: 210.0
+  monitored_high_passes:
+    - name: "Mao / Senapati Ridge"
+      ele_m: 1850
+      lon: 94.132
+      lat: 25.509
+    - name: "Jessami / Ukhrul Eastern Ridge"
+      ele_m: 2400
+      lon: 94.540
+      lat: 25.630
+  major_urban_disaggregation_cities:
+    - "Imphal"

@@ -157,7 +157,7 @@ def designate_tier(
 
             # Maximize SC share (in basis points) minus strong penalty for adjacent SC PCs
             sc_terms = [int(round(float(sc_share[sid]) * 100_000)) * pick[sid] for sid in eligible]
-            adj_pen = [25_000 * b for b in adj_pairs]
+            adj_pen = [55_000 * b for b in adj_pairs]
             model.Maximize(sum(sc_terms) - sum(adj_pen))
             solver = cp_model.CpSolver()
             solver.parameters.max_deterministic_time = 10.0

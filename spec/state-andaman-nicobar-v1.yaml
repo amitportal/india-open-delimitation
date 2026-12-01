@@ -1,0 +1,48 @@
+version: "state-andaman-nicobar-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "35"
+eci_state_code: "U01"
+state_name: "Andaman & Nicobar Islands"
+state_capital_district_name: "South Andaman"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-AN-ECOGEO"
+  one_line_rule: "Apply the objective ESRE maritime-isolation gate across the 150 km Ten Degree Channel so the Nicobar archipelago receives dedicated local representation while Andaman islands form compact ±10% parity constituencies."
+  constitutional_anchor: "Level-2 prospective oceanic-archipelago calibration (uniform across all 3 LGD districts)"
+  citizen_benefit: "Prevents the remote Nicobar islands (separated by 150 km of open ocean) from being subordinated to Port Blair while giving Andaman residents equitable multi-seat representation."
+  winter_pass_closure_elevation_m: 3500.0
+  coastal_gulf_barrier_multiplier: 1.80
+  unbridged_river_barrier_bonus: 1.25
+  protected_forest_barrier_bonus: 1.50
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Kalpong"
+
+verified_water_crossings:
+  - name: "Port Blair - Car Nicobar Inter-Island Shipping Link (Ten Degree Channel)"
+    kind: "ferry_link"
+    lon_a: 92.742
+    lat_a: 11.674
+    lon_b: 92.790
+    lat_b: 9.188
+  - name: "Port Blair - Swaraj Dweep (Havelock) Ferry"
+    kind: "ferry_link"
+    lon_a: 92.746
+    lat_a: 11.676
+    lon_b: 92.987
+    lat_b: 12.033
+  - name: "Baratang - Middle Andaman Vehicle Ferry (ATR)"
+    kind: "ferry_link"
+    lon_a: 92.765
+    lat_a: 12.162
+    lon_b: 92.769
+    lat_b: 12.177
+
+seasonal_regime:
+  worst_season: "southwest_monsoon_may_oct"
+  major_urban_disaggregation_cities:
+    - "Port Blair"
