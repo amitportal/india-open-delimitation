@@ -26,10 +26,10 @@ In India, the post-2026 end of the constitutional freeze on seat apportionment p
 Existing delimitation commissions rely on unreviewable human discretion over administrative cutoffs and local concessions, whereas prior automated tools ignore terrain, rivers, road reachability, land use, and local evidence.
 No published framework reconciles India's constitutional parity and administrative-alignment mandates with physical realism and verifiable resistance to partisan manipulation.
 Here we show that a three-level constitutional rulebook with a six-vector anti-abuse firewall generates contiguous, verifiable, and locally explainable constituencies at full state scale without manual line-drawing.
-Across Maharashtra, Tamil Nadu, Gujarat, and Himachal Pradesh—spanning 251.8 million residents and 120 districts—our multi-scale engine generates 1,256 named Assembly seats within $\pm 10\%$ parity and 251 nested Parliamentary seats within $\pm 8.5\%$ parity while preserving 94.2--99.9\% mean district geographic overlap.
-Across all 120 districts, an objective four-metric physical gate automatically certifies only trans-Himalayan Lahaul and Spiti as a protected sparse constituency while blocking manipulable pocket districts.
+Across nine diverse states spanning West, South, North, Thar Desert, and North-East India—Maharashtra, Tamil Nadu, Rajasthan, Gujarat, Assam, Himachal Pradesh, Tripura, Meghalaya, and Arunachal Pradesh, totaling 359.6 million residents ($\sim$29.7\% of India), 190,782 atoms, and 243 starting districts—our multi-scale engine generates 1,799 named Assembly seats (1,796 within $\pm 10\%$ parity) and 359 nested Parliamentary seats within $\pm 8.5\%$ parity while preserving 80.5--99.9\% mean district geographic overlap and zero adjacent SC Parliamentary pairs.
+Across all 243 starting districts, an objective four-metric physical gate automatically certifies only three genuinely isolated trans-Himalayan basins (Lahaul and Spiti in Himachal Pradesh; Tawang and Upper Siang--Dibang Valley--Shi Yomi in Arunachal Pradesh) while coalescing sub-quota micro-districts and blocking manipulable pocket districts, including desert Jaisalmer (649,420 residents $\to$ 3 parity seats).
 These results demonstrate that computational commitment can replace discretionary boundary negotiation without severing local governance communities or abandoning isolated mountain regions.
-Paired with open pixel-wise Earth observation embeddings and distributed volunteer compute runners, this protocol offers a transparent, constitutionally auditable blueprint ready for India's 2027 digital census.
+Paired with open pixel-wise Earth observation embeddings, an all-India 36-state interactive browser workbench with a real-time in-browser four-stage factor simulator and History API deep links, and distributed volunteer compute runners, this protocol offers a transparent, constitutionally auditable blueprint ready for India's 2027 digital census.
 \end{abstract}
 
 \section{Introduction}
@@ -50,8 +50,8 @@ Crucially, our constitutional architecture separates representational principles
 Lower houses—the Lok Sabha and State Vidhan Sabhas—adhere strictly to one-person-one-vote population parity (200,000 residents per Assembly seat and 1,000,000 per Parliamentary seat within $\pm 10\%$), supplemented only by a physically evidenced sparse-region exception that cannot be gamed by redrawing district lines on paper.
 Non-population representation for states, cultural minorities, or federal units belongs in a separate directly elected upper chamber (a Senate alongside the Rajya Sabha), preserving lower-house equality.
 
-Here we demonstrate the full protocol end-to-end on real Indian geospatial, census, transport, hydrological, and protected-area datasets across four diverse states totaling 251.83 million Census 2011 residents ($\sim$20.8\% of India) and 120 current districts: Maharashtra (112.37 million, 36 districts including Mumbai, Pune, and Thane), Tamil Nadu (72.15 million, 38 districts including Chennai and the Cauvery delta), Gujarat (60.44 million, 34 districts including Ahmedabad, Surat, and Kutch), and Himachal Pradesh (6.86 million, 12 districts including trans-Himalayan Lahaul and Spiti).
-We also specify a sovereign, open-weight 2027 Earth observation pipeline anchored on TESSERA v2.1 pixel-wise embeddings \citep{tessera2026} and deliver an interactive browser workbench (with 13 basemaps, current-vs-proposed swipe comparison, and client-side ESRI Shapefile exports) paired with a distributed volunteer compute runner.
+Here we demonstrate the full protocol end-to-end on real Indian geospatial, census, transport, hydrological, and protected-area datasets across nine diverse states totaling 359.60 million Census 2011 residents ($\sim$29.7\% of India), 190,782 atoms, and 243 starting districts: Maharashtra (112.37 million, 36 districts), Tamil Nadu (72.15 million, 38 districts), Rajasthan (68.55 million, 41 districts including Thar desert Jaisalmer and Aravalli corridors), Gujarat (60.44 million, 34 districts), Assam (31.21 million, 35 districts across the Brahmaputra and Barak basins), Himachal Pradesh (6.86 million, 12 districts including Lahaul and Spiti), Tripura (3.67 million, 8 districts), Meghalaya (2.97 million, 12 Sixth Schedule plateau districts), and Arunachal Pradesh (1.38 million, 27 subdivided eastern Himalayan districts).
+We also specify a sovereign, open-weight 2027 Earth observation pipeline anchored on TESSERA v2.1 pixel-wise embeddings \citep{tessera2026} and deliver a live interactive browser workbench featuring an all-India 36-state/UT landing map with live seat approximation, History API deep-linkable state routes, an in-browser deterministic four-stage factor simulator that recomputes and redraws boundaries live in under 50\,ms, 13 basemaps (defaulting to Google Hybrid imagery with labels), current-vs-proposed swipe comparison, client-side ESRI Shapefile exports, and a distributed volunteer compute runner.
 
 \section{Constitutional Architecture and the Six-Vector Anti-Abuse Firewall}
 
@@ -254,40 +254,32 @@ Finally, our naming engine assigns unique human toponyms in serpentine NW-to-SE 
 
 \section{Results}
 
-\subsection{Four-State Full-Scale Benchmarks (251.83 Million Residents, 120 LGD Districts)}
+\subsection{Nine-State Full-Scale Benchmarks (359.60 Million Residents, 243 Starting LGD Districts)}
 
-Our protocol partitioned all 251,825,657 Census 2011 residents across Maharashtra, Tamil Nadu, Gujarat, and Himachal Pradesh into 120 current LGD districts, 1,256 named Assembly constituencies, and 251 nested Parliamentary constituencies in under 2.2 minutes per state (Table~\ref{tab:results}; Figure~\ref{fig:states}).
-Independent post-run verification (\texttt{open-delimitation verify}) confirmed zero errors in all four states: exact integer population conservation held across districts, ACs, and PCs, every proposed district, AC, and PC formed a single connected planar component, and every non-exempt seat lay strictly within $\pm 10\%$ parity (Figure~\ref{fig:parity}a).
+Our protocol partitioned all 359,604,203 Census 2011 residents across nine states spanning West, South, North/Himalayan, Thar Desert, and North-East India—190,782 geographic atoms and 572,549 planar edges—into 1,799 named Assembly constituencies and 359 nested Parliamentary constituencies in 5.2 to 165.0 seconds per state (Table~\ref{tab:results}; Figure~\ref{fig:states}).
+Independent post-run verification (\texttt{open-delimitation verify}) confirmed zero errors in all nine states: exact integer population conservation held across districts, ACs, and PCs, every proposed district, AC, and PC formed a single connected planar component on \texttt{edges.parquet}, every non-exempt seat lay strictly within $\pm 10\%$ parity (Figure~\ref{fig:parity}a), and every state achieved zero adjacent SC Parliamentary seat pairs.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Verified end-to-end deterministic results across four Indian states (251.83M residents, 120 LGD districts).} All values come directly from frozen, independently verified release artifacts (\texttt{open-delimitation verify}).}
+\caption{\textbf{Verified end-to-end deterministic results across nine Indian states (359.60M Census 2011 residents, 243 starting LGD districts, 1,799 ACs, 359 PCs).} All values come directly from frozen, independently verified release artifacts (\texttt{open-delimitation verify}); Meghalaya (12$\to$7) and Arunachal Pradesh (27$\to$6) coalesce sub-quota micro-districts whole before Stage 1.}
 \label{tab:results}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-\textbf{Metric} & \textbf{Maharashtra} & \textbf{Tamil Nadu} & \textbf{Gujarat} & \textbf{Himachal Pradesh} \\
+\textbf{State} & \textbf{Pop. (2011)} & \textbf{Atoms} & \textbf{LGD} & \textbf{ESRE} & \textbf{Mean/Min IoU} & \textbf{ACs (Max Dev)} & \textbf{PCs (Max Dev)} & \textbf{Bnd Cards} & \textbf{ReCom $z_{\mathrm{coh}}$} & \textbf{Time} \\
 \midrule
-Census 2011 Population (100\% conserved) & 112,374,333 & 72,147,030 & 60,439,692 & 6,864,602 \\
-Geographic Atoms / Planar Edges & 46,822 / 138,496 & 18,106 / 54,213 & 19,209 / 57,061 & 20,718 / 63,550 \\
-Starting Current LGD Districts & 36 & 38 & 34 & 12 \\
-ESRE Certified Sparse Districts & 0 & 0 & 0 & 1 (Lahaul \& Spiti) \\
-Mean / Min District Area Overlap (IoU) & 99.94\% / 99.06\% & 99.10\% / 92.31\% & 97.37\% / 75.87\% & 94.18\% / 70.94\% \\
-Mean Internal District Perimeter Retained & 99.23\% & 96.69\% & 92.80\% & 91.14\% \\
-Population Transferred Across Districts & 17,880 (0.02\%) & 212,855 (0.30\%) & 485,129 (0.80\%) & 243,273 (3.54\%) \\
-Assembly Seats (Current ECI $\to$ Proposed) & 288 $\to$ 560 & 234 $\to$ 360 & 182 $\to$ 300 & 68 $\to$ 36 (35+1) \\
-Non-ESRE AC Mean Quota / Max Dev. & 200,669 / $\pm 9.82\%$ & 200,408 / $\pm 9.98\%$ & 201,466 / $\pm 9.99\%$ & 195,230 / $\pm 9.96\%$ \\
-Gram Panchayat Splits & 67 & 46 & 24 (99.84\% intact) & 42 \\
-Parliament Seats (Current ECI $\to$ Proposed) & 48 $\to$ 112 & 39 $\to$ 72 & 26 $\to$ 60 & 4 $\to$ 7 \\
-PC Mean Quota / Max Deviation & 1,003,342 / $\pm 7.41\%$ & 1,002,042 / $\pm 7.89\%$ & 1,007,328 / $\pm 8.50\%$ & 980,657 / $\pm 6.57\%$ \\
-Post-Freeze AC (ST / SC / Women) & 52 / 66 / 188 & 4 / 72 / 121 & 44 / 20 / 101 & 2 / 9 / 13 \\
-Post-Freeze PC (ST / SC / Women) & 10 / 13 / 39 & 1 / 14 / 25 & 9 / 4 / 21 & 0 / 2 / 3 \\
-Adjacent SC Parliamentary Seat Pairs & 0 & 0 & 0 & 0 \\
-Counterfactual Boundary Cards (Barriers) & 1,564 (263) & 982 (79) & 806 (120) & 85 (22) \\
-ReCom High-ST PC Neutrality ($z$-score) & $z = 0.00$ & $z = 0.00$ & $z = 0.00$ & $z = 0.00$ \\
-ReCom 7th-Sched.\ Cohesion ($z$-score) & $z = +2.09$ & $z = +2.93$ & $z = +1.10$ & $z = +3.12$ \\
-End-to-End Deterministic Runtime & 131.09\,s & 47.47\,s & 119.47\,s & 58.54\,s \\
+Maharashtra & 112,374,333 & 46,822 & 36$\to$36 & 0 & 99.94 / 99.06\% & 560 ($\pm$9.82\%) & 112 ($\pm$7.41\%) & 1,564 & $+2.09$ & 131.1\,s \\
+Tamil Nadu & 72,147,030 & 18,106 & 38$\to$38 & 0 & 99.10 / 92.31\% & 360 ($\pm$9.98\%) & 72 ($\pm$7.89\%) & 982 & $+2.93$ & 47.5\,s \\
+Rajasthan & 68,548,437 & 45,752 & 41$\to$41 & 0 & 97.06 / 78.92\% & 345 ($\pm$9.94\%) & 69 ($\pm$7.99\%) & 943 & $+2.69$ & 165.0\,s \\
+Gujarat & 60,439,692 & 19,209 & 34$\to$34 & 0 & 97.37 / 75.87\% & 300 ($\pm$9.99\%) & 60 ($\pm$8.50\%) & 806 & $+1.10$ & 119.5\,s \\
+Assam & 31,205,576 & 26,729 & 35$\to$35 & 0 & 95.73 / 69.24\% & 155 ($\pm$9.96\%) & 31 ($\pm$7.67\%) & 391 & $+4.10$ & 97.7\,s \\
+Himachal Pradesh & 6,864,602 & 20,718 & 12$\to$12 & 1 & 94.18 / 70.94\% & 36 ($\pm$9.96\%) & 7 ($\pm$6.57\%) & 85 & $+3.12$ & 58.5\,s \\
+Tripura & 3,673,917 & 964 & 8$\to$8 & 0 & 80.72 / 66.29\% & 20 ($\pm$8.90\%) & 4 ($\pm$2.88\%) & 41 & $+2.14$ & 12.8\,s \\
+Meghalaya & 2,966,889 & 6,866 & 12$\to$7 & 0 & 80.49 / 59.64\% & 15 ($\pm$8.56\%) & 3 ($\pm$2.16\%) & 28 & $+1.78$ & 8.2\,s \\
+Arunachal Pradesh & 1,383,727 & 5,616 & 27$\to$6 & 2 & 92.94 / 79.22\% & 8 ($\pm$9.32\%) & 1 ($\pm$0.00\%) & 10 & $0.00^\dagger$ & 5.2\,s \\
+\midrule
+\textbf{9-State Total} & \textbf{359,604,203} & \textbf{190,782} & \textbf{243$\to$217} & \textbf{3} & \textbf{80.5--99.9\%} & \textbf{1,799 ($\le$9.99\%)} & \textbf{359 ($\le$8.50\%)} & \textbf{4,850} & \textbf{Neutral} & \textbf{5--165\,s} \\
 \bottomrule
 \end{tabular}%
 }
@@ -296,9 +288,22 @@ End-to-End Deterministic Runtime & 131.09\,s & 47.47\,s & 119.47\,s & 58.54\,s \
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_four_state_maps.pdf}
-  \caption{\textbf{Four-state full-scale cartographic output (251.83 million residents).} All 1,256 named Assembly constituencies (shaded by population parity deviation within $\pm 10\%$) nested cleanly inside 251 Parliamentary boundaries (dark outlines) alongside major river networks across (a) Maharashtra (560 ACs, 112 PCs), (b) Tamil Nadu (360 ACs, 72 PCs), (c) Gujarat (300 ACs, 60 PCs), and (d) Himachal Pradesh (35 parity ACs plus orange-highlighted ESRE seat \emph{Spiti--Lahul}).}
+  \caption{\textbf{Nine-state full-scale cartographic output (359.60 million residents, 1,799 ACs, 359 PCs).} All 1,796 parity Assembly seats (shaded within $\pm 10\%$) and 3 certified ESRE mountain seats (orange: \emph{Spiti--Lahul} in Himachal; \emph{Tawang} and \emph{Upper Siang--Dibang} in Arunachal) nest inside 359 Parliamentary borders (dark outlines) across (a) Maharashtra, (b) Tamil Nadu, (c) Rajasthan, (d) Gujarat, (e) Himachal Pradesh, and (f) the four North-Eastern states (Assam, Arunachal Pradesh, Meghalaya, and Tripura).}
   \label{fig:states}
 \end{figure}
+
+\subsection{Rajasthan (68.55M) and Four North-Eastern States (39.23M): Thar Desert, Brahmaputra Floodplains, and Micro-District Anti-Abuse}
+
+Expanding beyond coastal and southern metros, Rajasthan and four North-Eastern states stress-tested every geographic extreme of India's federal map.
+In Rajasthan (68,548,437 residents across 41 current LGD districts and 45,752 atoms), our solver finished in 165.0 seconds with 97.06\% mean district Area IoU (78.92\% min), 345 named ACs ($\pm 9.94\%$), 69 nested PCs ($\pm 7.99\%$), 943 counterfactual boundary cards, and ReCom cohesion $z = +2.69$ (high-ST neutrality $z = -1.11$).
+Crucially, Thar desert \emph{Jaisalmer} (649,420 residents over 35,835\,km$^2$) did not trigger ESRE despite its sparse density (18.1\,km$^{-2}$): because its population exceeds three full quotas, it formed three strict-parity Assembly seats while Stage 1 deterministically resolved the detached Rawatbhata exclave of Chittorgarh into its contiguous neighbouring basin.
+
+Across the North-East, four states spanning 39,230,109 residents demonstrated both riverine barrier alignment and anti-pocket-district resilience:
+\begin{itemize}
+  \item \textbf{Assam (31.21M, 35 LGD districts, 26,729 atoms):} Modeling unbridged Brahmaputra and Barak channels alongside six verified bridges (Saraighat, Bogibeel, Dhola--Sadiya, Kaliabhomora, Naranarayan) and scheduled IWT ferries (Nimati--Majuli and Hatsingimari--South Salmara) yielded 155 ACs ($\pm 9.96\%$), 31 nested PCs ($\pm 7.67\%$), 95.73\% mean Area IoU, and the strongest Seventh Schedule corridor cohesion in our benchmark ($z = +4.10$, high-ST $z = +1.35$, 97.7\,s).
+  \item \textbf{Tripura (3.67M, 8 LGD districts) and Meghalaya (2.97M, 12$\to$7 coalesced districts):} Both solved to proven CP-SAT set-partition optimality on Parliamentary nesting in 12.8\,s and 8.2\,s respectively—producing 20 ACs ($\pm 8.90\%$, 0 GP splits) nested cleanly into 4 PCs ($\pm 2.88\%$) in Tripura, and 15 ACs ($\pm 8.56\%$, 0 GP splits, 13 ST) nested into 3 PCs ($\pm 2.16\%$) in Meghalaya by coalescing sub-quota Sixth Schedule micro-districts whole before Stage 1.
+  \item \textbf{Arunachal Pradesh (1.38M, 27$\to$6 coalesced river-basin clusters):} Subdividing a 1.38M state into 27 administrative districts (the smallest being Dibang Valley at 8,117 residents) would inflate seat counts massively under any "one seat per district" floor. Instead, our Stage 0 basin coalescence merged $<25{,}000$-resident micro-districts along lowest-barrier river valleys before ESRE evaluation, certifying exactly two high-Himalayan winter-pass basins—\emph{Tawang} (49,977, Sela Pass 4,170\,m) and \emph{Upper Siang--Dibang Valley--Shi Yomi} (56,747, Mayudia Pass)—alongside 6 parity ACs ($\pm 9.32\%$, 0 GP splits, 92.94\% mean IoU) nested into 1 Parliamentary seat in 5.2 seconds.
+\end{itemize}
 
 \subsection{Maharashtra (112.37M) and Tamil Nadu (72.15M): Mega-Metropolitan and Deltaic Scale}
 
@@ -321,21 +326,21 @@ Across 806 inter-AC boundaries, 120 tracked physical barriers (102 unbridged riv
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_parity_and_overlap.pdf}
-  \caption{\textbf{Four-state population parity and geographic overlap retention.} (a) Every non-ESRE Assembly seat ($n=1{,}255$) and Parliamentary seat ($n=251$) across Maharashtra, Tamil Nadu, Gujarat, and Himachal Pradesh lies strictly inside the $\pm 10\%$ constitutional parity envelope. (b) Every one of the 120 current LGD districts stays far above the 55\% minimum Area IoU floor (means 94.2--99.9\%).}
+  \caption{\textbf{Nine-state population parity and geographic overlap retention.} (a) Every non-ESRE Assembly seat ($n=1{,}796$) and Parliamentary seat ($n=359$) across all nine solved states lies strictly inside the $\pm 10\%$ constitutional parity envelope. (b) Every district unit across all 9 states (243 starting LGD districts) stays cleanly above the 55\% minimum Area IoU floor (means 80.5--99.9\%).}
   \label{fig:parity}
 \end{figure}
 
-Across all 120 real districts spanning four states (Figure~\ref{fig:esre}a), the four-metric ESRE gate certified exactly one under-quota region: trans-Himalayan \emph{Lahaul and Spiti} in Himachal Pradesh (31,564 residents, 2.3\,persons/km$^2$, 84.72\% frontier alpine LULC, 578.5 minutes worst-season travel across winter snowbound passes, 88.0\% boundary barrier share, and 82.5\% external voter domination risk).
-All 119 remaining districts failed the gate—including sparse forest districts such as Maharashtra's Gadchiroli, desert Kachchh in Gujarat, hill Nilgiris in Tamil Nadu, Himachal's \emph{Kinnaur} (84,121 residents, 53.3\% domination risk $< 65\%$), and synthetic dense plains pocket districts tested in our automated firewall suite.
+Across all 243 starting districts spanning nine states (Figure~\ref{fig:esre}a), the four-metric ESRE gate certified exactly three under-quota high-Himalayan basins: \emph{Lahaul and Spiti} in Himachal Pradesh (31,564 residents, 2.3\,persons/km$^2$, 84.72\% frontier alpine LULC, 578.5\,min worst-season travel, 88.0\% barrier share, 82.5\% external domination risk), plus \emph{Tawang} (49,977) and \emph{Upper Siang--Dibang Valley--Shi Yomi} (56,747) in Arunachal Pradesh.
+All remaining plains, desert, plateau, and riverine basins—including Jaisalmer in Rajasthan, Majuli and Dima Hasao in Assam, Gadchiroli in Maharashtra, Kachchh in Gujarat, Nilgiris in Tamil Nadu, and Kinnaur in Himachal—resolved under strict $\pm 10\%$ parity.
 Kinnaur expanded contiguously along its Shimla border to 181,378 residents (1 parity AC, 81.94\% Area IoU), while Himachal finished in 58.54 seconds (bit-for-bit frozen digest \texttt{3cb90f9c...726122}) with 36 named ACs (35 parity seats within $\pm 9.96\%$ plus \emph{Spiti--Lahul}) and 7 CP-SAT set-partition PCs ($\pm 6.57\%$ max deviation, 3 district splits, zero adjacent SC PCs).
 Along the 101.3\,km snowbound mountain ridge separating \emph{Spiti--Lahul} from \emph{Kullu} (211,046), our attribution engine recorded $\Delta J = +63.42$ and $+290$ minutes of seasonal detour impedance on Yari Khoksar.
 
-Against 250-step ReCom neutral ensembles in every state (Figure~\ref{fig:esre}b), all four proposed Parliamentary plans achieved exact demographic neutrality on high-ST opportunity seats ($z = 0.00$ across all four states) while consistently reducing district splits ($z = -1.84$ to $-2.86$) and elevating retained Seventh Schedule rail, highway, and port corridor cohesion ($z = +1.10$ in Gujarat, $+2.09$ in Maharashtra, $+2.93$ in Tamil Nadu, and $+3.12$ in Himachal Pradesh).
+Against 250-step ReCom neutral ensembles in all multi-PC states (Figure~\ref{fig:esre}b; Arunachal's single PC is identically neutral), all nine proposed Parliamentary plans achieved demographic neutrality on high-ST opportunity seats ($|z| \le 1.35$, with $z = 0.00$ in six states) while consistently reducing district splits and elevating retained Seventh Schedule rail, highway, and river/port corridor cohesion ($z = +1.10$ to $+4.10$).
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_esre_and_ensemble.pdf}
-  \caption{\textbf{ESRE sparse-region phase space across 120 LGD districts and four-state ReCom neutrality audit.} (a) Across all 120 real districts in Maharashtra, Tamil Nadu, Gujarat, and Himachal Pradesh, only trans-Himalayan Lahaul and Spiti occupies the certified ESRE quadrant ($\le 25\,\mathrm{km}^{-2}$ and $\ge 180$\,min worst-season travel alongside barrier and domination gates). (b) All four proposed Parliamentary plans remain strictly neutral on high-ST seats ($z = 0.00$) while consistently outperforming random neutral plans on district integrity ($z = -1.84$ to $-2.86$) and Seventh Schedule corridor cohesion ($z = +1.10$ to $+3.12$).}
+  \caption{\textbf{ESRE sparse-region phase space across nine states and multi-state ReCom neutrality audit.} (a) Across all evaluated basins in nine states (243 starting LGD districts), only three high-Himalayan winter-pass regions—Lahaul and Spiti (HP), Tawang (AR), and Upper Siang--Dibang (AR)—certify under the four-metric ESRE gate, while desert Jaisalmer, river-island Majuli, and hill Kinnaur remain under standard parity. (b) All multi-PC plans sit strictly within demographic neutrality ($|z| \le 1.35$ on high-ST seats) while improving district integrity and Seventh Schedule corridor cohesion ($z = +1.10$ to $+4.10$).}
   \label{fig:esre}
 \end{figure}
 
@@ -354,7 +359,7 @@ First, because ORGI has not yet enumerated Census 2027, our Gujarat benchmark pr
 Second, official polygon files for all 2,020 Gujarat Census 2011 municipal wards remain unpublished across several cities, requiring deterministic geometric sub-ward disaggregation matched to published ward counts until ORGI releases Census 2027 digital HLB polygons.
 Third, while our firewall eliminates downstream line-drawing manipulation and Level-3 astroturfing, choosing Level-1 and Level-2 objective weights remains an inherently political act—which is precisely why our system publishes every rule in one-line citizen language, exports counterfactual $\Delta J$ boundary cards, and exposes interactive weight sensitivity directly in the browser.
 
-To make constitutional verification accessible to every citizen, the accompanying software ships both a live interactive browser workbench (displaying Maharashtra, Tamil Nadu, Gujarat, and Himachal Pradesh over 13 basemaps defaulting to Google Hybrid imagery with place labels, swipe-split comparison against current ECI and LGD boundaries, one-click client-side ESRI Shapefile \texttt{.shp.zip} exports for states, districts, ACs, and PCs, and an anti-astroturfing public docket) and a content-addressed distributed runner (\texttt{open-delimitation runner}) compatible with volunteer laptops, GitHub Actions, and Hugging Face Jobs.
+To make constitutional verification accessible to every citizen, the accompanying software ships both a live interactive browser workbench (\url{https://india-open-delimitation.vercel.app})—featuring a whole-India 36-state/UT landing map with Census 2011 and 2026 projected seat approximators, History API deep-linkable state routes (\texttt{/india}, \texttt{/state/<slug>}, \texttt{/state/<slug>/simulate}), a real-time in-browser four-stage factor simulator (\texttt{simulator.js}) that re-partitions boundaries and exports simulated Shapefiles in under 50\,ms, 13 basemaps defaulting to Google Hybrid imagery with place labels, swipe-split comparison against current ECI and LGD boundaries, one-click client-side ESRI Shapefile \texttt{.shp.zip} exports, and an anti-astroturfing public docket—and a content-addressed distributed runner (\texttt{open-delimitation runner}) compatible with volunteer laptops, GitHub Actions, and Hugging Face Jobs.
 Combined with open CC0-1.0 TESSERA v2.1 10\,m pixel embeddings, an entire post-2027 national delimitation can be audited independently by any university, civic group, or court for a fraction of the cost of a single public sitting.
 
 \bibliographystyle{plainnat}

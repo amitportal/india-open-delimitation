@@ -1,0 +1,38 @@
+version: "state-meghalaya-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "17"
+eci_state_code: "S15"
+state_name: "Meghalaya"
+state_capital_district_name: "East Khasi Hills"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-ML-ECOGEO"
+  one_line_rule: "Treat Nokrek and Balpakram wildlife cores and deep Simsang/Umngot/Myntdu/Kynshi river gorges as natural boundaries while preserving Sixth Schedule Khasi, Jaintia, and Garo community forest cohesion."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 12 LGD districts)"
+  citizen_benefit: "Aligns constituencies with Meghalaya's plateau valleys and community forests while coalescing sub-quota micro-districts whole to uphold population parity."
+  coastal_gulf_barrier_multiplier: 1.0
+  unbridged_river_barrier_bonus: 1.40
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.10
+  port_industrial_pc_boost: 1.10
+
+major_rivers:
+  - "Simsang"
+  - "Umiam"
+  - "Kopili"
+  - "Myntdu"
+  - "Umngot"
+  - "Kynshi"
+  - "Krishnai"
+  - "Dudhnai"
+  - "Ganol"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Shillong"
+    - "Tura"

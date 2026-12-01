@@ -1,4 +1,4 @@
-"""Smoke tests for the interactive web workbench API, CARTO config, Shapefile JS exporter, and distributed shard runner."""
+"""Smoke tests for the interactive web workbench API, SPA deep links, live simulator, CARTO config, Shapefile exporter, and runner."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from open_delimitation.runner import execute_shard, package_shard, verify_attest
 from open_delimitation.server import create_app_handler
 
 
-def test_web_api_and_anti_astroturfing_docket(tmp_path: Path) -> None:
+def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> None:
     handler = create_app_handler(web_dir=Path("web"), docket_db=tmp_path / "docket.sqlite")
     srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = srv.server_address[1]
@@ -29,22 +29,51 @@ def test_web_api_and_anti_astroturfing_docket(tmp_path: Path) -> None:
         r_states = requests.get(f"{base}/api/states", timeout=5)
         assert r_states.status_code == 200
         keys = {s["key"] for s in r_states.json()["states"]}
-        assert {"gujarat", "himachal", "tamilnadu", "maharashtra"}.issubset(keys)
+        expected_9 = {
+            "gujarat",
+            "himachal",
+            "tamilnadu",
+            "maharashtra",
+            "rajasthan",
+            "assam",
+            "tripura",
+            "meghalaya",
+            "arunachal",
+        }
+        assert expected_9.issubset(keys)
 
-        r_gj = requests.get(f"{base}/api/state/gujarat", timeout=5)
-        assert r_gj.status_code == 200
-        assert r_gj.json()["population"] == 60_439_692
+        r_rj = requests.get(f"{base}/api/state/rajasthan", timeout=5)
+        assert r_rj.status_code == 200
+        assert r_rj.json()["population"] == 68_548_437
 
+        # History API SPA deep-link routes must return index.html (HTTP 200, never 404)
+        for route in ("/", "/india", "/state/rajasthan", "/state/assam/simulate", "/state/kerala", "/simulate"):
+            r_spa = requests.get(f"{base}{route}", timeout=5)
+            assert r_spa.status_code == 200, f"SPA route {route} failed with {r_spa.status_code}"
+            assert "India Open Delimitation" in r_spa.text
+            assert 'src="/simulator.js"' in r_spa.text
+
+        # Static assets: Shapefile exporter, Live Simulator, and Whole-India 36-state bundle
         r_shp_js = requests.get(f"{base}/shp-export.js", timeout=5)
         assert r_shp_js.status_code == 200
         assert "IODShapefile" in r_shp_js.text
 
+        r_sim_js = requests.get(f"{base}/simulator.js", timeout=5)
+        assert r_sim_js.status_code == 200
+        assert "IODSimulator" in r_sim_js.text
+
+        r_ind = requests.get(f"{base}/data/india/summary.json", timeout=5)
+        assert r_ind.status_code == 200
+        ind = r_ind.json()
+        assert ind["total_states_uts"] == 36
+        assert ind["deep_solved_count"] == 9
+
         # 1. Direct seat override must be blocked with 422
         bad_claim = {
-            "state": "gujarat",
+            "state": "rajasthan",
             "fact_type": "seat_override",
-            "atom_a": "GJ-AC-001",
-            "atom_b": "GJ-AC-002",
+            "atom_a": "S08-AC-001",
+            "atom_b": "S08-AC-002",
             "source_url": "https://example.org/override",
             "evidence_summary": "Move this locality to another seat.",
         }
@@ -54,12 +83,12 @@ def test_web_api_and_anti_astroturfing_docket(tmp_path: Path) -> None:
 
         # 2. Valid bridge fact accepted on 1st submit, deduplicated on 2nd submit
         good_claim = {
-            "state": "gujarat",
+            "state": "assam",
             "fact_type": "bridge_crossing",
-            "atom_a": "GJ-AC-001",
-            "atom_b": "GJ-AC-002",
-            "source_url": "https://pib.gov.in/sudarshan-setu",
-            "evidence_summary": "Verified cable-stayed bridge connects island and mainland year-round.",
+            "atom_a": "S18-AC-001",
+            "atom_b": "S18-AC-002",
+            "source_url": "https://nhai.gov.in/bogibeel",
+            "evidence_summary": "Verified rail-cum-road bridge connects north and south banks year-round.",
         }
         r_ok1 = requests.post(f"{base}/api/docket", json=good_claim, timeout=5)
         assert r_ok1.status_code == 201

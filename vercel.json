@@ -3,8 +3,17 @@
   "framework": null,
   "outputDirectory": "web",
   "regions": ["bom1"],
+  "functions": {
+    "api/index.py": {
+      "excludeFiles": "{web/data/**/*.geojson,web/data/**/sim_graph.json,web/*.pdf,paper/**,src/**,tests/**,scripts/**,runner/**}"
+    }
+  },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.py" }
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/india", "destination": "/index.html" },
+    { "source": "/state/:state", "destination": "/index.html" },
+    { "source": "/state/:state/:section", "destination": "/index.html" },
+    { "source": "/(simulate|downloads|rules|audit|docket)", "destination": "/index.html" }
   ],
   "headers": [
     {

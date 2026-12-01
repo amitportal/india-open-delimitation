@@ -783,6 +783,14 @@ def partition_district_acs(
             max_dev_pct=dev,
         )
 
+    if not is_esre:
+        tot_pop_d = sum(pop_map.values())
+        if tot_pop_d < k_seats * low_pop or tot_pop_d > k_seats * high_pop:
+            raise ValueError(
+                f"Stage 2 AC partitioning infeasible for district {district_code}: "
+                f"pop={tot_pop_d} outside {k_seats}x[{low_pop}, {high_pop}]."
+            )
+
     if not nx.is_connected(g):
         # Connect any micro-disconnected enclave inside the district via nearest centroid edge
         comps = [sorted(c, key=lambda a: (morton_map[a], a)) for c in nx.connected_components(g)]

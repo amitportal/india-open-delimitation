@@ -324,9 +324,12 @@ def _build_planar_graph_and_enrich(
         if has_canal:
             irrig = max(irrig, 0.72)
 
-        # High mountain flag for Himachal trans-Himalayan districts (Lahaul & Spiti, Kinnaur) based on OSM passes & terrain
+        # High mountain flag for trans-Himalayan states with winter pass closures (Himachal, Arunachal)
+        has_pass_regime = "pass_closure_detour_minutes" in rules.level2.get("seasonal_regime", {})
         is_high_mtn = has_high_pass or (
             rules.state_code == "02" and (rec["district_name"].lower().startswith("lahul") or rec["district_name"].lower().startswith("lahaul"))
+        ) or (
+            has_pass_regime and rules.state_code == "12" and area_km2 > 1.0 and (int(rec["population"]) / max(0.01, area_km2) < 25.0)
         )
 
         rec_full = dict(rec)
@@ -561,7 +564,8 @@ def _build_planar_graph_and_enrich(
         mean_radius_km = math.sqrt(d_area / math.pi)
         base_speed = 18.0 if is_mtn_dist else 38.0
         seasonal_pen = 0.0
-        if rules.state_code == "02" and is_mtn_dist:
+        has_pass_regime = "pass_closure_detour_minutes" in rules.level2.get("seasonal_regime", {})
+        if has_pass_regime and is_mtn_dist:
             seasonal_pen = float(rules.level2["seasonal_regime"].get("pass_closure_detour_minutes", 260.0))
         elif rules.state_code == "24" and d_name.lower().startswith("kachchh"):
             seasonal_pen = 60.0
@@ -569,9 +573,9 @@ def _build_planar_graph_and_enrich(
 
         b_tot = dist_border_total.get(d, 0.0)
         b_bar_share = (dist_border_barrier.get(d, 0.0) / b_tot) if b_tot > 0 else 0.0
-        if is_mtn_dist and rules.state_code == "02":
-            # Trans-Himalayan watershed ridge surrounds Lahaul & Spiti along all high-elevation borders
-            b_bar_share = max(b_bar_share, 0.88)
+        if is_mtn_dist and has_pass_regime:
+            # Trans-Himalayan watershed ridge surrounds isolated high-pass frontier basins
+            b_bar_share = max(b_bar_share, 0.88 if rules.state_code == "02" else 0.82)
             corridors = min(2, max(1, dist_all_weather_corridors.get(d, 1) // 4))
         else:
             corridors = max(1, dist_all_weather_corridors.get(d, 4))
@@ -1177,6 +1181,76 @@ def compile_maharashtra_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, 
         osm_json_path=Path("runs/osm-cache/maharashtra.json"),
         official_totals=(112_374_333, 13_275_898, 10_510_213),
         bbox=(72.55, 15.55, 80.95, 22.15),
+    )
+
+
+def compile_rajasthan_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, Any]:
+    """Compile full Rajasthan datapack (41 current LGD districts, 68,548,437 exact Census 2011 residents)."""
+    return compile_lgd_ant_state_datapack(
+        rules,
+        out_dir,
+        state_code_int=8,
+        atom_prefix="RJ",
+        esri_json_path=Path("runs/rajasthan-source/esri-rajasthan-demographics.json"),
+        osm_json_path=Path("runs/osm-cache/rajasthan.json"),
+        official_totals=(68_548_437, 12_221_593, 9_238_534),
+        bbox=(69.45, 23.03, 78.30, 30.22),
+    )
+
+
+def compile_assam_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, Any]:
+    """Compile full Assam datapack (35 current LGD districts, 31,205,576 exact Census 2011 residents)."""
+    return compile_lgd_ant_state_datapack(
+        rules,
+        out_dir,
+        state_code_int=18,
+        atom_prefix="AS",
+        esri_json_path=Path("runs/assam-source/esri-assam-demographics.json"),
+        osm_json_path=Path("runs/osm-cache/assam.json"),
+        official_totals=(31_205_576, 2_231_321, 3_884_371),
+        bbox=(89.65, 24.10, 96.05, 28.00),
+    )
+
+
+def compile_tripura_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, Any]:
+    """Compile full Tripura datapack (8 current LGD districts, 3,673,917 exact Census 2011 residents)."""
+    return compile_lgd_ant_state_datapack(
+        rules,
+        out_dir,
+        state_code_int=16,
+        atom_prefix="TR",
+        esri_json_path=Path("runs/tripura-source/esri-tripura-demographics.json"),
+        osm_json_path=Path("runs/osm-cache/tripura.json"),
+        official_totals=(3_673_917, 654_918, 1_166_813),
+        bbox=(91.10, 22.90, 92.38, 24.55),
+    )
+
+
+def compile_meghalaya_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, Any]:
+    """Compile full Meghalaya datapack (12 current LGD districts, 2,966,889 exact Census 2011 residents)."""
+    return compile_lgd_ant_state_datapack(
+        rules,
+        out_dir,
+        state_code_int=17,
+        atom_prefix="ML",
+        esri_json_path=Path("runs/meghalaya-source/esri-meghalaya-demographics.json"),
+        osm_json_path=Path("runs/osm-cache/meghalaya.json"),
+        official_totals=(2_966_889, 17_355, 2_555_861),
+        bbox=(89.80, 25.00, 92.85, 26.15),
+    )
+
+
+def compile_arunachal_datapack(rules: RuleBundle, out_dir: Path) -> dict[str, Any]:
+    """Compile full Arunachal Pradesh datapack (27 current LGD districts, 1,383,727 exact Census 2011 residents)."""
+    return compile_lgd_ant_state_datapack(
+        rules,
+        out_dir,
+        state_code_int=12,
+        atom_prefix="AR",
+        esri_json_path=Path("runs/arunachal-source/esri-arunachal-demographics.json"),
+        osm_json_path=Path("runs/osm-cache/arunachal.json"),
+        official_totals=(1_383_727, 0, 951_821),
+        bbox=(91.50, 26.60, 97.45, 29.50),
     )
 
 

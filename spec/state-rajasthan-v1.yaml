@@ -1,0 +1,52 @@
+version: "state-rajasthan-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "08"
+eci_state_code: "S20"
+state_name: "Rajasthan"
+state_capital_district_name: "Jaipur"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-RJ-ECOGEO"
+  one_line_rule: "Treat Aravalli escarpments, Ranthambore/Sariska/Mukundra/Desert NP cores, and unbridged Chambal/Luni/Banas/Mahi reaches as natural boundaries while preserving Indira Gandhi Nahar canal commands and pastoral oran/gauchar commons."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 41 LGD districts)"
+  citizen_benefit: "Reflects Rajasthan's Thar desert habitations, IGNP and Chambal irrigation commands, Aravalli hill ridges, and major cities without favouring any single locality."
+  coastal_gulf_barrier_multiplier: 1.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.35
+  pastoral_banni_cohesion_boost: 1.30
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Chambal"
+  - "Luni"
+  - "Banas"
+  - "Mahi"
+  - "Sabarmati"
+  - "Banganga"
+  - "Kali Sindh"
+  - "Parbati"
+  - "Ghaggar"
+  - "Gambhiri"
+  - "Berach"
+  - "Jakham"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Jaipur"
+    - "Jodhpur"
+    - "Kota"
+    - "Bikaner"
+    - "Ajmer"
+    - "Udaipur"
+    - "Bhilwara"
+    - "Alwar"
+    - "Bharatpur"
+    - "Sikar"
+    - "Pali"
+    - "Sri Ganganagar"

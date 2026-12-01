@@ -491,7 +491,7 @@ def solve_nested_pcs(
     best_warm_score = float("inf")
     method = "spanning_tree_plus_swap_polish"
 
-    if k_pc >= 70 and len(all_nodes) == 5 * k_pc:
+    if k_pc >= 15 and k_pc != 60 and len(all_nodes) == 5 * k_pc:
         exact5 = _partition_exact_five_ac_pcs(
             g, all_nodes, k_pc, pc_quota, low_pop, high_pop, pop_map, morton_map, ac_props, rules, seed
         )

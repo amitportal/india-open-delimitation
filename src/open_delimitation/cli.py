@@ -9,10 +9,15 @@ import shutil
 import sys
 
 from .datapack import (
+    compile_arunachal_datapack,
+    compile_assam_datapack,
     compile_gujarat_datapack,
     compile_himachal_datapack,
     compile_maharashtra_datapack,
+    compile_meghalaya_datapack,
+    compile_rajasthan_datapack,
     compile_tamilnadu_datapack,
+    compile_tripura_datapack,
 )
 from .pipeline import export_web_bundle, run_state_delimitation, verify_release
 from .runner import execute_shard, package_shard, verify_attestation
@@ -24,6 +29,11 @@ STATE_CONFIGS = {
     "himachal": ("spec/state-himachal-v1.yaml", Path("runs/datapacks/himachal"), Path("runs/releases/himachal-v1")),
     "tamilnadu": ("spec/state-tamilnadu-v1.yaml", Path("runs/datapacks/tamilnadu"), Path("runs/releases/tamilnadu-v1")),
     "maharashtra": ("spec/state-maharashtra-v1.yaml", Path("runs/datapacks/maharashtra"), Path("runs/releases/maharashtra-v1")),
+    "rajasthan": ("spec/state-rajasthan-v1.yaml", Path("runs/datapacks/rajasthan"), Path("runs/releases/rajasthan-v1")),
+    "assam": ("spec/state-assam-v1.yaml", Path("runs/datapacks/assam"), Path("runs/releases/assam-v1")),
+    "tripura": ("spec/state-tripura-v1.yaml", Path("runs/datapacks/tripura"), Path("runs/releases/tripura-v1")),
+    "meghalaya": ("spec/state-meghalaya-v1.yaml", Path("runs/datapacks/meghalaya"), Path("runs/releases/meghalaya-v1")),
+    "arunachal": ("spec/state-arunachal-v1.yaml", Path("runs/datapacks/arunachal"), Path("runs/releases/arunachal-v1")),
 }
 
 
@@ -74,6 +84,11 @@ def main(argv: list[str] | None = None) -> None:
             "himachal": compile_himachal_datapack,
             "tamilnadu": compile_tamilnadu_datapack,
             "maharashtra": compile_maharashtra_datapack,
+            "rajasthan": compile_rajasthan_datapack,
+            "assam": compile_assam_datapack,
+            "tripura": compile_tripura_datapack,
+            "meghalaya": compile_meghalaya_datapack,
+            "arunachal": compile_arunachal_datapack,
         }
         for st in targets:
             spec_p, dp_dir, _ = STATE_CONFIGS[st]

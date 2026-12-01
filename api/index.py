@@ -22,7 +22,17 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB_DATA = ROOT / "web" / "data"
-STATE_ORDER = ("maharashtra", "tamilnadu", "gujarat", "himachal")
+STATE_ORDER = (
+    "maharashtra",
+    "tamilnadu",
+    "rajasthan",
+    "gujarat",
+    "assam",
+    "himachal",
+    "tripura",
+    "meghalaya",
+    "arunachal",
+)
 
 ALLOWED_LEVEL3_FACT_TYPES = frozenset(
     {

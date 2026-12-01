@@ -19,7 +19,18 @@ from .firewall import compile_level3_docket, sha256_json
 ROOT_DIR = Path(__file__).resolve().parents[2]
 WEB_ROOT = ROOT_DIR / "web"
 DOCKET_DB = Path("runs/public_docket.sqlite")
-STATE_ORDER = ("maharashtra", "tamilnadu", "gujarat", "himachal")
+STATE_ORDER = (
+    "maharashtra",
+    "tamilnadu",
+    "rajasthan",
+    "gujarat",
+    "assam",
+    "himachal",
+    "tripura",
+    "meghalaya",
+    "arunachal",
+)
+SPA_ROUTE_RE = re.compile(r"^/(india|simulate|downloads|rules|audit|docket|state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?)/?$")
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")
 
 
@@ -225,8 +236,13 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                 self._send_json({"docket": items})
                 return
 
+            # SPA client-side History API routes -> serve index.html with 200 OK
+            if path in ("/", "") or SPA_ROUTE_RE.match(path):
+                self._send_file(web_dir / "index.html")
+                return
+
             # Static files under web/
-            rel = "index.html" if path in ("/", "") else path.lstrip("/")
+            rel = path.lstrip("/")
             target = (web_dir / rel).resolve()
             if not str(target).startswith(str(web_dir.resolve())):
                 self.send_error(HTTPStatus.FORBIDDEN)

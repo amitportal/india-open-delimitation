@@ -1,0 +1,97 @@
+version: "state-assam-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "18"
+eci_state_code: "S03"
+state_name: "Assam"
+state_capital_district_name: "Kamrup Metropolitan"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-AS-ECOGEO"
+  one_line_rule: "Treat unbridged Brahmaputra and Barak river channels and Kaziranga/Manas/Nameri/Dibru-Saikhowa protected cores as hard boundaries while connecting bridged corridors (Saraighat, Bogibeel, Dhola-Sadiya) and preserving hill-valley cohesion."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 35 LGD districts)"
+  citizen_benefit: "Prevents constituencies from jumping across unbridged Brahmaputra floodplains while keeping verified bridge and Majuli ferry links intact."
+  coastal_gulf_barrier_multiplier: 1.4
+  unbridged_river_barrier_bonus: 1.50
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.20
+  port_industrial_pc_boost: 1.20
+
+major_rivers:
+  - "Brahmaputra"
+  - "Barak"
+  - "Subansiri"
+  - "Manas"
+  - "Kameng"
+  - "Jia Bharali"
+  - "Dhansiri"
+  - "Kopili"
+  - "Beki"
+  - "Sankosh"
+  - "Lohit"
+  - "Dibang"
+  - "Desang"
+  - "Dikhou"
+
+verified_water_crossings:
+  - name: "Saraighat Road & Rail Bridges (Guwahati - North Guwahati)"
+    kind: "bridge_crossing"
+    source: "https://nhai.gov.in/"
+    lon_a: 91.668
+    lat_a: 26.170
+    lon_b: 91.669
+    lat_b: 26.183
+  - name: "Bogibeel Rail-cum-Road Bridge (Dibrugarh - Dhemaji)"
+    kind: "bridge_crossing"
+    source: "https://indianrailways.gov.in/"
+    lon_a: 94.756
+    lat_a: 27.386
+    lon_b: 94.756
+    lat_b: 27.434
+  - name: "Bhupen Hazarika Setu / Dhola-Sadiya Bridge (Tinsukia)"
+    kind: "bridge_crossing"
+    source: "https://nhai.gov.in/"
+    lon_a: 95.676
+    lat_a: 27.743
+    lon_b: 95.675
+    lat_b: 27.826
+  - name: "Kaliabhomora Bridge (Nagaon - Sonitpur)"
+    kind: "bridge_crossing"
+    source: "https://nhai.gov.in/"
+    lon_a: 92.859
+    lat_a: 26.597
+    lon_b: 92.852
+    lat_b: 26.625
+  - name: "Naranarayan Setu (Bongaigaon - Goalpara)"
+    kind: "bridge_crossing"
+    source: "https://nhai.gov.in/"
+    lon_a: 90.562
+    lat_a: 26.215
+    lon_b: 90.561
+    lat_b: 26.191
+  - name: "Nimati Ghat - Kamalabari Year-Round Ro-Pax Ferry (Jorhat - Majuli)"
+    kind: "ferry_link"
+    source: "https://iwtdirectorate.assam.gov.in/"
+    lon_a: 94.246
+    lat_a: 26.859
+    lon_b: 94.167
+    lat_b: 26.921
+  - name: "Hatsingimari - South Salmara IWT Ferry (Brahmaputra NH-127B)"
+    kind: "ferry_link"
+    source: "https://iwtdirectorate.assam.gov.in/"
+    lon_a: 89.9469
+    lat_a: 25.8092
+    lon_b: 89.9720
+    lat_b: 25.8324
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Guwahati"
+    - "Silchar"
+    - "Dibrugarh"
+    - "Jorhat"
+    - "Nagaon"
+    - "Tinsukia"
+    - "Tezpur"

@@ -1,0 +1,38 @@
+version: "state-tripura-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "16"
+eci_state_code: "S23"
+state_name: "Tripura"
+state_capital_district_name: "West Tripura"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-TR-ECOGEO"
+  one_line_rule: "Treat Atharamura, Longtharai, and Jampui hill ridges, wildlife sanctuaries, and unbridged Gomati/Manu/Khowai reaches as natural boundaries while preserving tribal forest livelihood and valley road cohesion."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 8 LGD districts)"
+  citizen_benefit: "Respects Tripura's north-south parallel hill ranges and shared valley transport corridors without drawing arbitrary cross-ridge seats."
+  coastal_gulf_barrier_multiplier: 1.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.15
+  port_industrial_pc_boost: 1.10
+
+major_rivers:
+  - "Gomati"
+  - "Gumti"
+  - "Khowai"
+  - "Manu"
+  - "Dhalai"
+  - "Muhuri"
+  - "Juri"
+  - "Haora"
+  - "Feni"
+  - "Deo"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Agartala"

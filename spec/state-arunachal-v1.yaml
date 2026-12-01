@@ -1,0 +1,62 @@
+version: "state-arunachal-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "12"
+eci_state_code: "S02"
+state_name: "Arunachal Pradesh"
+state_capital_district_name: "Papum Pare"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-AR-ECOGEO"
+  one_line_rule: "Apply the objective four-metric ESRE gate across trans-Himalayan snowbound frontier basins (Sela, Mayudia, Upper Siang/Dibang) while coalescing micro-districts whole so pocket-district creation cannot inflate seat counts."
+  constitutional_anchor: "Level-2 prospective state eco-geographic calibration (uniform across all 27 LGD districts)"
+  citizen_benefit: "Protects genuinely isolated high-Himalayan river basins from representational abandonment without rewarding arbitrary administrative subdivision."
+  winter_pass_closure_elevation_m: 3200.0
+  coastal_gulf_barrier_multiplier: 1.0
+  unbridged_river_barrier_bonus: 1.45
+  protected_forest_barrier_bonus: 1.50
+  canal_command_cohesion_boost: 1.05
+  port_industrial_pc_boost: 1.05
+
+major_rivers:
+  - "Siang"
+  - "Brahmaputra"
+  - "Kameng"
+  - "Subansiri"
+  - "Lohit"
+  - "Dibang"
+  - "Tirap"
+  - "Noa Dihing"
+  - "Kurung"
+  - "Siyom"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "winter_snow_and_monsoon_landslides"
+  pass_closure_detour_minutes: 260.0
+  monitored_high_passes:
+    - name: "Sela Pass (Tawang - West Kameng)"
+      lon: 92.105
+      lat: 27.503
+      ele_m: 4170
+    - name: "Bum La Pass (Tawang Frontier)"
+      lon: 91.883
+      lat: 27.712
+      ele_m: 4633
+    - name: "Mayudia Pass (Dibang Valley - Lower Dibang Valley)"
+      lon: 95.912
+      lat: 28.234
+      ele_m: 3250
+    - name: "Tunga / Mechuka High Ridge (Shi Yomi - Upper Siang)"
+      lon: 94.135
+      lat: 28.598
+      ele_m: 3400
+    - name: "Kibithoo / Walong Frontier Ridge (Anjaw)"
+      lon: 97.018
+      lat: 28.282
+      ele_m: 3350
+  major_urban_disaggregation_cities:
+    - "Itanagar"
+    - "Naharlagun"
