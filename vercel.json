@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "rm -f pyproject.toml uv.lock",
   "outputDirectory": "web",
   "regions": ["bom1"],
   "rewrites": [
