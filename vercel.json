@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "web",
+  "functions": {
+    "api/index.py": {
+      "excludeFiles": "**/site-packages/**"
+    }
+  },
   "regions": ["bom1"],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" }
