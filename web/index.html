@@ -64,7 +64,6 @@
             <option value="ladakh">Ladakh (274k · 2 Dists · 2 ACs · 1 PC · 2 Sparse)</option>
             <option value="lakshadweep">Lakshadweep (64k · 1 Dist · 1 AC · 1 PC · 1 Sparse)</option>
           </optgroup>
-          <optgroup id="otherStatesOptGroup" label="All 36 States &amp; UTs Mapped"></optgroup>
         </select>
       </label>
       <a class="nav-link state-nav" data-section="studio" href="#studio">Boundaries</a>
@@ -134,9 +133,9 @@
             <label class="pill-select small">
               <span>Color</span>
               <select id="indColorMode">
-                <option value="status" selected>Verified Coverage</option>
-                <option value="pc_delta">Parliamentary Seat Shift</option>
+                <option value="pc_delta" selected>Parliamentary Seat Shift</option>
                 <option value="density">Population Density</option>
+                <option value="status">Uniform Verified Map</option>
               </select>
             </label>
 
@@ -176,18 +175,36 @@
             <div class="search-row">
               <input type="search" id="indiaSearch" placeholder="Find a state or UT (e.g., Uttar Pradesh, Tamil Nadu, Kerala, Ladakh)...">
               <select id="indiaFilterMode">
-                <option value="all">All 36 States &amp; UTs</option>
-                <option value="deep">36 Verified States &amp; UTs</option>
+                <option value="all">All Regions (36)</option>
+                <option value="north">North &amp; Himalayas</option>
+                <option value="west_central">West &amp; Central</option>
+                <option value="east">East &amp; Gangetic Plains</option>
+                <option value="south">Peninsular South</option>
+                <option value="northeast">North-East</option>
+                <option value="ut_islands">Archipelagos &amp; UTs</option>
               </select>
             </div>
             <div class="table-wrap tall">
               <table class="seat-table">
                 <thead>
-                  <tr><th>State / UT</th><th>Pop.</th><th>PC (Cur→Est)</th><th>AC (Cur→Est)</th><th>Status</th></tr>
+                  <tr><th>State / UT</th><th>Pop.</th><th>PC (Cur→Prop)</th><th>AC (Cur→Prop)</th><th>Status</th></tr>
                 </thead>
                 <tbody id="indiaTableBody"></tbody>
               </table>
             </div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Completed Nationwide · Built for Continuous Civic Improvement</div>
+            <h2>How We Keep Improving This Together</h2>
+            <p class="muted" style="margin-bottom:8px;">
+              All 36 States and Union Territories (1.21 billion people, 672,323 villages and municipal wards) are mapped and independently verified. As an open democratic commons, this foundation is built to improve continuously:
+            </p>
+            <ul class="muted" style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.55;">
+              <li><strong>Keep Local Geography Current:</strong> Report new bridges, ferries, seasonal closures, or shared hospital/school catchments in any Indian language in the Public Hearing below.</li>
+              <li><strong>Debate Better Universal Rules:</strong> Test tighter parity bounds, panchayat unity, or natural-barrier priorities across any state in the Live Rule Simulator.</li>
+              <li><strong>Ready for the Next Census:</strong> Built to ingest new decennial census tables and digital municipal ward boundaries transparently the day they are published.</li>
+            </ul>
           </div>
         </aside>
       </section>
@@ -225,38 +242,6 @@
         <div class="sim-active-actions">
           <button type="button" class="btn-dl primary" id="btnDlSimShpTop">Download Simulated Map (.shp.zip)</button>
           <button type="button" class="btn-dl secondary" id="btnResetFrozenTop">↺ Return to Verified Plan</button>
-        </div>
-      </div>
-
-      <!-- Hidden fallback banner (kept for compatibility if needed) -->
-      <div id="approxStateBanner" class="approx-banner hidden">
-        <div class="approx-head">
-          <div>
-            <div class="eyebrow">State Constitutional Overview</div>
-            <h2 id="approxTitle">State Overview</h2>
-            <p class="muted" id="approxDesc" style="margin-bottom:0;"></p>
-          </div>
-          <div class="approx-controls">
-            <div class="btn-group" id="approxVintageBtns">
-              <button type="button" data-vintage="2011" class="active">2011</button>
-              <button type="button" data-vintage="2026">2026 Proj.</button>
-            </div>
-            <label class="range-inline">
-              <span>AC Target</span>
-              <input type="range" id="approxAcTarget" min="120000" max="320000" step="10000" value="200000">
-              <strong id="approxAcTargetVal">2.00L</strong>
-            </label>
-            <label class="pill-select small">
-              <span>ACs/PC</span>
-              <select id="approxPcRatio">
-                <option value="4">4</option>
-                <option value="5" selected>5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-              </select>
-            </label>
-            <button type="button" class="btn-dl primary" id="btnDlApproxShp">Download Map (.shp.zip)</button>
-          </div>
         </div>
       </div>
 

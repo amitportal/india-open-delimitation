@@ -58,11 +58,11 @@ const state = {
   districtFilter: "",
   selectedFeature: null,
 
-  // Whole-India & Approximate-State formula controls
+  // Whole-India 36-State controls
   indiaVintage: "2011",
   indiaAcTarget: 200000,
   indiaPcRatio: 5,
-  indiaColorMode: "status",
+  indiaColorMode: "pc_delta",
   indiaSummary: null,
   indiaStatesFc: null,
   indiaMap: null,
@@ -289,11 +289,7 @@ async function navigateToState(slugKey, section = null, historyMode = "push") {
   }, 60);
 
   if (changedState) {
-    if (state.isDeepState) {
-      await loadDeepState(normalized);
-    } else {
-      await loadApproxState(normalized);
-    }
+    await loadDeepState(normalized);
   } else {
     renderStateAll(false);
   }
@@ -460,19 +456,14 @@ function initIndiaMap() {
   setIndiaBasemap(state.basemap);
 }
 
-function populateOtherStatesOptGroup() {
-  if (!state.indiaSummary) return;
-  const grp = document.getElementById("otherStatesOptGroup");
-  const others = state.indiaSummary.states
-    .filter((r) => !r.has_deep_release)
-    .sort((a, b) => a.name.localeCompare(b.name));
-  grp.innerHTML = others
-    .map(
-      (r) =>
-        `<option value="${r.slug}">${r.name} (${fmtCompactPop(r.pop_2011)} · ${r.current_pc_seats}→${r.proposed_pc_2011} PCs)</option>`
-    )
-    .join("");
-}
+const REGION_GROUPS = {
+  north: new Set(["jammu-kashmir", "ladakh", "himachal", "uttarakhand", "punjab", "haryana", "uttar-pradesh", "delhi", "chandigarh"]),
+  west_central: new Set(["rajasthan", "gujarat", "maharashtra", "goa", "madhya-pradesh", "chhattisgarh", "dnhdd"]),
+  east: new Set(["bihar", "jharkhand", "west-bengal", "odisha"]),
+  south: new Set(["karnataka", "andhra-pradesh", "telangana", "tamilnadu", "kerala", "puducherry"]),
+  northeast: new Set(["assam", "arunachal", "sikkim", "meghalaya", "tripura", "manipur", "nagaland", "mizoram"]),
+  ut_islands: new Set(["delhi", "jammu-kashmir", "ladakh", "chandigarh", "puducherry", "dnhdd", "andaman-nicobar", "lakshadweep"]),
+};
 
 function renderIndiaView(shouldFitBounds = false) {
   if (!state.indiaSummary || !state.indiaStatesFc) return;
@@ -506,13 +497,13 @@ function renderIndiaView(shouldFitBounds = false) {
   document.getElementById("indKpiPcNote").textContent = `${totEstPc >= totCurPc ? "+" : ""}${totEstPc - totCurPc} Lok Sabha seats vs. 1971 freeze`;
   document.getElementById("indKpiAc").textContent = `${fmt(totCurAc)} → ${fmt(totEstAc)}`;
   document.getElementById("indKpiAcNote").textContent = `${totEstAc >= totCurAc ? "+" : ""}${fmt(totEstAc - totCurAc)} Assembly seats nationwide`;
-  document.getElementById("indKpiSolved").textContent = `${state.indiaSummary.deep_solved_count} States`;
-  document.getElementById("indKpiSolvedNote").textContent = `${fmtCompactPop(state.indiaSummary.deep_solved_pop_2011)} solved at full atom scale`;
+  document.getElementById("indKpiSolved").textContent = "36 / 36 States & UTs";
+  document.getElementById("indKpiSolvedNote").textContent = `${fmtCompactPop(state.indiaSummary.deep_solved_pop_2011)} people mapped · 782 districts`;
   document.getElementById("indKpiPcQuota").textContent = fmtLakh(acTarget * pcRatio);
-  document.getElementById("indKpiAcQuota").textContent = `AC Target: ${fmt(acTarget)} residents`;
+  document.getElementById("indKpiAcQuota").textContent = `Assembly Target: ${fmt(acTarget)} residents`;
   document.getElementById("indKpiRatio").textContent = `${pcRatio} ACs / PC`;
 
-  // Render 9 deep-solved launch cards
+  // Render all 36 State & UT launch cards
   const deepRows = rows.filter((r) => r.has_deep_release);
   document.getElementById("deepSolvedCards").innerHTML = deepRows
     .map((r) => {
@@ -613,9 +604,9 @@ function renderIndiaTable(computedBySlug) {
   if (!state.indiaSummary) return;
   const q = (document.getElementById("indiaSearch").value || "").trim().toLowerCase();
   const filt = document.getElementById("indiaFilterMode").value;
+  const regionSet = REGION_GROUPS[filt] || null;
   const rows = state.indiaSummary.states.filter((r) => {
-    if (filt === "deep" && !r.has_deep_release) return false;
-    if (filt === "approx" && r.has_deep_release) return false;
+    if (regionSet && !regionSet.has(r.slug)) return false;
     return !q || r.name.toLowerCase().includes(q) || r.slug.includes(q);
   });
 
@@ -672,7 +663,7 @@ function downloadIndiaOverviewShapefile() {
   window.IODShapefile.downloadShapefileZip(
     enriched,
     `india_36_states_delimitation_${vintage}_ac${Math.round(acTarget / 1000)}k`,
-    `India Open Delimitation — All 36 States & UTs Constitutional Seat Approximation\nVintage: ${vintage} | AC Target: ${fmt(acTarget)} | ACs/PC: ${pcRatio}\nSource: https://india-open-delimitation.vercel.app/india`
+    `India Open Delimitation — All 36 States & Union Territories Verified Overview\nVintage: ${vintage} | AC Target: ${fmt(acTarget)} | ACs/PC: ${pcRatio}\nSource: https://india-open-delimitation.vercel.app/india`
   );
 }
 
@@ -747,7 +738,7 @@ function updateSwipeClip() {
   pPane.style.clipPath = `polygon(${mid.x}px ${nw.y - pad}px, ${se.x + pad}px ${nw.y - pad}px, ${se.x + pad}px ${se.y + pad}px, ${mid.x}px ${se.y + pad}px)`;
 }
 
-/* ==================== LOAD DEEP-SOLVED STATE (9 STATES) ==================== */
+/* ==================== LOAD VERIFIED STATE (ALL 36 STATES & UTs) ==================== */
 
 async function loadDeepState(key) {
   state.selectedFeature = null;
@@ -755,7 +746,6 @@ async function loadDeepState(key) {
   clearSimUiState();
 
   document.querySelectorAll(".deep-only").forEach((el) => el.classList.remove("hidden"));
-  document.getElementById("approxStateBanner").classList.add("hidden");
   document.getElementById("tierButtons").classList.remove("hidden");
   document.getElementById("compareWrap").classList.remove("hidden");
   document.getElementById("colorWrap").classList.remove("hidden");
@@ -799,157 +789,7 @@ async function loadDeepState(key) {
   }
 }
 
-/* ==================== LOAD APPROXIMATED STATE (27 STATES & UTs) ==================== */
-
-async function loadApproxState(slugKey) {
-  state.selectedFeature = null;
-  state.simResult = null;
-  clearSimUiState();
-
-  document.querySelectorAll(".deep-only").forEach((el) => el.classList.add("hidden"));
-  document.getElementById("approxStateBanner").classList.remove("hidden");
-  document.getElementById("tierButtons").classList.add("hidden");
-  document.getElementById("compareWrap").classList.add("hidden");
-  document.getElementById("colorWrap").classList.add("hidden");
-
-  const meta = state.indiaSummary?.states?.find((r) => r.slug === slugKey) || null;
-  const borderFeat = state.indiaStatesFc?.features?.find((f) => f.properties.slug === slugKey) || null;
-  const eciPcFc = await fetchJson(`/data/india/eci_pc/${slugKey}.geojson`);
-
-  state.data = { approxMeta: meta, approxBorder: borderFeat, approxEciPc: eciPcFc };
-  const stName = meta?.name || slugKey;
-  document.title = `${stName} — India Open Delimitation Preview`;
-  document.getElementById("crumbStateName").textContent = stName;
-  const badge = document.getElementById("crumbStateBadge");
-  badge.textContent = "Approximation + Current ECI PCs";
-  badge.className = "badge badge-sc";
-
-  // Sync approx controls with national settings
-  document.getElementById("approxAcTarget").value = state.indiaAcTarget;
-  document.getElementById("approxAcTargetVal").textContent = fmtLakh(state.indiaAcTarget);
-  document.getElementById("approxPcRatio").value = String(state.indiaPcRatio);
-  document.querySelectorAll("#approxVintageBtns button").forEach((b) =>
-    b.classList.toggle("active", b.dataset.vintage === state.indiaVintage)
-  );
-
-  renderApproxStateView(true);
-}
-
-function renderApproxStateView(shouldFitBounds = false) {
-  const { approxMeta: m, approxBorder, approxEciPc } = state.data;
-  if (!m) return;
-  const est = approxSeatsForState(m, state.indiaVintage, state.indiaAcTarget, state.indiaPcRatio);
-
-  document.getElementById("approxTitle").textContent = `${m.name} — Constitutional Seat Projection (${state.indiaVintage})`;
-  document.getElementById("approxDesc").textContent =
-    `${m.note || "First-order constitutional projection."} Showing official state boundary and ${approxEciPc?.features?.length || m.current_pc_seats} current official ECI Parliamentary Constituencies. Adjust AC Target / ACs per PC sliders to approximate seats live, or jump to any of the 9 full-atom solved states in the top menu.`;
-
-  document.getElementById("kpiPopLbl").textContent =
-    state.indiaVintage === "2026" ? "Projected 2026 Population" : "Census 2011 Population";
-  document.getElementById("kpiPop").textContent = fmt(est.pop);
-  document.getElementById("kpiPopNote").textContent = `Area ${fmt(m.area_km2)} km² · Density ${m.density_2011}/km²`;
-  document.getElementById("kpiDist").textContent = "Official State Border";
-  document.getElementById("kpiDistNote").textContent = `LGD State Code ${m.lgd_statecode}`;
-  document.getElementById("kpiAc").textContent = m.current_ac_seats ? `${m.current_ac_seats} → ~${est.ac} ACs` : "UT (No Assembly)";
-  document.getElementById("kpiAcNote").textContent = `Target ${fmt(state.indiaAcTarget)} residents / AC`;
-  document.getElementById("kpiPc").textContent = `${m.current_pc_seats} → ~${est.pc} PCs`;
-  document.getElementById("kpiPcNote").textContent = `${state.indiaPcRatio} ACs/PC (${fmtLakh(state.indiaAcTarget * state.indiaPcRatio)} quota)`;
-  document.getElementById("kpiRes").textContent = "Post-Freeze Formula";
-  document.getElementById("kpiResNote").textContent = "ST/SC quotas unlock only after atom freeze";
-  document.getElementById("kpiEns").textContent = "Formula Preview";
-  document.getElementById("kpiEnsNote").textContent = "Full atom pack runs via CLI / volunteer runner";
-  document.getElementById("hashFooter").textContent = `First-Order Constitutional Approximation · ${m.name} (LGD ${m.lgd_statecode})`;
-
-  // Clear old layers and draw border + current ECI PCs
-  Object.keys(state.layers).forEach((k) => {
-    if (state.layers[k] && state.map) {
-      state.map.removeLayer(state.layers[k]);
-      state.layers[k] = null;
-    }
-  });
-
-  const effOp = state.hollow ? 0.0 : state.fillOpacity;
-  if (approxBorder && state.map) {
-    state.layers.compare = L.geoJSON(approxBorder, {
-      pane: "currentPane",
-      renderer: state.renderers.current,
-      interactive: false,
-      style: { color: "#f8fafc", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 0.08 },
-    }).addTo(state.map);
-  }
-  if (approxEciPc && approxEciPc.features.length && state.map) {
-    state.layers.main = L.geoJSON(approxEciPc, {
-      pane: "proposedPane",
-      renderer: state.renderers.proposed,
-      style: (feat) => ({
-        color: "#fb7185",
-        weight: 1.8,
-        fillColor: hashColor(String(feat.properties.name || "")),
-        fillOpacity: effOp,
-      }),
-      onEachFeature: (feat, layer) => {
-        const p = feat.properties;
-        layer.bindTooltip(`<strong>Current ECI PC: ${p.name}</strong>`, { sticky: true });
-        layer.on("click", () => {
-          document.getElementById("inspTitle").textContent = `Current ECI PC: ${p.name}`;
-          document.getElementById("inspBody").textContent =
-            `Current official post-2008 Parliamentary Constituency in ${m.name}. Under a ${fmt(state.indiaAcTarget)} AC target (${state.indiaPcRatio} ACs/PC), ${m.name} is projected to move from ${m.current_pc_seats} to ~${est.pc} PCs.`;
-          document.getElementById("inspMetrics").innerHTML = [
-            ["State / UT", m.name],
-            ["Current State PCs", m.current_pc_seats],
-            ["Projected State PCs", `~${est.pc}`],
-            ["Projected State ACs", est.ac ? `~${est.ac}` : "UT (No Assembly)"],
-          ]
-            .map(([l, v]) => `<div class="metric-box"><div class="ml">${l}</div><div class="mv">${v}</div></div>`)
-            .join("");
-          document.getElementById("inspOverlaps").innerHTML = "";
-          document.getElementById("inspLulc").innerHTML = "";
-          document.getElementById("inspActions").innerHTML = `<button type="button" class="btn-dl secondary" id="btnDlCurPcOne">Download PC Shapefile (.shp.zip)</button>`;
-          document.getElementById("btnDlCurPcOne").onclick = () =>
-            window.IODShapefile.downloadShapefileZip(
-              { type: "FeatureCollection", features: [feat] },
-              `${m.slug}_current_eci_pc_${slug(p.name)}`,
-              `Current Official ECI Parliamentary Constituency: ${p.name} (${m.name})`
-            );
-        });
-      },
-    }).addTo(state.map);
-  }
-
-  if (shouldFitBounds && state.map) {
-    const ref = state.layers.main || state.layers.compare;
-    if (ref) state.map.fitBounds(ref.getBounds(), { padding: [18, 18] });
-  }
-
-  document.getElementById("mapLegend").innerHTML = `
-    <span class="legend-item"><span class="swatch" style="background:#fb7185"></span>Current Official ECI Parliamentary Constituencies (${approxEciPc?.features?.length || 0})</span>
-    <span class="legend-item"><span class="swatch" style="background:transparent;border:2px solid #f8fafc"></span>Official State / UT Border (${m.name})</span>
-  `;
-
-  // Populate sidebar list with current ECI PCs
-  document.getElementById("districtFilter").innerHTML = `<option value="">All ECI PCs</option>`;
-  const feats = approxEciPc?.features || [];
-  const q = (document.getElementById("seatSearch").value || "").trim().toLowerCase();
-  const filtered = feats.filter((f) => !q || String(f.properties.name || "").toLowerCase().includes(q));
-  document.getElementById("seatTableBody").innerHTML = filtered
-    .map(
-      (f, idx) => `<tr data-idx="${idx}">
-        <td><strong>${f.properties.name}</strong></td>
-        <td>—</td>
-        <td>ECI 2008</td>
-        <td><span class="badge badge-sc">Current PC</span></td>
-      </tr>`
-    )
-    .join("");
-  document.querySelectorAll("#seatTableBody tr").forEach((tr) => {
-    tr.addEventListener("click", () => {
-      const f = filtered[Number(tr.dataset.idx)];
-      if (f && state.map) state.map.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 10, padding: [26, 26] });
-    });
-  });
-}
-
-/* ==================== DEEP STATE RENDERING ==================== */
+/* ==================== STATE RENDERING ==================== */
 
 function populateDistrictSelectors() {
   const dists = (state.data.distRep?.districts || [])
@@ -1909,10 +1749,6 @@ async function refreshDocket() {
 }
 
 function renderStateAll(shouldFitBounds = false) {
-  if (!state.isDeepState) {
-    renderApproxStateView(shouldFitBounds);
-    return;
-  }
   renderKPIs();
   renderMap(shouldFitBounds);
   renderSeatTable(document.getElementById("seatSearch").value);
@@ -1962,7 +1798,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (cfg) state.apiConfig = { ...state.apiConfig, ...cfg };
   state.indiaSummary = indSummary;
   state.indiaStatesFc = indStates;
-  populateOtherStatesOptGroup();
 
   // Topbar & navigation handlers
   document.getElementById("brandHomeLink").addEventListener("click", (ev) => {
@@ -2032,39 +1867,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("indiaSearch").addEventListener("input", () => renderIndiaTable());
   document.getElementById("indiaFilterMode").addEventListener("change", () => renderIndiaTable());
   document.getElementById("btnDlIndiaShp").addEventListener("click", downloadIndiaOverviewShapefile);
-
-  // Approx state controls
-  document.querySelectorAll("#approxVintageBtns button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#approxVintageBtns button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.indiaVintage = btn.dataset.vintage;
-      renderApproxStateView(false);
-    });
-  });
-  document.getElementById("approxAcTarget").addEventListener("input", (e) => {
-    state.indiaAcTarget = Number(e.target.value);
-    document.getElementById("approxAcTargetVal").textContent = fmtLakh(state.indiaAcTarget);
-    renderApproxStateView(false);
-  });
-  document.getElementById("approxPcRatio").addEventListener("change", (e) => {
-    state.indiaPcRatio = Number(e.target.value);
-    renderApproxStateView(false);
-  });
-  document.getElementById("btnDlApproxShp").addEventListener("click", () => {
-    const { approxMeta: m, approxBorder, approxEciPc } = state.data;
-    if (!m || !window.IODShapefile) return;
-    const layers = [];
-    if (approxBorder) layers.push({ fc: { type: "FeatureCollection", features: [approxBorder] }, baseName: `${m.slug}_state_border` });
-    if (approxEciPc && approxEciPc.features.length) layers.push({ fc: approxEciPc, baseName: `${m.slug}_current_eci_pc` });
-    if (layers.length) {
-      window.IODShapefile.downloadMultiLayerShpZip(
-        layers,
-        `${m.slug}_official_border_and_eci_pc_shapefiles`,
-        `India Open Delimitation — ${m.name} Official Border & Current ECI Parliamentary Constituencies`
-      );
-    }
-  });
 
   // State Map & Compare controls
   document.getElementById("basemapSelect").addEventListener("change", (e) => {

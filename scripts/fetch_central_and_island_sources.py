@@ -1,4 +1,4 @@
-"""Fetch & cache Esri Census 2011 demographics and OSM caches for the final 14 Indian States & UTs (including UP)."""
+"""Fetch & cache Esri Census 2011 demographics and OSM caches for 14 central, coastal, hill, and island Indian States & UTs."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import requests
 from fetch_13states_sources import ESRI_VILLAGE_LAYER, OSM_FR_BASE, _post_json, parse_osm_pbf_to_json
 
 
-REMAINING_14_STATES = (
+CENTRAL_AND_ISLAND_STATES = (
     (31, "lakshadweep", "lakshadweep-latest.osm.pbf"),
     (38, "dnhdd", "dadra_and_nagar_haveli_and_daman_and_diu-latest.osm.pbf"),
     (11, "sikkim", "sikkim-latest.osm.pbf"),
@@ -128,12 +128,12 @@ def main() -> None:
 
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
     if mode in ("all", "esri"):
-        for sc, slug, _ in REMAINING_14_STATES:
+        for sc, slug, _ in CENTRAL_AND_ISLAND_STATES:
             m = fetch_esri_state_attributes(sc, slug)
             print(f"Esri {slug}: {m}", flush=True)
     if mode in ("all", "osm"):
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(fetch_and_parse_osm_one, REMAINING_14_STATES))
+            list(pool.map(fetch_and_parse_osm_one, CENTRAL_AND_ISLAND_STATES))
 
 
 if __name__ == "__main__":
