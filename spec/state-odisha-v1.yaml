@@ -1,0 +1,56 @@
+version: "state-odisha-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "21"
+eci_state_code: "S18"
+state_name: "Odisha"
+state_capital_district_name: "Khordha"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-OD-ECOGEO"
+  one_line_rule: "Use CWC India-WRIS Mahanadi, Brahmani, Baitarani, Subarnarekha, Rushikulya, and Indravati river polygons, Chilika Ramsar lagoon, Eastern Ghats slopes, and Fifth-Schedule tribal belts across all 30 LGD districts."
+  constitutional_anchor: "Level-2 prospective delta-and-ghats calibration (uniform across all 30 LGD districts)"
+  citizen_benefit: "Prevents constituencies from crossing unbridged Mahanadi delta channels or Chilika lagoon while preserving Eastern Ghats tribal valleys and coastal port corridors."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.50
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.30
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Mahanadi"
+  - "Brahmani"
+  - "Baitarani"
+  - "Subarnarekha"
+  - "Rushikulya"
+  - "Budhabalanga"
+  - "Tel"
+  - "Ib"
+  - "Indravati"
+  - "Vamsadhara"
+  - "Kolab"
+  - "Devi"
+
+verified_water_crossings:
+  - name: "Mahanadi Barrage / NH-16 Bridge (Cuttack)"
+    kind: "bridge_crossing"
+    lon_a: 85.890
+    lat_a: 20.471
+    lon_b: 85.895
+    lat_b: 20.494
+  - name: "Kathajodi / Kuakhai Bridges (Bhubaneswar - Cuttack)"
+    kind: "bridge_crossing"
+    lon_a: 85.870
+    lat_a: 20.422
+    lon_b: 85.875
+    lat_b: 20.445
+
+seasonal_regime:
+  worst_season: "monsoon_cyclone_jul_nov"
+  major_urban_disaggregation_cities:
+    - "Bhubaneswar"
+    - "Cuttack"
+    - "Rourkela"
+    - "Brahmapur"
+    - "Sambalpur"

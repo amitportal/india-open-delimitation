@@ -17,7 +17,7 @@
       <div class="brand-mark">IOD</div>
       <div>
         <div class="brand-title">India Open Delimitation</div>
-        <div class="brand-sub" id="brandSub">All 36 States &amp; UTs · 22 Full-Atom Solved States &amp; UTs (795.4M Residents · 65.7% of India) · CWC WRIS + GEM-15</div>
+        <div class="brand-sub" id="brandSub">All 36 States &amp; UTs · 35 Full-Atom Solved (1.01B Residents · 83.5% of India) · CWC WRIS + GEM-15</div>
       </div>
     </a>
     <div class="header-controls">
@@ -26,31 +26,44 @@
         <span>Region</span>
         <select id="stateSelect" aria-label="Select All India or State">
           <option value="__india__">🇮🇳 All India Overview (36 States &amp; UTs)</option>
-          <optgroup label="Full-Atom Verified States &amp; UTs (22 · 795.4M Pop · 65.7% India)">
+          <optgroup label="Full-Atom Verified States &amp; UTs (35 · 1.01B Pop · 83.5% India)">
             <option value="maharashtra">Maharashtra (112.4M · 36 Dists · 560 ACs · 112 PCs)</option>
             <option value="bihar">Bihar (104.1M · 38 Dists · 520 ACs · 104 PCs)</option>
             <option value="west-bengal">West Bengal (91.3M · 23 Dists · 455 ACs · 91 PCs)</option>
+            <option value="madhya-pradesh">Madhya Pradesh (72.6M · 55 Dists · 365 ACs · 73 PCs)</option>
             <option value="tamilnadu">Tamil Nadu (72.1M · 38 Dists · 360 ACs · 72 PCs)</option>
             <option value="rajasthan">Rajasthan (68.5M · 41 Dists · 345 ACs · 69 PCs)</option>
             <option value="karnataka">Karnataka (61.1M · 31 Dists · 305 ACs · 61 PCs)</option>
             <option value="gujarat">Gujarat (60.4M · 34 Dists · 300 ACs · 60 PCs)</option>
             <option value="andhra-pradesh">Andhra Pradesh (49.6M · 26 Dists · 250 ACs · 50 PCs)</option>
+            <option value="odisha">Odisha (42.0M · 30 Dists · 210 ACs · 42 PCs)</option>
             <option value="telangana">Telangana (35.0M · 33 Dists · 175 ACs · 35 PCs)</option>
             <option value="kerala">Kerala (33.4M · 14 Dists · 165 ACs · 33 PCs)</option>
+            <option value="jharkhand">Jharkhand (33.0M · 24 Dists · 165 ACs · 33 PCs)</option>
             <option value="assam">Assam (31.2M · 35 Dists · 155 ACs · 31 PCs)</option>
             <option value="punjab">Punjab (27.7M · 23 Dists · 140 ACs · 28 PCs)</option>
+            <option value="chhattisgarh">Chhattisgarh (25.5M · 32 Dists · 130 ACs · 26 PCs)</option>
+            <option value="haryana">Haryana (25.4M · 22 Dists · 125 ACs · 25 PCs)</option>
             <option value="delhi">NCT of Delhi (16.8M · 13 Dists · 85 ACs · 17 PCs)</option>
             <option value="jammu-kashmir">Jammu &amp; Kashmir (12.3M · 20 Dists · 60 ACs · 12 PCs)</option>
-            <option value="himachal">Himachal Pradesh (6.86M · 12 Dists · 36 ACs · Lahaul-Spiti ESRE)</option>
+            <option value="uttarakhand">Uttarakhand (10.1M · 13 Dists · 50 ACs · 10 PCs)</option>
+            <option value="himachal">Himachal Pradesh (6.86M · 12 Dists · 36 ACs · 7 PCs · 1 ESRE)</option>
             <option value="tripura">Tripura (3.67M · 8 Dists · 20 ACs · 4 PCs)</option>
-            <option value="meghalaya">Meghalaya (2.97M · 7 Clust. · 15 ACs · 3 PCs)</option>
-            <option value="manipur">Manipur (2.86M · 9 Clust. · 15 ACs · 3 PCs)</option>
-            <option value="arunachal">Arunachal Pradesh (1.38M · 6 Clust. · 8 ACs · 2 ESRE)</option>
-            <option value="chandigarh">Chandigarh (1.06M · 1 Dist · 5 ACs · 1 PC)</option>
-            <option value="andaman-nicobar">Andaman &amp; Nicobar (381k · 2 Dists · 3 ACs · Nicobars ESRE)</option>
-            <option value="ladakh">Ladakh (274k · 2 Dists · 2 ESRE ACs · 1 PC)</option>
+            <option value="meghalaya">Meghalaya (2.97M · 7 Dists · 15 ACs · 3 PCs)</option>
+            <option value="manipur">Manipur (2.86M · 9 Dists · 15 ACs · 3 PCs)</option>
+            <option value="nagaland">Nagaland (1.98M · 6 Dists · 10 ACs · 2 PCs)</option>
+            <option value="goa">Goa (1.46M · 2 Dists · 7 ACs · 1 PCs)</option>
+            <option value="arunachal">Arunachal Pradesh (1.38M · 6 Dists · 8 ACs · 1 PCs · 2 ESRE)</option>
+            <option value="puducherry">Puducherry (1.25M · 2 Dists · 6 ACs · 1 PCs)</option>
+            <option value="mizoram">Mizoram (1.10M · 2 Dists · 5 ACs · 1 PCs)</option>
+            <option value="chandigarh">Chandigarh (1.06M · 1 Dists · 5 ACs · 1 PCs)</option>
+            <option value="sikkim">Sikkim (611k · 2 Dists · 4 ACs · 1 PCs · 1 ESRE)</option>
+            <option value="dnhdd">Dadra &amp; Nagar Haveli and Daman &amp; Diu (587k · 1 Dists · 3 ACs · 1 PCs)</option>
+            <option value="andaman-nicobar">Andaman &amp; Nicobar Islands (381k · 2 Dists · 3 ACs · 1 PCs · 1 ESRE)</option>
+            <option value="ladakh">Ladakh (274k · 2 Dists · 2 ACs · 1 PCs · 2 ESRE)</option>
+            <option value="lakshadweep">Lakshadweep (64k · 1 Dists · 1 ACs · 1 PCs · 1 ESRE)</option>
           </optgroup>
-          <optgroup id="otherStatesOptGroup" label="Other 14 States &amp; UTs (Approximation + ECI PCs)"></optgroup>
+          <optgroup id="otherStatesOptGroup" label="Remaining 1 State (Approximation + ECI PCs)"></optgroup>
         </select>
       </label>
       <a class="nav-link state-nav" data-section="studio" href="#studio">Map &amp; Compare</a>
@@ -76,9 +89,9 @@
           </p>
         </div>
         <div class="hero-badges">
-          <span class="badge badge-ok">22 Full-Atom Verified States &amp; UTs</span>
+          <span class="badge badge-ok">35/36 Full-Atom Verified States &amp; UTs</span>
           <span class="badge badge-sc">CWC WRIS + GEM-15 v1</span>
-          <span class="badge badge-esre">6 Certified ESRE Basins</span>
+          <span class="badge badge-esre">8 Certified ESRE Basins</span>
         </div>
       </section>
 
@@ -86,7 +99,7 @@
         <div class="kpi"><div class="kpi-label" id="indKpiPopLbl">India Population (Census 2011)</div><div class="kpi-val" id="indKpiPop">—</div><div class="kpi-note" id="indKpiPopNote">All 36 States &amp; UTs</div></div>
         <div class="kpi"><div class="kpi-label">Lok Sabha (Current → Approx.)</div><div class="kpi-val" id="indKpiPc">—</div><div class="kpi-note" id="indKpiPcNote">Current 543 frozen on 1971 Census</div></div>
         <div class="kpi"><div class="kpi-label">State Assemblies (Current → Approx.)</div><div class="kpi-val" id="indKpiAc">—</div><div class="kpi-note" id="indKpiAcNote">Current 4,123 elected MLAs</div></div>
-        <div class="kpi"><div class="kpi-label">Full-Atom Solved Coverage</div><div class="kpi-val" id="indKpiSolved">22 States &amp; UTs</div><div class="kpi-note" id="indKpiSolvedNote">795.4M residents (65.7%) · 488 LGD districts</div></div>
+        <div class="kpi"><div class="kpi-label">Full-Atom Solved Coverage</div><div class="kpi-val" id="indKpiSolved">35/36 States &amp; UTs</div><div class="kpi-note" id="indKpiSolvedNote">1.01B residents (83.5%) · 707 LGD districts</div></div>
         <div class="kpi"><div class="kpi-label">Implied Mean PC Quota</div><div class="kpi-val" id="indKpiPcQuota">—</div><div class="kpi-note" id="indKpiAcQuota">—</div></div>
         <div class="kpi"><div class="kpi-label">Nesting &amp; Neutrality</div><div class="kpi-val" id="indKpiRatio">5 ACs / PC</div><div class="kpi-note">Zero manual line-drawing · AGPL-3.0</div></div>
       </section>
@@ -149,7 +162,7 @@
 
         <aside class="inspector-panel">
           <div class="card">
-            <div class="eyebrow">22 Full-Atom Verified Releases (65.7% of India) · Click to Launch</div>
+            <div class="eyebrow">35 Full-Atom Verified Releases (83.5% of India) · Click to Launch</div>
             <h2>Deep-Solved Pan-India Showcase</h2>
             <p class="muted">Every release below solves full village/town/ward atoms with 100% population conservation, BharAtlas CWC India-WRIS rivers/sub-basins, Google GEM-15 v1 stereo terrain, ESRE audit, ReCom certification, and live browser re-simulation.</p>
             <div id="deepSolvedCards" class="deep-cards-grid"></div>
@@ -161,8 +174,8 @@
               <input type="search" id="indiaSearch" placeholder="Filter state or UT (e.g., Bihar, Kerala, Ladakh, Delhi)...">
               <select id="indiaFilterMode">
                 <option value="all">All 36 States &amp; UTs</option>
-                <option value="deep">22 Full-Atom Solved</option>
-                <option value="approx">14 Approx. + ECI PCs</option>
+                <option value="deep">35 Full-Atom Solved</option>
+                <option value="approx">1 Approx. + ECI PCs</option>
               </select>
             </div>
             <div class="table-wrap tall">

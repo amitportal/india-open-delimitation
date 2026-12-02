@@ -588,7 +588,7 @@ def solve_district_adjustments(
         for d in non_esre_districts:
             root = hq_unit_by_dist[d]
             cand_set = {u["uid"] for u in units if (u["uid"], d) in x}
-            max_hop = min(12, len(cand_set))
+            max_hop = min(28, len(cand_set))
             hop: dict[int, cp_model.IntVar] = {}
             for uid in cand_set:
                 if uid == root:

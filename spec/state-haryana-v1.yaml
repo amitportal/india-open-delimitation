@@ -1,0 +1,41 @@
+version: "state-haryana-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "06"
+eci_state_code: "S07"
+state_name: "Haryana"
+state_capital_district_name: "Panchkula"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-HR-ECOGEO"
+  one_line_rule: "Preserve CWC India-WRIS Yamuna–Ghaggar drainage lines, Western Yamuna and Bhakra canal irrigation commands, Aravalli ridges, and NCR industrial/NH corridors while enforcing ±10% parity across all 22 LGD districts."
+  constitutional_anchor: "Level-2 prospective plains-and-NCR calibration (uniform across all 22 LGD districts)"
+  citizen_benefit: "Keeps canal-irrigated agrarian blocks intact while partitioning NCR hubs (Faridabad, Gurugram, Sonipat) into compact urban constituencies."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.25
+  protected_forest_barrier_bonus: 1.20
+  canal_command_cohesion_boost: 1.35
+  port_industrial_pc_boost: 1.20
+
+major_rivers:
+  - "Yamuna"
+  - "Ghaggar"
+  - "Markanda"
+  - "Tangri"
+  - "Sahibi"
+  - "Western Yamuna Canal"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Faridabad"
+    - "Gurugram"
+    - "Rohtak"
+    - "Hisar"
+    - "Panipat"
+    - "Karnal"
+    - "Sonipat"
+    - "Yamunanagar"

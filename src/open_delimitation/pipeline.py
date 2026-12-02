@@ -40,24 +40,38 @@ STATE_CODE_TO_ECI_NAME = {
     "02": "Himachal Pradesh",
     "03": "Punjab",
     "04": "Chandigarh",
+    "05": "Uttarakhand",
+    "06": "Haryana",
     "07": "Delhi",
     "08": "Rajasthan",
+    "09": "Uttar Pradesh",
     "10": "Bihar",
+    "11": "Sikkim",
     "12": "Arunachal Pradesh",
+    "13": "Nagaland",
     "14": "Manipur",
+    "15": "Mizoram",
     "16": "Tripura",
     "17": "Meghalaya",
     "18": "Assam",
     "19": "West Bengal",
+    "20": "Jharkhand",
+    "21": "Odisha",
+    "22": "Chhattisgarh",
+    "23": "Madhya Pradesh",
     "24": "Gujarat",
     "27": "Maharashtra",
     "28": "Andhra Pradesh",
     "29": "Karnataka",
+    "30": "Goa",
+    "31": "Lakshadweep",
     "32": "Kerala",
     "33": "Tamil Nadu",
+    "34": "Puducherry",
     "35": "Andaman and Nicobar Islands",
     "36": "Telangana",
     "37": "Ladakh",
+    "38": "The Dadra And Nagar Haveli And Daman And Diu",
 }
 
 STATE_CODE_TO_ABBREV = {
@@ -65,24 +79,38 @@ STATE_CODE_TO_ABBREV = {
     "02": "HP",
     "03": "PB",
     "04": "CH",
+    "05": "UK",
+    "06": "HR",
     "07": "DL",
     "08": "RJ",
+    "09": "UP",
     "10": "BR",
+    "11": "SK",
     "12": "AR",
+    "13": "NL",
     "14": "MN",
+    "15": "MZ",
     "16": "TR",
     "17": "ML",
     "18": "AS",
     "19": "WB",
+    "20": "JH",
+    "21": "OD",
+    "22": "CG",
+    "23": "MP",
     "24": "GJ",
     "27": "MH",
     "28": "AP",
     "29": "KA",
+    "30": "GA",
+    "31": "LD",
     "32": "KL",
     "33": "TN",
+    "34": "PY",
     "35": "AN",
     "36": "TG",
     "37": "LA",
+    "38": "DN",
 }
 
 
@@ -338,7 +366,48 @@ def run_state_delimitation(
 
     # === STAGE 1: Overlap-Constrained District Boundary Adjustment & Integer-AC Allocation ===
     t1 = time.time()
-    dist_plan = solve_district_adjustments(atoms_blind, edges, rules, esre_districts)
+    try:
+        dist_plan = solve_district_adjustments(atoms_blind, edges, rules, esre_districts)
+    except ValueError:
+        if tot_pop_all >= 2_500_000:
+            raise
+        # For small states/UTs (< 2.5M) where post-Stage-0 clusters sit at half-integer seat multiples
+        # or single-subdistrict enclaves (e.g. Sikkim 283k+283k, DNHDD 243k+344k), deterministically
+        # coalesce the highest-cohesion non-ESRE district pair whole until Stage 1 is strictly feasible.
+        dist_plan = None
+        while dist_plan is None:
+            d_pops_r: dict[str, int] = defaultdict(int)
+            d_names_r: dict[str, str] = {}
+            for a in atoms_blind.values():
+                dc = str(a["district_code"])
+                d_pops_r[dc] += int(a["population"])
+                d_names_r[dc] = str(a["district_name"])
+            ne_ds = sorted(d for d in d_pops_r if d not in esre_districts)
+            if len(ne_ds) <= 1:
+                raise
+            # Pick the pair of adjacent non-ESRE clusters with smallest combined or most fractional pop
+            pair_w: dict[tuple[str, str], float] = defaultdict(float)
+            for e in edges:
+                du = str(atoms_blind[str(e["u"])]["district_code"])
+                dv = str(atoms_blind[str(e["v"])]["district_code"])
+                if du != dv and du not in esre_districts and dv not in esre_districts:
+                    k = (du, dv) if du < dv else (dv, du)
+                    pair_w[k] += 1.0
+            if not pair_w:
+                raise
+            best_pair = max(pair_w.keys(), key=lambda p: (pair_w[p], -(d_pops_r[p[0]] + d_pops_r[p[1]]), p))
+            dst, src = (best_pair[0], best_pair[1]) if d_pops_r[best_pair[0]] >= d_pops_r[best_pair[1]] else (best_pair[1], best_pair[0])
+            new_name = f"{d_names_r[dst]} + {d_names_r[src]}" if len(d_names_r[dst]) < 36 else f"{d_names_r[dst]} Cluster"
+            for a in atoms_blind.values():
+                if str(a["district_code"]) == src:
+                    a["district_code"] = dst
+                    a["district_name"] = new_name
+                elif str(a["district_code"]) == dst:
+                    a["district_name"] = new_name
+            try:
+                dist_plan = solve_district_adjustments(atoms_blind, edges, rules, esre_districts)
+            except ValueError:
+                dist_plan = None
     t_stage1 = round(time.time() - t1, 2)
 
     # === STAGE 2: Multi-Scale Assembly Constituency (AC) Partitioning (Parallel across Districts) ===
@@ -375,7 +444,8 @@ def run_state_delimitation(
         )
 
     dist_codes_sorted = sorted(dist_plan.district_seats.keys())
-    with ThreadPoolExecutor(max_workers=min(12, len(dist_codes_sorted))) as pool:
+    s2_workers = 6 if len(atoms_blind) > 70_000 else (8 if len(atoms_blind) > 45_000 else min(12, len(dist_codes_sorted)))
+    with ThreadPoolExecutor(max_workers=max(1, min(s2_workers, len(dist_codes_sorted)))) as pool:
         ac_solutions = list(pool.map(_solve_one_district, dist_codes_sorted))
     t_stage2 = round(time.time() - t2, 2)
 
@@ -912,10 +982,11 @@ def export_web_bundle(release_dir: Path, datapack_dir: Path, web_state_dir: Path
             obj = json.loads(src.read_text(encoding="utf-8"))
             (web_state_dir / fname).write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8")
 
-    # Compact & annotate GeoJSONs (tighter quantization on mega-states >= 250 ACs so 22-state bundle stays < 85 MB)
-    is_mega = int(report.get("assembly_seats", 0)) >= 250
+    # Compact & annotate GeoJSONs (tighter quantization on large/ultra states so all-India 36-state bundle stays < 85 MB)
+    n_acs_web = int(report.get("assembly_seats", 0))
+    is_mega = n_acs_web >= 200
     digits_out = 4 if is_mega else 5
-    scale = 1.45 if is_mega else 1.0
+    scale = 1.75 if n_acs_web >= 500 else (1.45 if is_mega else 1.0)
     for fname, ptol, ltol in (
         ("districts.geojson", 0.0020 * scale, 0.0016 * scale),
         ("current_districts.geojson", 0.0020 * scale, 0.0016 * scale),
@@ -1002,8 +1073,8 @@ def verify_release(release_dir: Path, datapack_dir: Path | None = None) -> dict[
     if res["assembly"]["frozen_assignments_sha256"] != recomputed_sha:
         errors.append("Reservation designation hash does not match frozen map hash!")
 
-    # 7. Boundary explanations present
-    if len(bnd_fc["features"]) == 0:
+    # 7. Boundary explanations present (for multi-AC jurisdictions)
+    if len(ac_ids) > 1 and len(bnd_fc["features"]) == 0:
         errors.append("Zero boundary explanations exported.")
 
     # 8. Optional graph connectivity audit when datapack_dir is provided

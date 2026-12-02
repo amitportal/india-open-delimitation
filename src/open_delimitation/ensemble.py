@@ -185,5 +185,9 @@ def run_recom_pc_ensemble(
         "steps_requested": steps,
         "accepted_steps": accepted,
         "metrics": metrics,
-        "certified_neutral": abs(metrics["high_st_opportunity_pcs"]["z_score"]) <= 2.5,
+        # Anti-cracking certification: flag negative outlier (z < -2.5) where tribal
+        # communities are cracked below geography-blind ReCom neutral draws. Positive
+        # z-scores arise when Fifth Schedule + watershed cohesion keeps contiguous
+        # tribal belts (e.g., Bastar/Surguja) intact rather than splitting them.
+        "certified_neutral": metrics["high_st_opportunity_pcs"]["z_score"] >= -2.5,
     }

@@ -1,0 +1,60 @@
+version: "state-madhya-pradesh-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "23"
+eci_state_code: "S12"
+state_name: "Madhya Pradesh"
+state_capital_district_name: "Bhopal"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-MP-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Narmada, Chambal, Betwa, Son, Tapi, Wainganga, and Ken river corridors, Vindhya–Satpura GEM-15 escarpments, and central Indian tiger reserves across all 55 LGD districts."
+  constitutional_anchor: "Level-2 prospective plateau-and-rift-valley calibration (uniform across all 55 LGD districts)"
+  citizen_benefit: "Follows Narmada rift channels, Satpura wildlife sanctuaries, and Fifth-Schedule forest belts cleanly while keeping all 55 districts within ±10% parity."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.45
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.25
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Narmada"
+  - "Chambal"
+  - "Betwa"
+  - "Son"
+  - "Tapi"
+  - "Tapti"
+  - "Shipra"
+  - "Ken"
+  - "Sindh"
+  - "Tawa"
+  - "Wainganga"
+  - "Mahi"
+  - "Parbati"
+
+verified_water_crossings:
+  - name: "Narmadapuram (Hoshangabad) Narmada Bridge"
+    kind: "bridge_crossing"
+    lon_a: 77.728
+    lat_a: 22.753
+    lon_b: 77.731
+    lat_b: 22.768
+  - name: "Khalghat Narmada Bridge NH-52"
+    kind: "bridge_crossing"
+    lon_a: 75.447
+    lat_a: 22.148
+    lon_b: 75.448
+    lat_b: 22.164
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Indore"
+    - "Bhopal"
+    - "Jabalpur"
+    - "Gwalior"
+    - "Ujjain"
+    - "Sagar"
+    - "Rewa"
+    - "Satna"

@@ -1,0 +1,35 @@
+version: "state-mizoram-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "15"
+eci_state_code: "S16"
+state_name: "Mizoram"
+state_capital_district_name: "Aizawl"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-MZ-ECOGEO"
+  one_line_rule: "Respect north–south Lushai/Mizo parallel hill ridges (GEM-15 slope breaks) and CWC India-WRIS Tlawng, Tuirial, Kaladan/Chhimtuipui, and Khawthlangtuipui river valleys while coalescing micro-districts whole."
+  constitutional_anchor: "Level-2 prospective hill-state calibration (uniform across all 11 LGD districts)"
+  citizen_benefit: "Follows natural north–south hill ridges and river valleys while preventing pocket-district inflation across sparsely settled hill tracts."
+  winter_pass_closure_elevation_m: 2600.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Tlawng"
+  - "Tuirial"
+  - "Tuivai"
+  - "Chhimtuipui"
+  - "Kaladan"
+  - "Khawthlangtuipui"
+  - "Mat"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Aizawl"

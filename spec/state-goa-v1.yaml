@@ -1,0 +1,49 @@
+version: "state-goa-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "30"
+eci_state_code: "S05"
+state_name: "Goa"
+state_capital_district_name: "North Goa"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-GA-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Mandovi, Zuari, Chapora, and Sal estuarine rivers alongside Western Ghats Sahyadri reserves while enforcing ±10% parity across North and South Goa."
+  constitutional_anchor: "Level-2 prospective coastal-state calibration (uniform across North Goa and South Goa)"
+  citizen_benefit: "Separates coastal talukas cleanly along estuaries except at verified Mandovi and Zuari bridges while preserving Western Ghats wildlife sanctuaries."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.40
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.10
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Mandovi"
+  - "Mahadayi"
+  - "Zuari"
+  - "Chapora"
+  - "Sal"
+  - "Terekhol"
+  - "Talpona"
+
+verified_water_crossings:
+  - name: "Atal Setu / Mandovi Bridges (Panaji - Porvorim)"
+    kind: "bridge_crossing"
+    lon_a: 73.835
+    lat_a: 15.498
+    lon_b: 73.836
+    lat_b: 15.507
+  - name: "New Zuari Bridge NH-66 (North - South Goa)"
+    kind: "bridge_crossing"
+    lon_a: 73.896
+    lat_a: 15.414
+    lon_b: 73.897
+    lat_b: 15.402
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Panaji"
+    - "Margao"
+    - "Vasco da Gama"

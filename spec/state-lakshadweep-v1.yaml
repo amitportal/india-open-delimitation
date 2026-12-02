@@ -1,0 +1,40 @@
+version: "state-lakshadweep-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "31"
+eci_state_code: "U06"
+state_name: "Lakshadweep"
+state_capital_district_name: "Lakshadweep District"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-LD-ECOGEO"
+  one_line_rule: "Apply the objective ESRE maritime-isolation gate across Lakshadweep's coral atolls separated by >300 km of Arabian Sea so the archipelago retains dedicated representation."
+  constitutional_anchor: "Level-2 prospective oceanic-archipelago calibration (uniform across Lakshadweep)"
+  citizen_benefit: "Protects island communities across Kavaratti, Agatti, Amini, Andrott, Kalpeni, and Minicoy from representational abandonment across open sea."
+  winter_pass_closure_elevation_m: 3500.0
+  coastal_gulf_barrier_multiplier: 1.90
+  unbridged_river_barrier_bonus: 1.25
+  protected_forest_barrier_bonus: 1.35
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.15
+
+major_rivers: []
+
+verified_water_crossings:
+  - name: "Kavaratti - Minicoy Inter-Island Shipping Corridor (Nine Degree Channel)"
+    kind: "ferry_link"
+    lon_a: 72.636
+    lat_a: 10.567
+    lon_b: 73.048
+    lat_b: 8.283
+  - name: "Kavaratti - Agatti Inter-Island Link"
+    kind: "ferry_link"
+    lon_a: 72.636
+    lat_a: 10.567
+    lon_b: 72.194
+    lat_b: 10.856
+
+seasonal_regime:
+  worst_season: "southwest_monsoon_may_sep"
+  major_urban_disaggregation_cities: []

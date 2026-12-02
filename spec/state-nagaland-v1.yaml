@@ -1,0 +1,35 @@
+version: "state-nagaland-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "13"
+eci_state_code: "S17"
+state_name: "Nagaland"
+state_capital_district_name: "Kohima"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-NL-ECOGEO"
+  one_line_rule: "Respect GEM-15 Naga Hills escarpments and CWC India-WRIS Dhansiri, Doyang, Dikhu, and Tizu river watersheds while coalescing subdivided micro-districts whole before Stage 1."
+  constitutional_anchor: "Level-2 prospective hill-state calibration (uniform across all 17 LGD districts)"
+  citizen_benefit: "Prevents administrative micro-district proliferation from distorting seat parity while keeping valley and ridge communities intact along river corridors."
+  winter_pass_closure_elevation_m: 2800.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.40
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Dhansiri"
+  - "Doyang"
+  - "Dikhu"
+  - "Tizu"
+  - "Milak"
+  - "Zungki"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Dimapur"
+    - "Kohima"

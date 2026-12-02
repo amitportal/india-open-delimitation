@@ -49,6 +49,20 @@ STATE_CONFIGS = {
     "karnataka": ("spec/state-karnataka-v1.yaml", Path("runs/datapacks/karnataka"), Path("runs/releases/karnataka-v1")),
     "kerala": ("spec/state-kerala-v1.yaml", Path("runs/datapacks/kerala"), Path("runs/releases/kerala-v1")),
     "andaman-nicobar": ("spec/state-andaman-nicobar-v1.yaml", Path("runs/datapacks/andaman-nicobar"), Path("runs/releases/andaman-nicobar-v1")),
+    "lakshadweep": ("spec/state-lakshadweep-v1.yaml", Path("runs/datapacks/lakshadweep"), Path("runs/releases/lakshadweep-v1")),
+    "dnhdd": ("spec/state-dnhdd-v1.yaml", Path("runs/datapacks/dnhdd"), Path("runs/releases/dnhdd-v1")),
+    "sikkim": ("spec/state-sikkim-v1.yaml", Path("runs/datapacks/sikkim"), Path("runs/releases/sikkim-v1")),
+    "mizoram": ("spec/state-mizoram-v1.yaml", Path("runs/datapacks/mizoram"), Path("runs/releases/mizoram-v1")),
+    "puducherry": ("spec/state-puducherry-v1.yaml", Path("runs/datapacks/puducherry"), Path("runs/releases/puducherry-v1")),
+    "goa": ("spec/state-goa-v1.yaml", Path("runs/datapacks/goa"), Path("runs/releases/goa-v1")),
+    "nagaland": ("spec/state-nagaland-v1.yaml", Path("runs/datapacks/nagaland"), Path("runs/releases/nagaland-v1")),
+    "uttarakhand": ("spec/state-uttarakhand-v1.yaml", Path("runs/datapacks/uttarakhand"), Path("runs/releases/uttarakhand-v1")),
+    "haryana": ("spec/state-haryana-v1.yaml", Path("runs/datapacks/haryana"), Path("runs/releases/haryana-v1")),
+    "chhattisgarh": ("spec/state-chhattisgarh-v1.yaml", Path("runs/datapacks/chhattisgarh"), Path("runs/releases/chhattisgarh-v1")),
+    "jharkhand": ("spec/state-jharkhand-v1.yaml", Path("runs/datapacks/jharkhand"), Path("runs/releases/jharkhand-v1")),
+    "odisha": ("spec/state-odisha-v1.yaml", Path("runs/datapacks/odisha"), Path("runs/releases/odisha-v1")),
+    "madhya-pradesh": ("spec/state-madhya-pradesh-v1.yaml", Path("runs/datapacks/madhya-pradesh"), Path("runs/releases/madhya-pradesh-v1")),
+    "uttar-pradesh": ("spec/state-uttar-pradesh-v1.yaml", Path("runs/datapacks/uttar-pradesh"), Path("runs/releases/uttar-pradesh-v1")),
 }
 
 

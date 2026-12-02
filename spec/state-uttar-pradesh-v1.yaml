@@ -1,0 +1,93 @@
+version: "state-uttar-pradesh-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "09"
+eci_state_code: "S24"
+state_name: "Uttar Pradesh"
+state_capital_district_name: "Lucknow"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-UP-ECOGEO"
+  one_line_rule: "Use CWC India-WRIS wide river polygons for the Ganga, Yamuna, Ghaghara, Gomti, Rapti, Chambal, Betwa, and Son floodplains alongside Ganga–Sharda canal commands and Terai wildlife cores while enforcing ±10% parity across all 75 LGD districts."
+  constitutional_anchor: "Level-2 prospective Gangetic-plain calibration (uniform across all 75 LGD districts)"
+  citizen_benefit: "Prevents riverine villages from being split across opposite banks of the wide Ganga, Yamuna, or Ghaghara without verified road/rail bridges while delivering exact ±10% parity across 1,000 ACs and 200 PCs."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.55
+  protected_forest_barrier_bonus: 1.35
+  canal_command_cohesion_boost: 1.30
+  port_industrial_pc_boost: 1.15
+
+major_rivers:
+  - "Ganga"
+  - "Ganges"
+  - "Yamuna"
+  - "Ghaghara"
+  - "Saryu"
+  - "Gomti"
+  - "Sharda"
+  - "Rapti"
+  - "Ramganga"
+  - "Chambal"
+  - "Betwa"
+  - "Ken"
+  - "Son"
+  - "Hindon"
+  - "Tons"
+  - "Gandak"
+
+verified_water_crossings:
+  - name: "New Yamuna / Naini Bridge (Prayagraj)"
+    kind: "bridge_crossing"
+    lon_a: 81.857
+    lat_a: 25.419
+    lon_b: 81.857
+    lat_b: 25.436
+  - name: "Shastri Ganga Bridge (Prayagraj - Jhusi)"
+    kind: "bridge_crossing"
+    lon_a: 81.882
+    lat_a: 25.436
+    lon_b: 81.908
+    lat_b: 25.436
+  - name: "Rajghat / Malviya Ganga Bridge (Varanasi)"
+    kind: "bridge_crossing"
+    lon_a: 83.028
+    lat_a: 25.323
+    lon_b: 83.044
+    lat_b: 25.320
+  - name: "Jajmau Ganga Bridge NH-27 (Kanpur - Unnao)"
+    kind: "bridge_crossing"
+    lon_a: 80.405
+    lat_a: 26.430
+    lon_b: 80.419
+    lat_b: 26.440
+  - name: "Garhmukteshwar / Brijghat Ganga Bridge NH-9 (Hapur - Amroha)"
+    kind: "bridge_crossing"
+    lon_a: 78.131
+    lat_a: 28.790
+    lon_b: 78.151
+    lat_b: 28.795
+  - name: "Ayodhya Saryu / Ghaghara Bridge NH-27"
+    kind: "bridge_crossing"
+    lon_a: 82.212
+    lat_a: 26.805
+    lon_b: 82.226
+    lat_b: 26.824
+
+seasonal_regime:
+  worst_season: "monsoon_jul_oct"
+  major_urban_disaggregation_cities:
+    - "Lucknow"
+    - "Kanpur"
+    - "Ghaziabad"
+    - "Agra"
+    - "Varanasi"
+    - "Meerut"
+    - "Prayagraj"
+    - "Bareilly"
+    - "Aligarh"
+    - "Moradabad"
+    - "Saharanpur"
+    - "Gorakhpur"
+    - "Noida"
+    - "Jhansi"

@@ -1,0 +1,45 @@
+version: "state-dnhdd-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "38"
+eci_state_code: "U03"
+state_name: "Dadra & Nagar Haveli and Daman & Diu"
+state_capital_district_name: "Daman"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-DN-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Damanganga river channels, Gulf of Khambhat coastal separation (Diu), and Fifth-Schedule forest belts in Dadra & Nagar Haveli while enforcing ±10% parity across all 3 LGD districts."
+  constitutional_anchor: "Level-2 prospective coastal-enclave UT calibration (uniform across Daman, Diu, and Dadra & Nagar Haveli)"
+  citizen_benefit: "Connects coastal Daman and Diu cleanly via verified maritime links while keeping tribal Silvassa–Khanvel forest valleys contiguous."
+  winter_pass_closure_elevation_m: 3500.0
+  coastal_gulf_barrier_multiplier: 1.60
+  unbridged_river_barrier_bonus: 1.30
+  protected_forest_barrier_bonus: 1.35
+  canal_command_cohesion_boost: 1.10
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Damanganga"
+  - "Daman Ganga"
+  - "Kolak"
+
+verified_water_crossings:
+  - name: "Daman - Diu Coastal Shipping Corridor (Gulf of Khambhat)"
+    kind: "ferry_link"
+    lon_a: 72.832
+    lat_a: 20.414
+    lon_b: 70.987
+    lat_b: 20.714
+  - name: "Daman - Silvassa NH-48 / Vapi Highway Corridor"
+    kind: "bridge_crossing"
+    lon_a: 72.868
+    lat_a: 20.397
+    lon_b: 72.996
+    lat_b: 20.273
+
+seasonal_regime:
+  worst_season: "monsoon_jun_sep"
+  major_urban_disaggregation_cities:
+    - "Silvassa"
+    - "Daman"

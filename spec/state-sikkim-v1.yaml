@@ -1,0 +1,50 @@
+version: "state-sikkim-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "11"
+eci_state_code: "S21"
+state_name: "Sikkim"
+state_capital_district_name: "Gangtok"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-SK-ECOGEO"
+  one_line_rule: "Evaluate high-Himalayan passes above 3,400m (Chungthang–Lachen–Lachung, Nathu La) and CWC India-WRIS Teesta–Rangit gorges uniformly across all 6 LGD districts so sparse North Sikkim (Mangan) qualifies objectively for ESRE."
+  constitutional_anchor: "Level-2 prospective Himalayan-state calibration (uniform across all 6 LGD districts)"
+  citizen_benefit: "Protects isolated North Sikkim (Mangan) trans-Himalayan valleys from abandonment while enforcing ±10% parity across Teesta–Rangit hill towns."
+  winter_pass_closure_elevation_m: 3400.0
+  unbridged_river_barrier_bonus: 1.40
+  protected_forest_barrier_bonus: 1.45
+  high_altitude_travel_multiplier: 2.5
+  pastoral_alpine_cohesion_boost: 1.30
+  canal_command_cohesion_boost: 1.0
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Teesta"
+  - "Tista"
+  - "Rangit"
+  - "Lachen Chu"
+  - "Lachung Chu"
+  - "Rangpo Chu"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "winter_snow_and_monsoon_landslides"
+  pass_closure_detour_minutes: 260.0
+  monitored_high_passes:
+    - name: "Chungthang - Lachen / Gurudongmar High Valley (Mangan)"
+      ele_m: 4100
+      lon: 88.556
+      lat: 27.728
+    - name: "Nathu La Frontier Ridge (Gangtok)"
+      ele_m: 4310
+      lon: 88.831
+      lat: 27.386
+    - name: "Yumthang / Zero Point Pass (Mangan)"
+      ele_m: 4500
+      lon: 88.695
+      lat: 27.826
+  major_urban_disaggregation_cities:
+    - "Gangtok"

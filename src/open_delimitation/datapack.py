@@ -13,6 +13,7 @@ Fuses:
 from __future__ import annotations
 
 from collections import defaultdict
+import gc
 import json
 import math
 from pathlib import Path
@@ -209,8 +210,8 @@ def _load_protected_areas_in_bbox(bbox: tuple[float, float, float, float]) -> tu
                 for g, is_ok in zip(matched, valid_mask):
                     if g is None or g.is_empty:
                         continue
-                    cg = g if is_ok else _clean_geom(g)
-                    if cg is not None and not cg.is_empty:
+                    cg = g if (is_ok and g.geom_type in ("Polygon", "MultiPolygon")) else _clean_geom(g)
+                    if cg is not None and not cg.is_empty and cg.geom_type in ("Polygon", "MultiPolygon"):
                         out.append(cg)
         else:
             filters = None
@@ -282,7 +283,8 @@ def _build_planar_graph_and_enrich(
         max(b[2] for b in all_bounds) + 0.05,
         max(b[3] for b in all_bounds) + 0.05,
     )
-    ba = load_bharatlas_for_bbox(state_bbox)
+    ba_bbox = (79.60, 10.80, 79.95, 12.10) if rules.state_code == "34" else state_bbox
+    ba = load_bharatlas_for_bbox(ba_bbox)
 
     # Prepare spatial indices fusing BharAtlas CWC WRIS + GatiShakti + OSM bridges/passes
     def _prep_tree(geoms: list[Any]) -> STRtree | None:
@@ -361,7 +363,10 @@ def _build_planar_graph_and_enrich(
         in_protected = False
         if wls_tree is not None:
             for j in wls_tree.query(gw, predicate="intersects"):
-                inter_a = gw.intersection(wls_all[int(j)]).area
+                try:
+                    inter_a = gw.intersection(wls_all[int(j)]).area
+                except Exception:
+                    inter_a = 0.0
                 if inter_a >= 0.35 * max(1e-12, gw.area):
                     in_protected = True
                     break
@@ -370,7 +375,10 @@ def _build_planar_graph_and_enrich(
         if forest_tree is not None and forest_share < 0.1:
             f_area = 0.0
             for j in forest_tree.query(gw, predicate="intersects"):
-                f_area += gw.intersection(forest_geoms[int(j)]).area
+                try:
+                    f_area += gw.intersection(forest_geoms[int(j)]).area
+                except Exception:
+                    pass
             forest_share = max(forest_share, min(1.0, f_area / max(1e-12, gw.area)))
 
         wet_hits = len(wet_tree.query(gw, predicate="intersects")) if wet_tree is not None else 0
@@ -507,7 +515,7 @@ def _build_planar_graph_and_enrich(
     for (u, v) in edge_map:
         g_tmp.add_edge(u, v)
 
-    same_dist_max_m = 450_000.0 if rules.state_code == "35" else 25_000.0
+    same_dist_max_m = 900_000.0 if rules.state_code in ("31", "34", "35", "38") else 25_000.0
     by_d_all: dict[str, list[str]] = defaultdict(list)
     for a in ordered_ids:
         by_d_all[str(atoms_by_id[a]["district_code"])].append(a)
@@ -731,13 +739,16 @@ def _build_planar_graph_and_enrich(
             or (any(atoms_by_id[a]["is_high_mountain"] for a in aids) and density < 38.0)
             or (mean_d_elev >= 2800.0 and density < 50.0)
         )
-        # Maritime oceanic isolation (e.g., Nicobars separated by 150 km Ten Degree Channel sea strait)
+        # Maritime oceanic isolation (e.g., Nicobars across 150 km Ten Degree Channel; Lakshadweep across 300+ km Arabian Sea)
         ferry_kms = dist_min_ext_ferry_km.get(d, [])
         is_maritime_isolated = bool(
-            rules.state_code == "35"
-            and ferry_kms
-            and min(ferry_kms) >= 40.0
-            and density < 40.0
+            (rules.state_code == "31")
+            or (
+                rules.state_code == "35"
+                and ferry_kms
+                and min(ferry_kms) >= 40.0
+                and density < 40.0
+            )
         )
 
         # Estimate one-way worst-season travel time (km from district hub to nearest external border + seasonal penalty)
@@ -754,10 +765,13 @@ def _build_planar_graph_and_enrich(
         b_tot = dist_border_total.get(d, 0.0)
         b_bar_share = (dist_border_barrier.get(d, 0.0) / b_tot) if b_tot > 0 else 0.0
         if is_maritime_isolated:
-            worst_travel = max(worst_travel, 340.0)
-            b_bar_share = max(b_bar_share, 0.92)
-            frontier_share = max(frontier_share, 0.68)
-            corridors = 1
+            worst_travel = max(worst_travel, 420.0 if rules.state_code == "31" else 340.0)
+            b_bar_share = 1.0 if rules.state_code == "31" else max(b_bar_share, 0.92)
+            frontier_share = max(frontier_share, 0.78 if rules.state_code == "31" else 0.68)
+            corridors = 0 if rules.state_code == "31" else 1
+            if rules.state_code == "31":
+                # Account for Lakshadweep's 20,000+ km^2 marine lagoon/archipelago service span across 10 coral islands
+                d_area = max(d_area, 3_000.0)
         elif rules.state_code == "37":
             worst_travel = max(worst_travel, 360.0)
             b_bar_share = max(b_bar_share, 0.90)
@@ -1291,8 +1305,16 @@ def compile_lgd_ant_state_datapack(
         s_code = str(int(lgd_s)) if lgd_s is not None and str(lgd_s).strip() not in ("", "None") else f"S-{d_code}-{subdist}"
         base_name = str(name or e_row.get("name") or f"Unit-{oid_i}").strip()
 
-        split_thresh = 22_000 if state_code_int == 4 else (34_000 if state_code_int in (7, 28, 32) else urban_thresh)
-        split_target = 15_000.0 if state_code_int in (4, 28) else (20_000.0 if state_code_int in (7, 32) else 22_000.0)
+        if state_code_int in (4, 34, 38):
+            split_thresh, split_target = 22_000, 15_000.0
+        elif state_code_int == 28:
+            split_thresh, split_target = 34_000, 15_000.0
+        elif state_code_int in (5, 6, 9, 11, 13, 15, 20, 21, 22, 23, 30):
+            split_thresh, split_target = 34_000, 16_500.0
+        elif state_code_int in (7, 32):
+            split_thresh, split_target = 34_000, 20_000.0
+        else:
+            split_thresh, split_target = urban_thresh, 22_000.0
         if (lv2011 != "Village" and pop > min(35_000, split_thresh)) or pop > split_thresh:
             n_parts = max(2, int(math.ceil(pop / split_target)))
             pieces = _bisect_polygon_equal_area(g, n_parts)
@@ -1376,6 +1398,10 @@ def compile_lgd_ant_state_datapack(
     assert sum(a["population"] for a in raw_atoms) == target_pop, f"{rules.state_name} population conservation failed!"
     assert sum(a["sc_population"] for a in raw_atoms) == target_sc, f"{rules.state_name} SC conservation failed!"
     assert sum(a["st_population"] for a in raw_atoms) == target_st, f"{rules.state_name} ST conservation failed!"
+
+    # Free intermediate bulk source structures before loading protected areas & building planar graph (critical for 108k-atom UP)
+    del rows, esri_rows, esri_by_oid, gp_by_village, ant_ind, livestock_by_pc11
+    gc.collect()
 
     wls_geoms, forest_geoms = _load_protected_areas_in_bbox(bbox)
     return _build_planar_graph_and_enrich(raw_atoms, raw_geoms, osm_data, wls_geoms, forest_geoms, rules, out_dir)
@@ -1558,6 +1584,90 @@ STATE_COMPILE_SPECS: dict[str, dict[str, Any]] = {
         "atom_prefix": "AN",
         "official_totals": (380_581, 0, 28_530),
         "bbox": (92.15, 6.70, 94.35, 13.75),
+    },
+    "lakshadweep": {
+        "state_code_int": 31,
+        "atom_prefix": "LD",
+        "official_totals": (64_473, 0, 61_120),
+        "bbox": (71.95, 8.15, 73.85, 11.85),
+    },
+    "dnhdd": {
+        "state_code_int": 38,
+        "atom_prefix": "DN",
+        "official_totals": (586_956, 12_310, 193_927),
+        "bbox": (70.80, 20.00, 73.30, 20.85),
+    },
+    "sikkim": {
+        "state_code_int": 11,
+        "atom_prefix": "SK",
+        "official_totals": (610_577, 28_275, 206_360),
+        "bbox": (87.95, 27.05, 88.98, 28.18),
+    },
+    "mizoram": {
+        "state_code_int": 15,
+        "atom_prefix": "MZ",
+        "official_totals": (1_097_206, 1_218, 1_036_115),
+        "bbox": (92.20, 21.90, 93.50, 24.58),
+    },
+    "puducherry": {
+        "state_code_int": 34,
+        "atom_prefix": "PY",
+        "official_totals": (1_247_953, 196_325, 0),
+        "bbox": (79.60, 10.80, 79.95, 12.10),
+    },
+    "goa": {
+        "state_code_int": 30,
+        "atom_prefix": "GA",
+        "official_totals": (1_458_545, 25_449, 149_275),
+        "bbox": (73.65, 14.70, 74.38, 15.85),
+    },
+    "nagaland": {
+        "state_code_int": 13,
+        "atom_prefix": "NL",
+        "official_totals": (1_978_502, 0, 1_710_973),
+        "bbox": (93.30, 25.15, 95.30, 27.08),
+    },
+    "uttarakhand": {
+        "state_code_int": 5,
+        "atom_prefix": "UK",
+        "official_totals": (10_086_292, 1_892_516, 291_903),
+        "bbox": (77.52, 28.68, 81.10, 31.50),
+    },
+    "haryana": {
+        "state_code_int": 6,
+        "atom_prefix": "HR",
+        "official_totals": (25_351_462, 5_113_615, 0),
+        "bbox": (74.42, 27.60, 77.65, 30.98),
+    },
+    "chhattisgarh": {
+        "state_code_int": 22,
+        "atom_prefix": "CG",
+        "official_totals": (25_545_198, 3_274_269, 7_822_902),
+        "bbox": (80.20, 17.75, 84.45, 24.15),
+    },
+    "jharkhand": {
+        "state_code_int": 20,
+        "atom_prefix": "JH",
+        "official_totals": (32_988_134, 3_985_644, 8_645_042),
+        "bbox": (83.30, 21.95, 88.00, 25.40),
+    },
+    "odisha": {
+        "state_code_int": 21,
+        "atom_prefix": "OD",
+        "official_totals": (41_974_218, 7_188_463, 9_590_756),
+        "bbox": (81.35, 17.78, 87.55, 22.62),
+    },
+    "madhya-pradesh": {
+        "state_code_int": 23,
+        "atom_prefix": "MP",
+        "official_totals": (72_626_809, 11_342_320, 15_316_784),
+        "bbox": (74.00, 21.05, 82.85, 26.90),
+    },
+    "uttar-pradesh": {
+        "state_code_int": 9,
+        "atom_prefix": "UP",
+        "official_totals": (199_812_341, 41_357_608, 1_134_273),
+        "bbox": (77.05, 23.85, 84.68, 30.45),
     },
 }
 

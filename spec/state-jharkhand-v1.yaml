@@ -1,0 +1,42 @@
+version: "state-jharkhand-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "20"
+eci_state_code: "S27"
+state_name: "Jharkhand"
+state_capital_district_name: "Ranchi"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-JH-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Damodar, Subarnarekha, Barakar, Koel, Sankh, and Ganga river watersheds alongside Chotanagpur escarpments and Fifth-Schedule forest belts across all 24 LGD districts."
+  constitutional_anchor: "Level-2 prospective plateau-and-forest calibration (uniform across all 24 LGD districts)"
+  citizen_benefit: "Keeps Santhal Pargana, Kolhan, and Chotanagpur tribal watersheds coherent while partitioning Ranchi, Jamshedpur, and Dhanbad metros compactly."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.40
+  protected_forest_barrier_bonus: 1.40
+  canal_command_cohesion_boost: 1.15
+  port_industrial_pc_boost: 1.25
+
+major_rivers:
+  - "Damodar"
+  - "Subarnarekha"
+  - "Barakar"
+  - "North Koel"
+  - "South Koel"
+  - "Sankh"
+  - "Mayurakshi"
+  - "Ganga"
+  - "Ajay"
+  - "Kharkai"
+
+verified_water_crossings: []
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Ranchi"
+    - "Jamshedpur"
+    - "Dhanbad"
+    - "Bokaro"
+    - "Deoghar"

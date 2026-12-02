@@ -1,0 +1,53 @@
+version: "state-puducherry-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "34"
+eci_state_code: "U07"
+state_name: "Puducherry"
+state_capital_district_name: "Puducherry"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-PY-ECOGEO"
+  one_line_rule: "Preserve exact coastal enclave cohesion across Puducherry, Karaikal, Mahe, and Yanam with CWC India-WRIS Ponnaiyar–Cauvery coastal drainage and ±10% urban/rural parity."
+  constitutional_anchor: "Level-2 prospective coastal-enclave UT calibration (uniform across Puducherry and Karaikal districts)"
+  citizen_benefit: "Keeps Karaikal's Cauvery-delta community intact as its own parity constituency while partitioning Puducherry–Oulgaret–Villianur–Bahour compactly."
+  winter_pass_closure_elevation_m: 3500.0
+  coastal_gulf_barrier_multiplier: 1.40
+  unbridged_river_barrier_bonus: 1.25
+  protected_forest_barrier_bonus: 1.20
+  canal_command_cohesion_boost: 1.20
+  port_industrial_pc_boost: 1.20
+
+major_rivers:
+  - "Ponnaiyar"
+  - "Gingee"
+  - "Arasalar"
+  - "Godavari"
+  - "Mahe"
+
+verified_water_crossings:
+  - name: "Puducherry - Karaikal Coastal Corridor"
+    kind: "bridge_crossing"
+    lon_a: 79.795
+    lat_a: 11.825
+    lon_b: 79.835
+    lat_b: 10.925
+  - name: "Puducherry - Yanam Coastal Maritime Link"
+    kind: "ferry_link"
+    lon_a: 79.830
+    lat_a: 11.934
+    lon_b: 82.217
+    lat_b: 16.733
+  - name: "Puducherry - Mahe Inter-Coastal Link"
+    kind: "ferry_link"
+    lon_a: 79.830
+    lat_a: 11.934
+    lon_b: 75.536
+    lat_b: 11.701
+
+seasonal_regime:
+  worst_season: "northeast_monsoon_oct_dec"
+  major_urban_disaggregation_cities:
+    - "Puducherry"
+    - "Ozhukarai"

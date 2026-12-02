@@ -79,6 +79,11 @@ def evaluate_region_esre(
         ut_ext_share = (state_total_pop - population) / float(state_total_pop)
         external_domination = max(external_domination, ut_ext_share)
         passes_domination = ut_ext_share >= 0.48
+    elif state_total_pop is not None and state_total_pop < 100_000 and state_total_pop == population:
+        # Single-district oceanic archipelago UT under half an AC quota (e.g. Lakshadweep 64.5k across Arabian Sea):
+        # merging with mainland coast 300+ km away places >67% of voters outside the islands.
+        external_domination = max(external_domination, 1.0 - float(population) / float(ac_target))
+        passes_domination = external_domination >= float(cfg["min_external_domination_share"])
     else:
         passes_domination = external_domination >= float(cfg["min_external_domination_share"])
 

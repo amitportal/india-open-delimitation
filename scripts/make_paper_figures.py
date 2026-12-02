@@ -1,7 +1,7 @@
-"""Generate publication-grade 22-state vector PDF figures directly from verified deterministic releases.
+"""Generate publication-grade All-India vector PDF figures directly from all verified deterministic releases.
 
-Covers all 22 full-atom solved States & UTs totaling 794,433,108 Census 2011 residents (65.6% of India),
-all compiled uniformly with BharAtlas CWC India-WRIS hydrography/sub-basins and Google Research GEM-15 v1 terrain.
+Auto-discovers every solved release under runs/releases/*-v1/report.json (35 States & UTs pre-UP,
+and all 36 States & UTs = 100.0% of India once Uttar Pradesh completes).
 """
 
 from __future__ import annotations
@@ -22,41 +22,64 @@ from shapely.geometry import shape
 plt.rcParams.update(
     {
         "font.family": "serif",
-        "font.size": 9,
-        "axes.titlesize": 9.5,
-        "axes.labelsize": 8.5,
-        "xtick.labelsize": 7.5,
-        "ytick.labelsize": 7.5,
-        "legend.fontsize": 6.6,
+        "font.size": 8.6,
+        "axes.titlesize": 9.3,
+        "axes.labelsize": 8.3,
+        "xtick.labelsize": 7.2,
+        "ytick.labelsize": 7.2,
+        "legend.fontsize": 6.4,
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
     }
 )
 
-ALL_22_STATES = [
+CANONICAL_ALL_36 = [
+    ("uttar-pradesh", "Uttar Pradesh", "#991b1b"),
     ("maharashtra", "Maharashtra", "#dc2626"),
     ("bihar", "Bihar", "#b91c1c"),
     ("west-bengal", "West Bengal", "#e11d48"),
+    ("madhya-pradesh", "Madhya Pradesh", "#f43f5e"),
     ("tamilnadu", "Tamil Nadu", "#ea580c"),
     ("rajasthan", "Rajasthan", "#d97706"),
     ("karnataka", "Karnataka", "#ca8a04"),
     ("gujarat", "Gujarat", "#16a34a"),
     ("andhra-pradesh", "Andhra Pradesh", "#059669"),
+    ("odisha", "Odisha", "#10b981"),
     ("telangana", "Telangana", "#0d9488"),
     ("kerala", "Kerala", "#0891b2"),
+    ("jharkhand", "Jharkhand", "#06b6d4"),
     ("assam", "Assam", "#0284c7"),
     ("punjab", "Punjab", "#2563eb"),
+    ("chhattisgarh", "Chhattisgarh", "#3b82f6"),
+    ("haryana", "Haryana", "#1d4ed8"),
     ("delhi", "NCT of Delhi", "#4f46e5"),
     ("jammu-kashmir", "Jammu & Kashmir", "#6366f1"),
-    ("himachal", "Himachal", "#7c3aed"),
+    ("uttarakhand", "Uttarakhand", "#7c3aed"),
+    ("himachal", "Himachal", "#8b5cf6"),
     ("tripura", "Tripura", "#9333ea"),
     ("meghalaya", "Meghalaya", "#a855f7"),
     ("manipur", "Manipur", "#c026d3"),
+    ("nagaland", "Nagaland", "#d946ef"),
+    ("goa", "Goa", "#ec4899"),
     ("arunachal", "Arunachal", "#be185d"),
+    ("puducherry", "Puducherry", "#db2777"),
+    ("mizoram", "Mizoram", "#9d174d"),
     ("chandigarh", "Chandigarh", "#475569"),
+    ("sikkim", "Sikkim", "#64748b"),
+    ("dnhdd", "DNH & Daman-Diu", "#334155"),
     ("andaman-nicobar", "Andaman & Nicobar", "#0f766e"),
     ("ladakh", "Ladakh", "#b45309"),
+    ("lakshadweep", "Lakshadweep", "#0369a1"),
 ]
+
+
+def _active_states() -> list[tuple[str, str, str]]:
+    return [
+        item
+        for item in CANONICAL_ALL_36
+        if (Path("runs/releases") / f"{item[0]}-v1" / "report.json").exists()
+        and (Path("web/data") / item[0] / "assembly.geojson").exists()
+    ]
 
 
 def _geom_to_patches(geom) -> list[MplPolygon]:
@@ -85,7 +108,7 @@ def make_fig1_architecture(out_path: Path) -> None:
         ax.text(x + w / 2, y + h - 5.0, body, ha="center", va="top", fontsize=7.0, color="#1e293b", linespacing=1.30)
 
     box_draw(1.5, 33, 27, 12.5, "Level 1: All-India Rules", "Population-parity lower houses\n(200k AC / 1M PC, ±10%)\nESRE sparse-region gate\nOverlap-bounded LGD districts", "#e0f2fe", "#0284c7")
-    box_draw(1.5, 18.5, 27, 11.5, "Level 2: Nested State Profile", "Uniform eco-geographic rules:\nHimalayas, Ganga-Kosi, Ghats,\nThar, Archipelago, 7th-Sched", "#eef2ff", "#4f46e5")
+    box_draw(1.5, 18.5, 27, 11.5, "Level 2: Nested State Profile", "Uniform eco-geographic rules:\nHimalayas, Ganga-Kosi, Ghats,\nThar, Archipelagos, 7th-Sched", "#eef2ff", "#4f46e5")
     box_draw(1.5, 4, 27, 11.5, "Level 3: Local Fact Docket", "Typed physical facts ONLY\n(bridges, ferries, closures, canals)\nIdempotent anti-astroturfing", "#fff7ed", "#ea580c")
 
     box_draw(33, 24.5, 29, 21, "Physical + EO Data Backbone", "LGD Borders + Census 2011 PCA\nBharAtlas CWC WRIS Rivers, River\nPolygons, Sub-Basins & Canals (CC0)\nGoogle GEM-15 v1 15m DSM/DTM COGs\nOSM Bridges/Passes + GatiShakti\n2027 EO: TESSERA v2.1 (CC0-1.0)", "#f0fdf4", "#16a34a")
@@ -109,25 +132,26 @@ def make_fig1_architecture(out_path: Path) -> None:
     plt.close(fig)
 
 
-def make_fig2_twentytwo_state_maps(out_path: Path) -> None:
-    """Fig 2: 6-Panel Pan-India Regional Mosaic covering all 22 Full-Atom Verified States & UTs (794.4M residents)."""
+def make_fig2_pan_india_maps(out_path: Path, active: list[tuple[str, str, str]]) -> None:
+    """Fig 2: 6-Panel Pan-India Regional Mosaic covering all verified States & UTs."""
+    active_set = {k for k, _, _ in active}
     region_panels = [
-        (["jammu-kashmir", "ladakh", "himachal", "punjab", "chandigarh", "delhi"], "(a) North & Trans-Himalaya (JK, LA, HP, PB, CH, DL)"),
-        (["rajasthan", "gujarat", "maharashtra"], "(b) West & Thar Desert (RJ, GJ, MH)"),
-        (["bihar", "west-bengal"], "(c) Gangetic East (BR, WB)"),
-        (["karnataka", "andhra-pradesh", "telangana", "tamilnadu", "kerala"], "(d) Peninsular South (KA, AP, TG, TN, KL)"),
-        (["assam", "arunachal", "meghalaya", "tripura", "manipur"], "(e) North-East India (AS, AR, ML, TR, MN)"),
-        (["andaman-nicobar"], "(f) Andaman & Nicobar Islands (Maritime ESRE)"),
+        (["jammu-kashmir", "ladakh", "himachal", "uttarakhand", "punjab", "chandigarh", "haryana", "delhi"], "(a) North & Himalayan Belt"),
+        (["rajasthan", "gujarat", "dnhdd", "maharashtra", "goa"], "(b) West Coast, Konkan & Thar"),
+        (["uttar-pradesh", "madhya-pradesh", "chhattisgarh"], "(c) Central India & Gangetic Heart"),
+        (["bihar", "jharkhand", "west-bengal", "odisha"], "(d) Eastern Plains, Plateau & Delta"),
+        (["karnataka", "andhra-pradesh", "telangana", "tamilnadu", "kerala", "puducherry"], "(e) Peninsular South"),
+        (["sikkim", "assam", "arunachal", "nagaland", "manipur", "mizoram", "tripura", "meghalaya"], "(f) North-East & Sikkim Himalayas"),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(13.2, 8.4))
     axes_flat = axes.ravel()
     last_coll = None
 
-    for ax, (keys, title) in zip(axes_flat, region_panels):
+    for ax, (keys_all, title) in zip(axes_flat, region_panels):
+        keys = [k for k in keys_all if k in active_set]
         plist, vals, esre_patches, pc_patches = [], [], [], []
-        tot_ac = tot_pc = 0
-        tot_pop = 0
+        tot_ac = tot_pc = tot_pop = 0
         for key in keys:
             wdir = Path("web/data") / key
             rep = json.loads((wdir / "report.json").read_text(encoding="utf-8"))
@@ -151,21 +175,21 @@ def make_fig2_twentytwo_state_maps(out_path: Path) -> None:
                     g = shape(cf["geometry"])
                     if g.geom_type == "LineString":
                         xs, ys = g.xy
-                        ax.plot(xs, ys, color="#0284c7", lw=0.25, alpha=0.45)
+                        ax.plot(xs, ys, color="#0284c7", lw=0.22, alpha=0.4)
 
         if plist:
-            ac_coll = PatchCollection(plist, cmap="RdBu_r", edgecolor="#475569", linewidth=0.12)
+            ac_coll = PatchCollection(plist, cmap="RdBu_r", edgecolor="#475569", linewidth=0.10)
             ac_coll.set_array(np.array(vals))
             ac_coll.set_clim(-10, 10)
             ax.add_collection(ac_coll)
             last_coll = ac_coll
         if esre_patches:
             ax.add_collection(PatchCollection(esre_patches, facecolor="#f97316", edgecolor="#7c2d12", linewidth=0.55))
-        ax.add_collection(PatchCollection(pc_patches, facecolor="none", edgecolor="#0f172a", linewidth=0.45))
+        ax.add_collection(PatchCollection(pc_patches, facecolor="none", edgecolor="#0f172a", linewidth=0.40))
         ax.autoscale_view()
         ax.set_aspect("equal")
-        pop_lbl = f"{tot_pop/1e6:.1f}M" if tot_pop >= 1e6 else f"{tot_pop/1e3:.0f}k"
-        ax.set_title(f"{title}\n{pop_lbl} · {tot_ac} ACs · {tot_pc} PCs", fontweight="bold", fontsize=8.3)
+        pop_lbl = f"{tot_pop/1e6:.1f}M"
+        ax.set_title(f"{title}\n{len(keys)} Jurisd. · {pop_lbl} · {tot_ac} ACs · {tot_pc} PCs", fontweight="bold", fontsize=8.1)
         ax.set_xticks([])
         ax.set_yticks([])
 
@@ -176,20 +200,20 @@ def make_fig2_twentytwo_state_maps(out_path: Path) -> None:
 
     handles = [
         patches.Patch(facecolor="none", edgecolor="#0f172a", lw=1.2, label="Nested Parliamentary (PC) Border"),
-        patches.Patch(facecolor="#f97316", edgecolor="#7c2d12", lw=0.8, label="Certified ESRE Sparse Seats (Leh, Kargil, Lahaul–Spiti, Tawang, Upper Siang–Dibang, Nicobars)"),
+        patches.Patch(facecolor="#f97316", edgecolor="#7c2d12", lw=0.8, label="Certified ESRE Sparse Seats (+ Andaman & Nicobar and Lakshadweep maritime ESRE)"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=2, frameon=True, bbox_to_anchor=(0.48, 0.01))
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
 
-def make_fig3_parity_and_overlap(out_path: Path) -> None:
-    """Fig 3: Population Parity across ALL 22 States & UTs + District Geographic Overlap IoU Distribution."""
+def make_fig3_parity_and_overlap(out_path: Path, active: list[tuple[str, str, str]]) -> None:
+    """Fig 3: Population Parity across ALL Solved States + District Geographic Overlap IoU Distribution."""
     all_ac_devs, all_pc_devs = [], []
     state_iou_means, state_iou_mins, state_labels, state_cols = [], [], [], []
     total_start_lgd = 0
 
-    for key, label, col in ALL_22_STATES:
+    for key, label, col in active:
         rdir = Path("runs/releases") / f"{key}-v1"
         dp_d = json.loads((Path("runs/datapacks") / key / "districts.json").read_text(encoding="utf-8"))
         total_start_lgd += len(dp_d)
@@ -204,34 +228,33 @@ def make_fig3_parity_and_overlap(out_path: Path) -> None:
         state_labels.append(label)
         state_cols.append(col)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.9))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 6.2))
 
     bins = np.linspace(-10.5, 10.5, 22)
     ax1.hist(all_ac_devs, bins=bins, alpha=0.68, color="#0284c7", edgecolor="#0f172a", label=f"All Non-ESRE ACs (n={len(all_ac_devs):,d})")
     ax1.hist(all_pc_devs, bins=bins, alpha=0.82, color="#ea580c", edgecolor="#0f172a", label=f"All Nested PCs (n={len(all_pc_devs):,d})")
     ax1.axvline(-10, color="#dc2626", ls="--", lw=1.2, label="Constitutional ±10% bound")
     ax1.axvline(10, color="#dc2626", ls="--", lw=1.2)
-    ax1.set_title("(a) 22-State Population Deviation from State Mean", fontweight="bold")
+    ax1.set_title(f"(a) {len(active)}-State Population Deviation from State Mean", fontweight="bold")
     ax1.set_xlabel("Deviation from State Mean (%)")
     ax1.set_ylabel("Constituency Count")
     ax1.legend(loc="upper right", frameon=True)
     ax1.grid(axis="y", alpha=0.3)
 
-    # Panel (b): Horizontal dumbbell chart (Min IoU -> Mean IoU) for all 22 states/UTs
-    y_pos = np.arange(len(ALL_22_STATES))[::-1]
+    y_pos = np.arange(len(active))[::-1]
     ax2.axvline(55.0, color="#dc2626", ls="--", lw=1.2, label="Level-1 Min IoU Floor (55%)")
     for y, mn, mu, col in zip(y_pos, state_iou_mins, state_iou_means, state_cols):
-        ax2.plot([mn, mu], [y, y], color=col, lw=2.0, alpha=0.85)
-        ax2.scatter([mn], [y], color="#ffffff", edgecolor=col, s=26, zorder=4, lw=1.2)
-        ax2.scatter([mu], [y], color=col, edgecolor="#0f172a", s=34, zorder=5, lw=0.4)
-    ax2.scatter([], [], color="#ffffff", edgecolor="#334155", s=26, lw=1.2, label="Min District IoU (%)")
-    ax2.scatter([], [], color="#334155", edgecolor="#0f172a", s=34, lw=0.4, label="Mean District IoU (%)")
+        ax2.plot([mn, mu], [y, y], color=col, lw=1.7, alpha=0.85)
+        ax2.scatter([mn], [y], color="#ffffff", edgecolor=col, s=20, zorder=4, lw=1.0)
+        ax2.scatter([mu], [y], color=col, edgecolor="#0f172a", s=26, zorder=5, lw=0.35)
+    ax2.scatter([], [], color="#ffffff", edgecolor="#334155", s=20, lw=1.0, label="Min District IoU (%)")
+    ax2.scatter([], [], color="#334155", edgecolor="#0f172a", s=26, lw=0.35, label="Mean District IoU (%)")
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels(state_labels, fontsize=7.0)
+    ax2.set_yticklabels(state_labels, fontsize=6.4)
     ax2.set_xlim(50, 103)
     ax2.set_xlabel("District Area Intersection-over-Union (%)")
-    ax2.set_title(f"(b) District Geographic Overlap Across 22 States ({total_start_lgd} Starting LGD)", fontweight="bold")
-    ax2.legend(loc="lower left", frameon=True, fontsize=6.4)
+    ax2.set_title(f"(b) District Overlap Across {len(active)} States ({total_start_lgd} Starting LGD)", fontweight="bold")
+    ax2.legend(loc="lower left", frameon=True, fontsize=6.2)
     ax2.grid(axis="x", alpha=0.3)
 
     fig.tight_layout(pad=0.9)
@@ -239,18 +262,18 @@ def make_fig3_parity_and_overlap(out_path: Path) -> None:
     plt.close(fig)
 
 
-def make_fig4_esre_and_ensemble(out_path: Path) -> None:
-    """Fig 4: ESRE Phase Space across ALL 22 States + ReCom Neutrality Audit across Multi-PC States."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.9))
+def make_fig4_esre_and_ensemble(out_path: Path, active: list[tuple[str, str, str]]) -> None:
+    """Fig 4: ESRE Phase Space across ALL Solved States + ReCom Neutrality Audit across Multi-PC States."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 6.2))
 
-    ax1.axvspan(0.8, 25.0, ymin=0.28, ymax=1.0, color="#ffedd5", alpha=0.65, label="ESRE Sparsity × Reachability Zone")
+    ax1.axvspan(0.8, 25.0, ymin=0.26, ymax=1.0, color="#ffedd5", alpha=0.65, label="ESRE Sparsity × Reachability Zone")
     ax1.axvline(25.0, color="#ea580c", ls="--", lw=1.1)
     ax1.axhline(180.0, color="#ea580c", ls="--", lw=1.1)
 
     total_units = 0
     cert_pts = []
     std_x, std_y = [], []
-    for key, label, _col in ALL_22_STATES:
+    for key, label, _col in active:
         rows = json.loads((Path("runs/releases") / f"{key}-v1" / "esre_audit.json").read_text(encoding="utf-8"))
         total_units += len(rows)
         for r in rows:
@@ -262,69 +285,71 @@ def make_fig4_esre_and_ensemble(out_path: Path) -> None:
                 std_x.append(x)
                 std_y.append(y)
                 if r["region_name"] in ("Jaisalmer", "Kinnaur", "Kachchh", "Majuli", "Kishtwar"):
-                    ax1.annotate(r["region_name"], xy=(x, y), xytext=(x * 1.15, y + 10), fontsize=6.3, color="#1e293b")
+                    ax1.annotate(r["region_name"], xy=(x, y), xytext=(x * 1.15, y + 10), fontsize=6.2, color="#1e293b")
 
-    ax1.scatter(std_x, std_y, s=16, c="#0284c7", alpha=0.58, edgecolors="#0f172a", linewidths=0.25, label=f"Standard Parity Basins (n={len(std_x)})")
+    ax1.scatter(std_x, std_y, s=14, c="#0284c7", alpha=0.52, edgecolors="#0f172a", linewidths=0.22, label=f"Standard Parity Basins (n={len(std_x)})")
     for idx_c, (x, y, key, rname) in enumerate(cert_pts):
-        ax1.scatter([x], [y], s=125, c="#ea580c", edgecolors="#0f172a", zorder=6, marker="*", label="Certified ESRE (n=6)" if idx_c == 0 else None)
+        ax1.scatter([x], [y], s=115, c="#ea580c", edgecolors="#0f172a", zorder=6, marker="*", label=f"Certified ESRE (n={len(cert_pts)})" if idx_c == 0 else None)
         short = rname.split("–")[0].split("+")[0].strip()
+        dx, dy = 1.4, 14
         if "Lahul" in rname or "Lahaul" in rname:
-            short = "Lahaul & Spiti (HP)"
-            dx, dy = 1.6, -24
+            short, dx, dy = "Lahaul & Spiti (HP)", 1.5, -26
         elif key == "ladakh" and "Leh" in rname:
-            short = "Leh (LA)"
-            dx, dy = 1.5, 22
+            short, dx, dy = "Leh (LA)", 1.45, 22
         elif key == "ladakh":
-            short = "Kargil (LA)"
-            dx, dy = 1.4, -40
+            short, dx, dy = "Kargil (LA)", 1.4, -36
         elif key == "andaman-nicobar":
-            short = "Nicobars (A&N)"
-            dx, dy = 1.5, -24
+            short, dx, dy = "Nicobars (A&N)", 1.45, -24
+        elif key == "lakshadweep":
+            short, dx, dy = "Lakshadweep (LD)", 1.45, 22
+        elif key == "sikkim":
+            short, dx, dy = "Mangan (SK)", 1.45, 16
         elif "Tawang" in rname:
-            short = "Tawang (AR)"
-            dx, dy = 1.4, 24
-        else:
-            short = "Upper Siang–Dibang (AR)"
-            dx, dy = 1.5, 6
+            short, dx, dy = "Tawang (AR)", 1.4, 24
+        elif key == "arunachal":
+            short, dx, dy = "Upper Siang–Dibang (AR)", 1.45, 4
         ax1.annotate(
             short,
             xy=(x, y), xytext=(x * dx, y + dy),
-            fontsize=6.4, fontweight="bold", color="#9a3412",
-            arrowprops=dict(arrowstyle="->", color="#9a3412", lw=0.75),
+            fontsize=6.1, fontweight="bold", color="#9a3412",
+            arrowprops=dict(arrowstyle="->", color="#9a3412", lw=0.7),
         )
 
     ax1.set_xscale("log")
     ax1.set_xlim(0.9, 55000)
-    ax1.set_ylim(0, 680)
-    ax1.set_title(f"(a) ESRE Phase Space Across 22 States ({total_units} Evaluated Basins)", fontweight="bold")
+    ax1.set_ylim(0, 720)
+    ax1.set_title(f"(a) ESRE Phase Space Across {len(active)} States ({total_units} Basins)", fontweight="bold")
     ax1.set_xlabel("Population Density (persons / km², log scale)")
     ax1.set_ylabel("Worst-Season Travel Time to External Hub (min)")
-    ax1.legend(loc="upper right", frameon=True, fontsize=6.4)
+    ax1.legend(loc="upper right", frameon=True, fontsize=6.2)
     ax1.grid(alpha=0.25)
 
-    # Panel (b): Multi-PC ReCom Z-scores (Cohesion vs High-ST Neutrality) across all 18 multi-PC states
-    multi_pc = [(k, lbl, col) for k, lbl, col in ALL_22_STATES if k not in ("arunachal", "chandigarh", "andaman-nicobar", "ladakh")]
-    y_m = np.arange(len(multi_pc))[::-1]
-    z_coh, z_st, z_spl, lbls = [], [], [], []
-    for k, lbl, _ in multi_pc:
+    # Panel (b): Multi-PC ReCom Z-scores across all multi-PC states
+    multi_pc = []
+    for k, lbl, col in active:
         ens = json.loads((Path("runs/releases") / f"{k}-v1" / "ensemble_audit.json").read_text(encoding="utf-8"))
-        z_coh.append(float(ens["metrics"]["retained_seventh_schedule_cohesion"]["z_score"]))
-        z_st.append(float(ens["metrics"]["high_st_opportunity_pcs"]["z_score"]))
-        z_spl.append(float(ens["metrics"]["district_splits"]["z_score"]))
-        lbls.append(lbl)
+        if ens.get("metrics"):
+            multi_pc.append((k, lbl, col, ens["metrics"]))
 
-    ax2.axvspan(-2.5, 2.5, color="#dcfce7", alpha=0.55, label="Demographic Neutrality Band (|z| ≤ 2.5)")
+    y_m = np.arange(len(multi_pc))[::-1]
+    z_coh = [float(m["retained_seventh_schedule_cohesion"]["z_score"]) for _, _, _, m in multi_pc]
+    z_st = [float(m["high_st_opportunity_pcs"]["z_score"]) for _, _, _, m in multi_pc]
+    z_spl = [float(m["district_splits"]["z_score"]) for _, _, _, m in multi_pc]
+    lbls = [lbl for _, lbl, _, _ in multi_pc]
+
+    ax2.axvspan(-2.5, 2.5, color="#dcfce7", alpha=0.55, label="Standard Neutral Band (|z| ≤ 2.5)")
+    ax2.axvline(-2.5, color="#dc2626", ls="--", lw=1.0, label="Anti-Cracking Floor (z ≥ −2.5)")
     ax2.axvline(0.0, color="#334155", lw=0.9)
     h = 0.27
-    ax2.barh(y_m + h, z_coh, height=h, color="#0284c7", edgecolor="#0f172a", lw=0.25, label="7th-Schedule Cohesion z")
-    ax2.barh(y_m, z_st, height=h, color="#a855f7", edgecolor="#0f172a", lw=0.25, label="High-ST Opportunity PCs z")
-    ax2.barh(y_m - h, z_spl, height=h, color="#16a34a", edgecolor="#0f172a", lw=0.25, label="PC District Splits z (lower better)")
+    ax2.barh(y_m + h, z_coh, height=h, color="#0284c7", edgecolor="#0f172a", lw=0.22, label="7th-Schedule Cohesion z")
+    ax2.barh(y_m, z_st, height=h, color="#a855f7", edgecolor="#0f172a", lw=0.22, label="High-ST Opportunity PCs z")
+    ax2.barh(y_m - h, z_spl, height=h, color="#16a34a", edgecolor="#0f172a", lw=0.22, label="PC District Splits z (lower better)")
     ax2.set_yticks(y_m)
-    ax2.set_yticklabels(lbls, fontsize=7.0)
-    ax2.set_xlim(-5.5, 6.5)
-    ax2.set_title("(b) ReCom Neutral Ensemble Audit (18 Multi-PC States)", fontweight="bold")
+    ax2.set_yticklabels(lbls, fontsize=6.4)
+    ax2.set_xlim(-5.8, 6.8)
+    ax2.set_title(f"(b) ReCom Neutral Ensemble Audit ({len(multi_pc)} Multi-PC States)", fontweight="bold")
     ax2.set_xlabel("Standardized Deviation vs. 250-Step Neutral Ensemble (z-score)")
-    ax2.legend(loc="lower right", frameon=True, fontsize=6.1)
+    ax2.legend(loc="lower right", frameon=True, fontsize=6.0)
     ax2.grid(axis="x", alpha=0.25)
 
     fig.tight_layout(pad=0.9)
@@ -333,13 +358,14 @@ def make_fig4_esre_and_ensemble(out_path: Path) -> None:
 
 
 def main() -> None:
+    active = _active_states()
     out_dir = Path("paper/figures")
     out_dir.mkdir(parents=True, exist_ok=True)
     make_fig1_architecture(out_dir / "fig1_architecture.pdf")
-    make_fig2_twentytwo_state_maps(out_dir / "fig2_four_state_maps.pdf")
-    make_fig3_parity_and_overlap(out_dir / "fig3_parity_and_overlap.pdf")
-    make_fig4_esre_and_ensemble(out_dir / "fig4_esre_and_ensemble.pdf")
-    print("Generated all 4 22-state vector PDF figures in", out_dir)
+    make_fig2_pan_india_maps(out_dir / "fig2_four_state_maps.pdf", active)
+    make_fig3_parity_and_overlap(out_dir / "fig3_parity_and_overlap.pdf", active)
+    make_fig4_esre_and_ensemble(out_dir / "fig4_esre_and_ensemble.pdf", active)
+    print(f"Generated all 4 vector PDF figures covering {len(active)} verified States & UTs in {out_dir}")
 
 
 if __name__ == "__main__":

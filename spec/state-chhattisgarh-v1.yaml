@@ -1,0 +1,48 @@
+version: "state-chhattisgarh-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "22"
+eci_state_code: "S26"
+state_name: "Chhattisgarh"
+state_capital_district_name: "Raipur"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-CG-ECOGEO"
+  one_line_rule: "Respect CWC India-WRIS Mahanadi, Indravati, Hasdeo, Shivnath, and Sabari river basins alongside Fifth-Schedule Bastar/Surguja forest corridors and strict tiger reserves across all 33 LGD districts."
+  constitutional_anchor: "Level-2 prospective basin-and-forest calibration (uniform across all 33 LGD districts)"
+  citizen_benefit: "Preserves Fifth-Schedule forest livelihood tracts and Mahanadi irrigated plains intact while preventing cuts across unbridged Indravati and Mahanadi channels."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.45
+  protected_forest_barrier_bonus: 1.45
+  canal_command_cohesion_boost: 1.25
+  port_industrial_pc_boost: 1.20
+
+major_rivers:
+  - "Mahanadi"
+  - "Indravati"
+  - "Shivnath"
+  - "Hasdeo"
+  - "Rihand"
+  - "Sabari"
+  - "Arpa"
+  - "Jonk"
+  - "Mand"
+  - "Son"
+
+verified_water_crossings:
+  - name: "Rajim / Arang Mahanadi Bridge"
+    kind: "bridge_crossing"
+    lon_a: 81.946
+    lat_a: 21.186
+    lon_b: 81.976
+    lat_b: 21.193
+
+seasonal_regime:
+  worst_season: "monsoon_jul_sep"
+  major_urban_disaggregation_cities:
+    - "Raipur"
+    - "Bhilai"
+    - "Bilaspur"
+    - "Korba"
+    - "Durg"

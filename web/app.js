@@ -12,25 +12,38 @@ const DEEP_STATES = new Set([
   "maharashtra",
   "bihar",
   "west-bengal",
+  "madhya-pradesh",
   "tamilnadu",
   "rajasthan",
   "karnataka",
   "gujarat",
   "andhra-pradesh",
+  "odisha",
   "telangana",
   "kerala",
+  "jharkhand",
   "assam",
   "punjab",
+  "chhattisgarh",
+  "haryana",
   "delhi",
   "jammu-kashmir",
+  "uttarakhand",
   "himachal",
   "tripura",
   "meghalaya",
   "manipur",
+  "nagaland",
+  "goa",
   "arunachal",
+  "puducherry",
+  "mizoram",
   "chandigarh",
+  "sikkim",
+  "dnhdd",
   "andaman-nicobar",
   "ladakh",
+  "lakshadweep",
 ]);
 
 const VALID_SECTIONS = new Set(["studio", "simulate", "downloads", "rules", "audit", "docket"]);
@@ -251,6 +264,10 @@ async function navigateToState(slugKey, section = null, historyMode = "push") {
   state.view = "state";
   state.key = normalized;
   state.section = section && VALID_SECTIONS.has(section) ? section : null;
+  if (!DEEP_STATES.has(normalized) && state.indiaSummary?.states) {
+    const row = state.indiaSummary.states.find((r) => r.slug === normalized);
+    if (row && row.has_deep_release) DEEP_STATES.add(normalized);
+  }
   state.isDeepState = DEEP_STATES.has(normalized);
 
   document.getElementById("indiaView").classList.add("hidden");

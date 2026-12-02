@@ -1,0 +1,69 @@
+version: "state-uttarakhand-v1"
+level: 2
+inherits: "spec/rules-india-v1.yaml"
+state_code: "05"
+eci_state_code: "S28"
+state_name: "Uttarakhand"
+state_capital_district_name: "Dehradun"
+metric_epsg: 7755
+
+eco_geographic_profile:
+  id: "L2-UK-ECOGEO"
+  one_line_rule: "Respect GEM-15 Greater Himalayan & Shivalik ridges (Mana, Niti, Lipulekh, Munsiyari), CWC India-WRIS Bhagirathi–Alaknanda–Ganga–Kali–Yamuna gorges, and Corbett/Rajaji wildlife cores across all 13 LGD districts."
+  constitutional_anchor: "Level-2 prospective Himalayan-and-Terai calibration (uniform across all 13 LGD districts)"
+  citizen_benefit: "Separates steep Garhwal and Kumaon mountain river valleys from Terai plains along objective GEM-15 slope breaks while enforcing ±10% parity."
+  winter_pass_closure_elevation_m: 3500.0
+  unbridged_river_barrier_bonus: 1.35
+  protected_forest_barrier_bonus: 1.40
+  high_altitude_travel_multiplier: 2.3
+  pastoral_alpine_cohesion_boost: 1.25
+  canal_command_cohesion_boost: 1.15
+  port_industrial_pc_boost: 1.0
+
+major_rivers:
+  - "Ganga"
+  - "Bhagirathi"
+  - "Alaknanda"
+  - "Mandakini"
+  - "Yamuna"
+  - "Tons"
+  - "Kali"
+  - "Sarda"
+  - "Ramganga"
+  - "Kosi"
+  - "Gola"
+
+verified_water_crossings:
+  - name: "Rishikesh / Haridwar Ganga Bridges"
+    kind: "bridge_crossing"
+    lon_a: 78.294
+    lat_a: 30.103
+    lon_b: 78.308
+    lat_b: 30.106
+
+seasonal_regime:
+  worst_season: "winter_nov_apr"
+  pass_closure_detour_minutes: 250.0
+  monitored_high_passes:
+    - name: "Mana Pass (Chamoli)"
+      ele_m: 5632
+      lon: 79.409
+      lat: 31.066
+    - name: "Niti Pass (Chamoli)"
+      ele_m: 5070
+      lon: 79.873
+      lat: 30.971
+    - name: "Lipulekh Pass (Pithoragarh)"
+      ele_m: 5334
+      lon: 81.023
+      lat: 30.228
+    - name: "Sin La / Darma-Kuti Ridge (Pithoragarh)"
+      ele_m: 5495
+      lon: 80.583
+      lat: 30.268
+  major_urban_disaggregation_cities:
+    - "Dehradun"
+    - "Haridwar"
+    - "Haldwani"
+    - "Roorkee"
+    - "Rudrapur"
