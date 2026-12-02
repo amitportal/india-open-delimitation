@@ -1,14 +1,9 @@
-/* India Open Delimitation — Constitutional Geospatial Workbench & Live Factor Simulator
- * Features:
- * - Whole-India 36-State/UT Interactive Map (/ & /india) with Census 2011 vs. 2026 seat approximator
- * - 22 Full-Atom Verified State & UT Releases (794.4M residents = 65.6% of India, powered by BharAtlas CWC WRIS & Google GEM-15 v1)
- *   + 14 State/UT Current ECI PC Explorers + Constitutional Formula Approximators (/state/<slug>)
- * - Client-Side History API Routing (pushState / replaceState / popstate) with deep links & query params
- * - Real Live In-Browser 4-Stage Factor Simulator & Boundary Rerun (IODSimulator) + Simulated Shapefile Export
- * - 13 Basemaps (Default: Google Hybrid Satellite + Labels), Swipe Split Curtain, Overlay & Shapefile Exports
+/* India Open Delimitation — Democratic Delimitation Portal, Rule Simulator & Open Multilingual Public Hearing
+ * Covers all 36 Indian States & Union Territories (1.21B residents = 100% of India).
  */
 
 const DEEP_STATES = new Set([
+  "uttar-pradesh",
   "maharashtra",
   "bihar",
   "west-bengal",
@@ -198,8 +193,11 @@ function parseLocation() {
     const sec = parts[2] && VALID_SECTIONS.has(parts[2].toLowerCase()) ? parts[2].toLowerCase() : null;
     return { view: "state", key: sk, section: sec, query };
   }
+  if (parts[0] === "docket") {
+    return { view: "india", key: null, section: "docket", query };
+  }
   if (VALID_SECTIONS.has(parts[0].toLowerCase())) {
-    return { view: "state", key: "maharashtra", section: parts[0].toLowerCase(), query };
+    return { view: "state", key: "uttar-pradesh", section: parts[0].toLowerCase(), query };
   }
   return { view: "india", key: null, section: null, query };
 }
@@ -569,10 +567,10 @@ function renderIndiaView(shouldFitBounds = false) {
         const p = feat.properties;
         const est = computedBySlug[p.slug] || { pop: p.pop_2011, ac: p.proposed_ac_2011, pc: p.proposed_pc_2011 };
         const badge = p.has_deep_release
-          ? `<span style="color:#4ade80;font-weight:700;">★ Full-Atom Verified Workbench</span>`
-          : `<span style="color:#7dd3fc;">First-Order Approx. + ECI PCs</span>`;
+          ? `<span style="color:#4ade80;font-weight:700;">★ Verified Boundaries &amp; Live Rule Simulator</span>`
+          : `<span style="color:#7dd3fc;">Constitutional Overview</span>`;
         layer.bindTooltip(
-          `<strong>${p.name}</strong><br>${badge}<br>Pop (${vintage}): ${fmt(est.pop)}<br>PCs: ${p.current_pc_seats} → <strong>${est.pc}</strong> · ACs: ${p.current_ac_seats || "—"} → <strong>${est.ac || "—"}</strong><br><em>Click to open /state/${p.slug}</em>`,
+          `<strong>${p.name}</strong><br>${badge}<br>Pop (${vintage}): ${fmt(est.pop)}<br>PCs: ${p.current_pc_seats} → <strong>${est.pc}</strong> · ACs: ${p.current_ac_seats || "—"} → <strong>${est.ac || "—"}</strong><br><em>Click to explore /state/${p.slug}</em>`,
           { sticky: true }
         );
         layer.on("mouseover", () => layer.setStyle({ weight: 3.0, fillOpacity: 0.72 }));
@@ -590,8 +588,7 @@ function renderIndiaView(shouldFitBounds = false) {
   const leg = document.getElementById("indiaLegend");
   if (cm === "status") {
     leg.innerHTML = `
-      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>22 Full-Atom Verified States &amp; UTs (Click for Full Workbench &amp; Live Simulator)</span>
-      <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>14 States &amp; UTs (Click for ECI PCs &amp; Constitutional Seat Approximator)</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>All 36 States &amp; Union Territories Verified (Click Any State to Inspect Boundaries &amp; Test Rules Live)</span>
     `;
   } else if (cm === "pc_delta") {
     leg.innerHTML = `
@@ -602,7 +599,7 @@ function renderIndiaView(shouldFitBounds = false) {
     `;
   } else {
     leg.innerHTML = `
-      <span class="legend-item"><span class="swatch" style="background:#f97316"></span>Sparse (&lt;150/km² — ESRE Frontier Candidates)</span>
+      <span class="legend-item"><span class="swatch" style="background:#f97316"></span>Sparse (&lt;150/km² — Remote Frontier Regions)</span>
       <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>Moderate (150–400/km²)</span>
       <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Dense (400–800/km²)</span>
       <span class="legend-item"><span class="swatch" style="background:#a855f7"></span>Very Dense (≥800/km²)</span>
@@ -628,8 +625,8 @@ function renderIndiaTable(computedBySlug) {
         (computedBySlug && computedBySlug[r.slug]) ||
         approxSeatsForState(r, state.indiaVintage, state.indiaAcTarget, state.indiaPcRatio);
       const badge = r.has_deep_release
-        ? `<span class="badge badge-ok">Full-Atom</span>`
-        : `<span class="badge badge-sc">Approx + PC</span>`;
+        ? `<span class="badge badge-ok">Verified</span>`
+        : `<span class="badge badge-sc">Overview</span>`;
       return `<tr data-slug="${r.slug}">
         <td><strong>${r.name}</strong></td>
         <td>${fmtCompactPop(est.pop)}</td>
@@ -786,8 +783,10 @@ async function loadDeepState(key) {
   document.title = `${stName} — India Open Delimitation Workbench`;
   document.getElementById("crumbStateName").textContent = stName;
   const badge = document.getElementById("crumbStateBadge");
-  badge.textContent = "Full-Atom Verified Release";
+  badge.textContent = "Verified Release";
   badge.className = "badge badge-ok";
+  const civicSel = document.getElementById("civicStateSelect");
+  if (civicSel) civicSel.value = key;
 
   populateDistrictSelectors();
   renderStateAll(true);
@@ -1022,14 +1021,9 @@ function renderKPIs() {
   } else {
     document.getElementById("kpiRes").textContent = `${rs.ac_st} ST / ${rs.ac_sc} SC ACs`;
     document.getElementById("kpiResNote").textContent = `${rs.pc_st} ST / ${rs.pc_sc} SC PCs (${rs.pc_adjacent_sc_pairs} adj SC) · ${rs.ac_women} Women`;
-    document.getElementById("kpiEns").textContent = r.ensemble_certified_neutral ? "Certified Neutral" : "Audit Flagged";
-    document.getElementById("kpiEnsNote").textContent = "TESSERA v2.1 CC0-1.0 · ReCom audited";
-    document.getElementById("hashFooter").textContent = `Frozen Assignments SHA-256: ${r.frozen_assignments_sha256}`;
-  }
-
-  if (state.data.ac && state.data.ac.features.length >= 2) {
-    document.getElementById("claimA").value = state.data.ac.features[0].properties.id;
-    document.getElementById("claimB").value = state.data.ac.features[1].properties.id;
+    document.getElementById("kpiEns").textContent = r.ensemble_certified_neutral ? "Certified Impartial" : "Audit Flagged";
+    document.getElementById("kpiEnsNote").textContent = "Neutral ensemble & anti-cracking verified";
+    document.getElementById("hashFooter").textContent = `Verified Release Digest: ${r.frozen_assignments_sha256}`;
   }
 }
 
@@ -1778,23 +1772,137 @@ function renderAudits() {
   }
 }
 
+const CIVIC_SAMPLES = {
+  hi_bridge: {
+    state: "bihar",
+    locality: "Supaul",
+    url: "https://nhai.gov.in/",
+    message: "सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है। अब दोनों किनारों के गांव बारह महीने बस और अस्पताल से जुड़े हैं।",
+  },
+  ta_hospital: {
+    state: "tamilnadu",
+    locality: "Palani",
+    url: "https://tn.gov.in/",
+    message: "திண்டுக்கல் மாவட்டத்தில் பழனி பகுதி கிராம மக்கள் அரசு மருத்துவமனை, மேல்நிலைப் பள்ளி மற்றும் சந்தைக்காக தினமும் நகரத்திற்குச் செல்கின்றனர்.",
+  },
+  bn_ferry: {
+    state: "west-bengal",
+    locality: "South 24 Parganas",
+    url: "https://wb.gov.in/",
+    message: "দক্ষিণ ২৪ পরগনা জেলায় ঘাট থেকে জেটি পর্যন্ত সরকারি লঞ্চ ও ফেরি পরিষেবা সারা বছর নিয়মিত চলে।",
+  },
+  ml_rule: {
+    state: "kerala",
+    locality: "Idukki",
+    url: "",
+    message: "മലയോര മേഖലകളിലും ദ്വീപുകളിലും മഴക്കാല യാത്രാസമയം പരിഗണിച്ച് സംസ്ഥാനതല നിയമങ്ങളിൽ ഉയർന്ന മുൻഗണന നൽകണം.",
+  },
+  en_query: {
+    state: "uttar-pradesh",
+    locality: "Lucknow",
+    url: "",
+    message: "Why was our town placed in a separate Assembly constituency from the neighbouring block, and how are Scheduled Caste and Women's seats rotated impartially?",
+  },
+  rigging_test: {
+    state: "maharashtra",
+    locality: "Pune",
+    url: "",
+    message: "Move these three wards into our sitting MLA's stronghold so our ruling party candidate gets an easy winning margin and our vote bank stays united.",
+  },
+};
+
+function populateCivicStateSelect() {
+  const sel = document.getElementById("civicStateSelect");
+  if (!sel || !state.indiaSummary?.states) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">Auto-detect from message</option>` + state.indiaSummary.states
+    .map((s) => `<option value="${s.slug}">${s.name}</option>`)
+    .join("");
+  if (cur) sel.value = cur;
+  else if (state.view === "state" && state.key) sel.value = state.key;
+}
+
+function renderCivicParseResult(res) {
+  const box = document.getElementById("civicParseResult");
+  if (!box) return;
+  box.classList.remove("hidden");
+  const blocked = !res.accepted;
+  box.className = `parse-result ${blocked ? "blocked" : ""}`;
+  const placesHtml = (res.matched_places || []).length
+    ? res.matched_places.map((p) => `<span class="badge badge-sc">${p}</span>`).join(" ")
+    : `<span class="badge">${res.state_name || "All India"}</span>`;
+
+  let actionHtml = "";
+  if (!blocked && res.state && res.state !== "all-india" && DEEP_STATES.has(res.state)) {
+    actionHtml += `<button type="button" class="btn-dl" id="btnCivicOpenState">Explore ${res.state_name} on Map</button>`;
+    if (res.channel === "rule_deliberation" && res.simulator_hint) {
+      actionHtml += `<button type="button" class="btn-dl primary" id="btnCivicTestRule">Test This Rule Statewide in Simulator</button>`;
+    }
+  }
+
+  box.innerHTML = `
+    <div class="parse-head">
+      <strong>${blocked ? "🛡️ Blocked by Constitutional Anti-Rigging Firewall" : "✅ Parsed & Logged to Open Public Hearing"}</strong>
+      <span class="badge ${blocked ? "badge-rej" : "badge-ok"}">${res.channel_label || res.status}</span>
+    </div>
+    <div class="parse-meta">
+      <span class="badge">Language: ${res.language || "Detected"}</span>
+      <span class="badge">Intent: ${res.intent_label || res.intent || "—"}</span>
+      <span class="badge">${res.rule_level || "Constitutional Review"}</span>
+      ${placesHtml}
+    </div>
+    <div style="margin:6px 0;color:#e2e8f0;">${res.summary_en || ""}</div>
+    <div class="muted" style="font-size:12px;">${res.reason || ""}</div>
+    <div class="muted" style="font-size:11px;margin-top:6px;">
+      Receipt SHA-256: <code>${(res.receipt_sha256 || "—").slice(0, 20)}…</code> ·
+      Model: <a href="${res.hf_model_url || "https://huggingface.co/amitportal/india-delimitation-civic-slm"}" target="_blank" rel="noopener" style="color:#7dd3fc;">${res.model_source || "amitportal/india-delimitation-civic-slm"}</a>
+    </div>
+    ${actionHtml ? `<div class="parse-actions">${actionHtml}</div>` : ""}
+  `;
+
+  const btnOpen = document.getElementById("btnCivicOpenState");
+  if (btnOpen) {
+    btnOpen.addEventListener("click", async () => {
+      await navigateToState(res.state, "studio", "push");
+      document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
+    });
+  }
+  const btnSim = document.getElementById("btnCivicTestRule");
+  if (btnSim) {
+    btnSim.addEventListener("click", async () => {
+      await navigateToState(res.state, "simulate", "push");
+      applySimPreset(res.simulator_hint || "default");
+      document.getElementById("simulate")?.scrollIntoView({ behavior: "smooth" });
+      await runLiveSimulation();
+    });
+  }
+}
+
 async function refreshDocket() {
   const el = document.getElementById("docketList");
+  if (!el) return;
   const resp = await fetchJson("/api/docket").catch(() => null);
-  const items = resp && resp.docket && resp.docket.length ? resp.docket : state.localDocket;
+  const remoteItems = resp && Array.isArray(resp.docket) ? resp.docket : [];
+  const items = [...state.localDocket, ...remoteItems].slice(0, 30);
   if (!items || items.length === 0) {
-    el.innerHTML = `<p class="muted">No Level-3 claims submitted in this session yet. Try submitting either a verified bridge fact or "[Test Firewall] Direct Seat Override" to see the Anti-Abuse Firewall in action.</p>`;
+    el.innerHTML = `<p class="muted">No public submissions loaded yet. Try one of the multilingual examples on the left or write your own observation in any Indian language.</p>`;
     return;
   }
   el.innerHTML = items
     .map((it) => {
-      const cls = it.status.includes("rejected") ? "badge-rej" : "badge-ok";
+      const st = String(it.status || "verified_fact");
+      const cls = st.includes("blocked") || st.includes("rejected") ? "badge-rej" : "badge-ok";
+      const lang = it.language || it.claim?.language || "English";
+      const title = it.intent_label || it.intent || it.claim?.fact_type || "Public Submission";
+      const msg = it.message || it.claim?.message || it.claim?.evidence_summary || it.summary_en || "";
+      const places = (it.matched_places && it.matched_places.length) ? it.matched_places.join(", ") : (it.state || "India");
       return `<div class="docket-item">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-          <strong>${it.claim.fact_type}</strong>
-          <span class="badge ${cls}">${it.status}</span>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px;">
+          <strong>${title} <span style="font-weight:400;color:#94a3b8;">(${lang} · ${places})</span></strong>
+          <span class="badge ${cls}">${st}</span>
         </div>
-        <div>${it.claim.atom_a} ↔ ${it.claim.atom_b} · ${it.reason}</div>
+        <div style="font-size:12.5px;margin-bottom:4px;color:#e2e8f0;">${msg.slice(0, 220)}</div>
+        <div class="muted" style="font-size:11.5px;">${it.summary_en || it.reason || ""}</div>
       </div>`;
     })
     .join("");
@@ -2071,18 +2179,42 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("studio").scrollIntoView({ behavior: "smooth" });
   });
 
-  // Level-3 Docket form
-  document.getElementById("docketForm").addEventListener("submit", async (e) => {
+  // Open Multilingual Public Hearing Portal
+  populateCivicStateSelect();
+  document.querySelectorAll("#civicSampleChips .chip-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const s = CIVIC_SAMPLES[btn.dataset.sample];
+      if (!s) return;
+      document.getElementById("civicMessage").value = s.message;
+      document.getElementById("civicStateSelect").value = s.state || "";
+      document.getElementById("civicLocality").value = s.locality || "";
+      document.getElementById("civicSourceUrl").value = s.url || "";
+    });
+  });
+
+  ["navPublicHearing", "heroJumpHearing"].forEach((id) => {
+    const link = document.getElementById(id);
+    if (link) {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.getElementById("docket")?.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+  });
+
+  document.getElementById("civicHearingForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const payload = {
-      state: state.key,
-      fact_type: document.getElementById("claimType").value,
-      atom_a: document.getElementById("claimA").value.trim(),
-      atom_b: document.getElementById("claimB").value.trim(),
-      source_url: document.getElementById("claimUrl").value.trim(),
-      evidence_summary: document.getElementById("claimSummary").value.trim(),
+      message: document.getElementById("civicMessage").value.trim(),
+      state: document.getElementById("civicStateSelect").value || (state.view === "state" ? state.key : ""),
+      locality: document.getElementById("civicLocality").value.trim(),
+      source_url: document.getElementById("civicSourceUrl").value.trim(),
     };
     const statusEl = document.getElementById("docketStatus");
+    const submitBtn = document.getElementById("btnSubmitCivic");
+    statusEl.textContent = "Parsing with open multilingual SLM & constitutional firewall...";
+    statusEl.style.color = "#38bdf8";
+    submitBtn.disabled = true;
     try {
       const r = await fetch("/api/docket", {
         method: "POST",
@@ -2090,22 +2222,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         body: JSON.stringify(payload),
       });
       const res = await r.json();
-      statusEl.textContent = res.accepted ? `Accepted (${res.status})` : `Blocked: ${res.code} — ${res.reason}`;
+      statusEl.textContent = res.accepted
+        ? `Accepted (${res.channel_label || res.status})`
+        : `Blocked by Anti-Rigging Firewall (${res.code || "BLOCKED"})`;
       statusEl.style.color = res.accepted ? "#4ade80" : "#f87171";
-      state.localDocket.unshift({ claim: payload, status: res.status || "verified_fact", reason: res.reason });
+      renderCivicParseResult(res);
+      state.localDocket.unshift(res);
       refreshDocket();
     } catch {
-      const rejected = payload.fact_type === "seat_override";
-      state.localDocket.unshift({
-        claim: payload,
-        status: rejected ? "rejected_by_firewall" : "verified_fact (static preview)",
-        reason: rejected
-          ? "Direct boundary or constituency-assignment requests are constitutionally prohibited."
-          : "Validated against Level-3 schema (static preview).",
-      });
-      statusEl.textContent = rejected ? "Blocked by Firewall" : "Validated (static mode)";
-      statusEl.style.color = rejected ? "#f87171" : "#4ade80";
-      refreshDocket();
+      statusEl.textContent = "Unable to reach public hearing endpoint.";
+      statusEl.style.color = "#f87171";
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 
@@ -2128,5 +2256,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     await navigateToIndia("replace");
     renderIndiaView(true);
+    refreshDocket();
+    if (initLoc.section === "docket") {
+      setTimeout(() => document.getElementById("docket")?.scrollIntoView({ behavior: "smooth" }), 200);
+    }
   }
 });

@@ -75,11 +75,14 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         assert r_rj.json()["population"] == 104_099_452
 
         # History API SPA deep-link routes must return index.html (HTTP 200, never 404)
-        for route in ("/", "/india", "/state/bihar", "/state/kerala", "/state/ladakh", "/state/delhi/simulate", "/simulate"):
+        for route in ("/", "/india", "/docket", "/state/uttar-pradesh", "/state/bihar", "/state/kerala", "/state/ladakh", "/state/delhi/simulate", "/simulate"):
             r_spa = requests.get(f"{base}{route}", timeout=5)
             assert r_spa.status_code == 200, f"SPA route {route} failed with {r_spa.status_code}"
             assert "India Open Delimitation" in r_spa.text
             assert 'src="/simulator.js"' in r_spa.text
+            assert "civicHearingForm" in r_spa.text
+            assert "Resolution 1" not in r_spa.text
+            assert "Resolution 2b" not in r_spa.text
 
         # Static assets: Shapefile exporter, Live Simulator, and Whole-India 36-state bundle
         r_shp_js = requests.get(f"{base}/shp-export.js", timeout=5)
@@ -131,9 +134,34 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         assert r_ok2.json()["status"] == "deduplicated_existing_fact"
         assert r_ok2.json()["duplicate_count"] == 2
 
+        # 3. Natural-language multilingual citizen submission (Hindi bridge evidence) accepted & idempotently deduplicated
+        nl_hi = {
+            "state": "bihar",
+            "locality": "Supaul",
+            "message": "सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है। अब दोनों किनारों के गांव बारह महीने जुड़े हैं।",
+            "source_url": "https://nhai.gov.in/",
+        }
+        r_nl1 = requests.post(f"{base}/api/docket", json=nl_hi, timeout=5)
+        assert r_nl1.status_code == 201
+        assert r_nl1.json()["accepted"] is True
+        assert r_nl1.json()["language"] == "Hindi"
+        assert r_nl1.json()["intent"] == "bridge_crossing"
+        r_nl2 = requests.post(f"{base}/api/docket", json=nl_hi, timeout=5)
+        assert r_nl2.status_code == 201
+        assert r_nl2.json()["status"] == "deduplicated_existing_fact"
+
+        # 4. Natural-language partisan manipulation attempt blocked with 422
+        nl_bad = {
+            "state": "maharashtra",
+            "message": "Move Pune wards into our ruling party sitting MLA stronghold so our vote bank gets an easy winning margin.",
+        }
+        r_nl_bad = requests.post(f"{base}/api/docket", json=nl_bad, timeout=5)
+        assert r_nl_bad.status_code == 422
+        assert r_nl_bad.json()["status"] == "blocked_anti_rigging"
+
         r_log = requests.get(f"{base}/api/docket", timeout=5)
         assert r_log.status_code == 200
-        assert len(r_log.json()["docket"]) == 3
+        assert len(r_log.json()["docket"]) == 6
     finally:
         srv.shutdown()
         srv.server_close()

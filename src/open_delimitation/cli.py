@@ -104,6 +104,11 @@ def main(argv: list[str] | None = None) -> None:
     r_ver.add_argument("work_dir", type=Path)
     r_ver.add_argument("--expected-sha", type=str, default=None)
 
+    p_parse = sub.add_parser("parse-submission", help="Parse a natural-language citizen delimitation submission")
+    p_parse.add_argument("text", type=str, help="Citizen grievance, physical fact, rule proposal, or query in any Indian language")
+    p_parse.add_argument("--state", type=str, default=None, help="Optional state slug hint")
+    p_parse.add_argument("--model", choices=["distilled", "local"], default="distilled")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "build-datapack":
@@ -169,6 +174,17 @@ def main(argv: list[str] | None = None) -> None:
             print(json.dumps(v, indent=2))
             if not v["ok"]:
                 sys.exit(1)
+
+
+    elif args.cmd == "parse-submission":
+        from .civic_slm import parse_citizen_submission
+
+        res = parse_citizen_submission(
+            args.text,
+            state_hint=args.state,
+            prefer_hf_transformers=(args.model == "local"),
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Local interactive workbench HTTP server with Anti-Astroturfing Level-3 Public Docket & CARTO proxy."""
+"""Local interactive workbench HTTP server with Open Multilingual Public Hearing Portal & Anti-Rigging Firewall."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from .civic_slm import HF_DATASET_REPO, HF_DOCKET_REPO, HF_MODEL_REPO, parse_citizen_submission
 from .firewall import compile_level3_docket, sha256_json
 
 
@@ -100,7 +101,7 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
     _init_docket_db(docket_db)
     carto_api_key = _load_dotenv_key("CARTO_API_KEY")
 
-    # Preload known atom IDs or seat IDs per state for Level-3 validation
+    # Preload known atom IDs or seat IDs per state for structured Level-3 validation
     known_ids: dict[str, set[str]] = {}
     for st in STATE_ORDER:
         ids: set[str] = set()
@@ -120,7 +121,7 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
             return
 
         def _send_json(self, obj: Any, status: int = 200) -> None:
-            raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+            raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
@@ -164,6 +165,9 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                         else "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
                         "cartoVoyagerStyleUrl": "/api/carto-style.json" if carto_api_key else None,
                         "defaultBasemap": "google_hybrid",
+                        "hfModelRepo": HF_MODEL_REPO,
+                        "hfDatasetRepo": HF_DATASET_REPO,
+                        "hfDocketRepo": HF_DOCKET_REPO,
                     }
                 )
                 return
@@ -175,7 +179,7 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     else "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
                 )
                 try:
-                    req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/1.0"})
+                    req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/2.0"})
                     with urlopen(req, timeout=10) as resp:
                         body = resp.read()
                     self.send_response(200)
@@ -196,7 +200,7 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     else f"https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
                 )
                 try:
-                    req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/1.0"})
+                    req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/2.0"})
                     with urlopen(req, timeout=10) as resp:
                         body = resp.read()
                     self.send_response(200)
@@ -247,20 +251,28 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                         "SELECT id, created_at, state, claim_json, status, code, reason, fact_key "
                         "FROM claims ORDER BY id DESC LIMIT 100"
                     ).fetchall()
-                items = [
-                    {
-                        "id": r[0],
-                        "created_at": r[1],
-                        "state": r[2],
-                        "claim": json.loads(r[3]),
-                        "status": r[4],
-                        "code": r[5],
-                        "reason": r[6],
-                        "fact_key": r[7],
-                    }
-                    for r in rows
-                ]
-                self._send_json({"docket": items})
+                items = []
+                for r in rows:
+                    cobj = json.loads(r[3])
+                    items.append(
+                        {
+                            "id": r[0],
+                            "created_at": r[1],
+                            "state": r[2],
+                            "claim": cobj,
+                            "message": cobj.get("message") or cobj.get("evidence_summary", ""),
+                            "language": cobj.get("language", "English"),
+                            "channel": cobj.get("channel", "local_physical_evidence"),
+                            "intent": cobj.get("intent") or cobj.get("fact_type", ""),
+                            "matched_places": cobj.get("matched_places", []),
+                            "summary_en": cobj.get("summary_en", ""),
+                            "status": r[4],
+                            "code": r[5],
+                            "reason": r[6],
+                            "fact_key": r[7],
+                        }
+                    )
+                self._send_json({"docket": items, "hf_docket_url": f"https://huggingface.co/datasets/{HF_DOCKET_REPO}"})
                 return
 
             # SPA client-side History API routes -> serve index.html with 200 OK
@@ -278,7 +290,7 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
 
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
-            if parsed.path != "/api/docket":
+            if parsed.path not in ("/api/docket", "/api/civic-intake"):
                 self._send_json({"error": "Not found"}, 404)
                 return
             length = int(self.headers.get("Content-Length", "0"))
@@ -289,6 +301,49 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                 self._send_json({"error": "Invalid JSON"}, 400)
                 return
 
+            # Natural-language multilingual civic submission path
+            if isinstance(payload, dict) and "message" in payload:
+                res = parse_citizen_submission(
+                    str(payload.get("message", "")),
+                    state_hint=str(payload.get("state", "")),
+                    locality_hint=str(payload.get("locality", "")),
+                    source_url=str(payload.get("source_url", "")),
+                )
+                state = res.get("state", "all-india")
+                stored = {
+                    **payload,
+                    "language": res.get("language", "English"),
+                    "channel": res.get("channel", ""),
+                    "intent": res.get("intent", ""),
+                    "matched_places": res.get("matched_places", []),
+                    "summary_en": res.get("summary_en", ""),
+                }
+                if not res.get("accepted"):
+                    with sqlite3.connect(docket_db) as con:
+                        con.execute(
+                            "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
+                            (state, json.dumps(stored, ensure_ascii=False), res["status"], res["code"], res["reason"], res.get("fact_key")),
+                        )
+                    self._send_json(res, status=422)
+                    return
+
+                with sqlite3.connect(docket_db) as con:
+                    existing = con.execute(
+                        "SELECT COUNT(*) FROM claims WHERE state = ? AND fact_key = ? AND status NOT LIKE 'blocked%' AND status NOT LIKE 'rejected%'",
+                        (state, res["fact_key"]),
+                    ).fetchone()[0]
+                    if existing > 0:
+                        res["status"] = "deduplicated_existing_fact"
+                        res["duplicate_count"] = existing + 1
+                        res["reason"] = "Duplicate submission merged idempotently under the same canonical key (zero extra weight granted to coordinated floods)."
+                    con.execute(
+                        "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
+                        (state, json.dumps(stored, ensure_ascii=False), res["status"], "OK", res["reason"], res["fact_key"]),
+                    )
+                self._send_json(res, status=201)
+                return
+
+            # Backward-compatible structured Level-3 fact claim path
             state = str(payload.get("state", "gujarat")).lower()
             valid_ids = known_ids.get(state, set())
             if not valid_ids:
@@ -348,9 +403,4 @@ def serve_workbench(host: str = "127.0.0.1", port: int = 8765) -> None:
     handler = create_app_handler()
     server = ThreadingHTTPServer((host, port), handler)
     print(f"India Open Delimitation workbench running at http://{host}:{port}", flush=True)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    server.serve_forever()

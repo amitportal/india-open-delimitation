@@ -107,16 +107,16 @@ def make_fig1_architecture(out_path: Path) -> None:
         ax.text(x + w / 2, y + h - 2.1, title, ha="center", va="top", fontsize=8.4, fontweight="bold", color=title_color)
         ax.text(x + w / 2, y + h - 5.0, body, ha="center", va="top", fontsize=7.0, color="#1e293b", linespacing=1.30)
 
-    box_draw(1.5, 33, 27, 12.5, "Level 1: All-India Rules", "Population-parity lower houses\n(200k AC / 1M PC, ±10%)\nESRE sparse-region gate\nOverlap-bounded LGD districts", "#e0f2fe", "#0284c7")
-    box_draw(1.5, 18.5, 27, 11.5, "Level 2: Nested State Profile", "Uniform eco-geographic rules:\nHimalayas, Ganga-Kosi, Ghats,\nThar, Archipelagos, 7th-Sched", "#eef2ff", "#4f46e5")
-    box_draw(1.5, 4, 27, 11.5, "Level 3: Local Fact Docket", "Typed physical facts ONLY\n(bridges, ferries, closures, canals)\nIdempotent anti-astroturfing", "#fff7ed", "#ea580c")
+    box_draw(1.5, 33, 27, 12.5, "Tier 1: All-India Constitutional Rules", "Population-equal lower houses\n(200k AC / 1M PC, ±10% parity)\nObjective sparse-frontier proof\nOverlap-bounded district continuity", "#e0f2fe", "#0284c7")
+    box_draw(1.5, 18.5, 27, 11.5, "Tier 2: State Ecological Profiles", "Uniform statewide geography:\nHimalayas, Ganga-Kosi, Ghats,\nThar, Islands & Seventh Schedule", "#eef2ff", "#4f46e5")
+    box_draw(1.5, 4, 27, 11.5, "Tier 3: Open Public Hearings", "13-language citizen submissions\nParsed by open Civic SLM (0.5B)\nVerified local facts & rule debate", "#fff7ed", "#ea580c")
 
-    box_draw(33, 24.5, 29, 21, "Physical + EO Data Backbone", "LGD Borders + Census 2011 PCA\nBharAtlas CWC WRIS Rivers, River\nPolygons, Sub-Basins & Canals (CC0)\nGoogle GEM-15 v1 15m DSM/DTM COGs\nOSM Bridges/Passes + GatiShakti\n2027 EO: TESSERA v2.1 (CC0-1.0)", "#f0fdf4", "#16a34a")
-    box_draw(33, 4, 29, 17, "6-Vector Anti-Abuse Firewall", "1. Zero manual line-editing API\n2. Electoral/party/booth fields blocked\n3. SC/ST blind until post-freeze\n4. Morton EPSG:7755 tie-breaking\n5. ESRE blocks pocket-district abuse\n6. Deduplicated Level-3 fact patches", "#fef2f2", "#dc2626", "#991b1b")
+    box_draw(33, 24.5, 29, 21, "Open Public Geographic Records", "Official Census & LGD Borders\nCWC India-WRIS Rivers, Flood\nChannels, Watersheds & Canals\nStereo Bare-Earth Terrain & Passes\nPublic Bridges, Ferries & Parks\nOpen 2027 Earth Observation Stack", "#f0fdf4", "#16a34a")
+    box_draw(33, 4, 29, 17, "Six Anti-Capture Safeguards", "1. Zero manual line-drawing\n2. Electoral & party data excluded\n3. Blind-until-freeze reservations\n4. Coordinate-based tie-breaking\n5. Physical proof blocks pocket seats\n6. Deduplicated anti-flood hearings", "#fef2f2", "#dc2626", "#991b1b")
 
-    box_draw(67, 34, 31.5, 11.5, "Stage 0–1: ESRE & District MIP", "Coalesce <25k pockets + ESRE gate\nCP-SAT overlap MIP (IoU ≥ 0.55)\nHQ anchors + r·K_PC integer seats", "#f8fafc", "#334155")
-    box_draw(67, 19.5, 31.5, 11.5, "Stage 2–3: AC & PC Solvers", "GP-coarsened spanning-tree + KL/Tabu\nNested PCs (7th Sched cohesion)\nDeterministic Toponymic Naming", "#f8fafc", "#334155")
-    box_draw(67, 4, 31.5, 12.5, "Stage 4: Post-Freeze & Live Web", "Dispersed SC/ST + 1/3 Women rotation\nReCom neutral ensemble + ΔJ cards\nLive Browser Simulator + Shapefiles", "#fefce8", "#ca8a04")
+    box_draw(67, 34, 31.5, 11.5, "Stages 0–1: Isolation & Districts", "Sparse-frontier physical audit\nOverlap-bounded district adjustment\nAnchored HQs & clean seat nesting", "#f8fafc", "#334155")
+    box_draw(67, 19.5, 31.5, 11.5, "Stages 2–3: Assembly & Parliament", "Intact Gram Panchayats & wards\nNatural river & ridge borders\nNested Parliamentary corridors", "#f8fafc", "#334155")
+    box_draw(67, 4, 31.5, 12.5, "Stage 4: Reservations & Audits", "Dispersed SC/ST + 1/3 Women\nNeutral ensemble anti-cracking\nOpen portal, Shapefiles & receipts", "#fefce8", "#ca8a04")
 
     arrow_kw = dict(arrowstyle="-|>,head_length=0.5,head_width=0.3", color="#475569", lw=1.2)
     for y in (39, 24, 9.5):

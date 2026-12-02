@@ -1,6 +1,6 @@
 """Stage 1: Overlap-Constrained District Boundary Adjustment and Integer-AC Allocation.
 
-Implements Resolution 2b and Resolution 3:
+Implements overlap-bounded district adjustment from current LGD borders:
 - Starts from current LGD district borders.
 - Keeps every existing District HQ (and State Capital) anchored in its own district.
 - Allows contiguous whole-subdistrict (or peripheral GP-strip) transfers between

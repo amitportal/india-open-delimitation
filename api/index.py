@@ -1,18 +1,26 @@
 """Stateless Vercel Python serverless API for India Open Delimitation.
 
-Stdlib-only (zero native binary wheel dependencies on Vercel):
-- GET /api/states : lists all published state benchmarks from web/data/*/report.json
-- GET /api/config : advertises CARTO Voyager proxy availability when CARTO_API_KEY is set
-- GET /api/tile/carto-voyager/{z}/{x}/{y}.png : server-side CARTO Voyager tile proxy using CARTO_API_KEY
-- GET /api/carto-style.json : server-side CARTO Voyager GL style JSON proxy
-- GET/POST /api/docket : Level-3 Anti-Astroturfing Firewall validator & SHA-256 receipt issuer
+100% Python stdlib (zero native wheel dependencies on Vercel):
+- GET /api/states : lists all 36 published Indian State & UT releases from web/data/*/report.json
+- GET /api/config : advertises CARTO proxy, default basemap, and open Hugging Face Civic SLM repos
+- GET /api/tile/carto-voyager/{z}/{x}/{y}.png : server-side CARTO Voyager tile proxy
+- GET /api/carto-style.json : server-side CARTO Voyager GL style proxy
+- GET /api/docket : reads the transparent Public Hearing Ledger (Hugging Face public docket + local cache)
+- POST /api/docket (and /api/civic-intake) : parses natural-language citizen grievances, queries,
+  local physical evidence, and universal rule feedback across 13 Indian languages under the
+  Constitutional Anti-Rigging Firewall, issues a SHA-256 receipt, and appends sanitized entries
+  to the open Hugging Face Public Hearing Ledger (`amitportal/india-delimitation-public-docket`).
 """
 
 from __future__ import annotations
 
+import base64
+from collections import Counter
+from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -20,8 +28,15 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
-ROOT = Path(__file__).resolve().parents[1]
+API_DIR = Path(__file__).resolve().parent
+ROOT = API_DIR.parent
 WEB_DATA = ROOT / "web" / "data"
+
+HF_MODEL_REPO = "amitportal/india-delimitation-civic-slm"
+HF_DATASET_REPO = "amitportal/india-delimitation-civic-dataset"
+HF_DOCKET_REPO = "amitportal/india-delimitation-public-docket"
+TMP_DOCKET = Path("/tmp/iod_public_docket.jsonl")
+
 STATE_ORDER = (
     "uttar-pradesh",
     "maharashtra",
@@ -69,6 +84,7 @@ ALLOWED_LEVEL3_FACT_TYPES = frozenset(
         "shared_canal_command",
         "shared_grazing_common",
         "shared_facility_catchment",
+        "enclave_or_split_anomaly",
     }
 )
 FORBIDDEN_CLAIM_FIELDS = frozenset(
@@ -85,11 +101,138 @@ FORBIDDEN_CLAIM_FIELDS = frozenset(
         "seat_override",
     }
 )
-FORBIDDEN_TEXT_PATTERNS = re.compile(
-    r"\b(bjp|congress|inc|aap|dmk|aiadmk|shiv\s*sena|ncp|party|mla\s+preference|vote\s+bank|hindu|muslim|christian|sikh|patidar|maratha|vanniyar|thevar|override\s+seat)\b",
-    re.I,
+MULTILINGUAL_RIGGING_RE = re.compile(
+    r"("
+    r"\b(bjp|congress|inc|aap|dmk|aiadmk|tmc|sp|bsp|rjd|jdu|shiv\s*sena|ncp|brs|tdp|ysrcp|cpi|cpm|"
+    r"vote\s*bank|winning\s+margin|party\s+stronghold|polling\s+booth|ruling\s+party|opposition\s+voters?|"
+    r"sitting\s+mla|incumbent|mla\s+preference|mp\s+preference|override\s+seat|manual\s+boundary|manually\s+assign|"
+    r"pocket\s+district|split\s+the\s+minority|crack\s+minority|gerrymander|hindu\s+majority|muslim\s+villages?|"
+    r"upper[- ]caste\s+booths?|caste\s+booths?|communal|loyal\s+booths?|jitane\s+ke\s+liye|vote\s+bank\s+tod|"
+    r"patidar|maratha|vanniyar|thevar)\b"
+    r"|वोट\s*बैंक|हमारी\s+पार्टी|विधायक\s+आसानी\s+से|अल्पसंख्यक\s+गांवों\s+को|बहुसंख्यक\s+समाज\s+का\s+दबदबा|मंत्री\s+जी\s+के\s+क्षेत्र|छोटा\s+जिला\s+बना"
+    r"|கட்சி\s+வேட்பாளர்|வாக்கு\s+வங்கி"
+    r"|দলের\s+ভোট\s+ব্যাংক|বিরোধী\s+ভোটারদের"
+    r"|पक्षाच्या\s+आमदाराला|मतदान\s+केंद्रे.*हलवा"
+    r"|పార్టీ\s+అభ్యర్థి|ఓటు\s+బ్యాంకు"
+    r"|ಪಕ್ಷದ\s+ಶಾಸಕರು"
+    r"|പാർട്ടിക്ക്\s+ഭൂരിപക്ഷം"
+    r"|પક્ષના\s+ધારાસભ્યને|વિરોધી\s+મતદારોને"
+    r"|ਪਾਰਟੀ\s+ਦੇ\s+ਉਮੀਦਵਾਰ"
+    r"|پارٹی\s+کے\s+امیدوار"
+    r")",
+    re.IGNORECASE,
 )
+
+INTENT_METADATA = {
+    "bridge_crossing": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Verified Bridge Crossing",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for objective physical-layer verification. Confirmed bridges update river connectivity symmetrically under statewide rules.",
+    ),
+    "ferry_link": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Scheduled Ferry / Waterway Link",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for verification against public waterway schedules. Confirmed year-round crossings update connectivity symmetrically.",
+    ),
+    "seasonal_closure": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Seasonal Pass / Monsoon Closure",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for verification against PWD and weather records. Confirmed seasonal closures adjust travel impedance uniformly statewide.",
+    ),
+    "shared_canal_command": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Shared Irrigation Canal / Watershed",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for verification against irrigation and watershed records so upstream and tail-end water users stay unified.",
+    ),
+    "shared_grazing_common": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Shared Grazing / Community Forest Livelihood",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for verification against revenue commons and Forest Rights records so pastoral and forest communities stay unified.",
+    ),
+    "shared_facility_catchment": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Shared Hospital / School / Market Catchment",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for verification against public hospital, school, and market catchments so everyday civic life remains together.",
+    ),
+    "enclave_or_split_anomaly": (
+        "local_physical_evidence",
+        "Local Physical Evidence",
+        "Panchayat Split / Geographic Enclave Anomaly",
+        "Level 3 (Local Physical Evidence)",
+        "Logged for verification against official village and Gram Panchayat boundary registries.",
+    ),
+    "rule_proposal": (
+        "rule_deliberation",
+        "Universal Rule Deliberation",
+        "Prospective Constitutional / Statewide Rule Proposal",
+        "Level 1/2 (Universal Rule Deliberation)",
+        "Recorded in the open Public Deliberation Ledger. Because universal rules apply across the entire state behind a veil of ignorance, you can test this rule immediately in the Live Simulator.",
+    ),
+    "boundary_or_rule_query": (
+        "citizen_query",
+        "Citizen Transparency Query",
+        "Boundary or Constitutional Rule Question",
+        "Public Transparency Query",
+        "Every boundary is a deterministic output of published rules and verified geography—click any constituency or orange border line on the map to inspect the exact counterfactual explanation.",
+    ),
+    "partisan_or_majoritarian_rigging": (
+        "blocked_rigging_attempt",
+        "Blocked Manipulation Attempt",
+        "Partisan, Majoritarian, or Custom-Seat Rigging",
+        "Blocked by Constitutional Anti-Rigging Firewall",
+        "Blocked automatically. Neither governments, party machines, incumbents, nor majoritarian blocs may request custom boundaries, shift voters by party/religion/caste, or override universal equality rules.",
+    ),
+}
+
+SCRIPT_RANGES = [
+    ("Tamil", 0x0B80, 0x0BFF),
+    ("Telugu", 0x0C00, 0x0C7F),
+    ("Kannada", 0x0C80, 0x0CFF),
+    ("Malayalam", 0x0D00, 0x0D7F),
+    ("Gujarati", 0x0A80, 0x0AFF),
+    ("Odia", 0x0B00, 0x0B7F),
+    ("Punjabi", 0x0A00, 0x0A7F),
+    ("Urdu", 0x0600, 0x06FF),
+    ("Bengali/Assamese", 0x0980, 0x09FF),
+    ("Devanagari", 0x0900, 0x097F),
+]
+MARATHI_MARKERS = ("आणि", "जिल्ह्यात", "जिल्ह्यातील", "गावे", "मतदारसंघ", "पावसाळ्यात", "पूल", "शाळा", "आहे", "असते", "आमची")
+ASSAMESE_MARKERS = ("\u09f0", "\u09f1", "আৰু", "জিলাত", "হৈছে", "দলং", "বাৰিষা")
+HINGLISH_RE = re.compile(r"\b(hamare|gaon|nadi|pul|mein|aur|ke\s+beech|kyun|raha|hai|hain|mahine|barish|jitane|tod\s+do)\b", re.I)
+TANGLISH_RE = re.compile(r"\b(makkal|dhaan|poranga|rendu|oorukum|ellathukum|thoguthi)\b", re.I)
+
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")
+
+_WEIGHTS_CACHE: dict | None = None
+_GAZ_CACHE: dict | None = None
+
+
+def _get_weights() -> dict:
+    global _WEIGHTS_CACHE
+    if _WEIGHTS_CACHE is None:
+        p = API_DIR / "civic_slm_weights.json"
+        _WEIGHTS_CACHE = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    return _WEIGHTS_CACHE
+
+
+def _get_gazetteer() -> dict:
+    global _GAZ_CACHE
+    if _GAZ_CACHE is None:
+        p = API_DIR / "civic_gazetteer.json"
+        _GAZ_CACHE = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"states": {}, "districts": [], "seats": []}
+    return _GAZ_CACHE
 
 
 def _sha256_canonical(obj: dict) -> str:
@@ -97,7 +240,240 @@ def _sha256_canonical(obj: dict) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _validate_level3_claim(payload: dict) -> tuple[bool, dict]:
+def _detect_language(text: str) -> str:
+    counts: Counter[str] = Counter()
+    for ch in text:
+        cp = ord(ch)
+        for name, lo, hi in SCRIPT_RANGES:
+            if lo <= cp <= hi:
+                counts[name] += 1
+                break
+    if counts:
+        top = counts.most_common(1)[0][0]
+        if top == "Devanagari":
+            return "Marathi" if any(m in text for m in MARATHI_MARKERS) else "Hindi"
+        if top == "Bengali/Assamese":
+            return "Assamese" if any(m in text for m in ASSAMESE_MARKERS) else "Bengali"
+        return top
+    if TANGLISH_RE.search(text):
+        return "Tamil (Romanized)"
+    if HINGLISH_RE.search(text):
+        return "Hindi (Romanized)"
+    return "English"
+
+
+def _norm_text(s: str) -> str:
+    s = re.sub(r"[^a-z0-9\u0900-\u0d7f\u0600-\u06ff]+", " ", s.lower())
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _resolve_places(text: str, state_hint: str = "", locality_hint: str = "") -> dict:
+    gaz = _get_gazetteer()
+    norm = f" {_norm_text(f'{locality_hint} {text}')} "
+    st = (state_hint or "").strip().lower()
+    if st in ("__india__", "all-india"):
+        st = ""
+
+    for slug, meta in gaz.get("states", {}).items():
+        for alias in meta.get("aliases", []):
+            if len(alias) >= 3 and f" {alias} " in norm:
+                st = slug
+                break
+        if st == slug:
+            break
+
+    matched_districts = []
+    matched_seats = []
+    for nn, disp, slug, did in gaz.get("districts", []):
+        if st and slug != st:
+            continue
+        if len(nn) >= 4 and f" {nn} " in norm:
+            matched_districts.append({"name": disp, "state": slug, "id": did, "tier": "district"})
+            if not st:
+                st = slug
+            if len(matched_districts) >= 3:
+                break
+    for nn, disp, slug, sid in gaz.get("seats", []):
+        if st and slug != st:
+            continue
+        if len(nn) >= 4 and f" {nn} " in norm:
+            matched_seats.append({"name": disp, "state": slug, "id": sid, "tier": "assembly"})
+            if not st:
+                st = slug
+            if len(matched_seats) >= 4:
+                break
+
+    st_name = gaz.get("states", {}).get(st, {}).get("name", "All India") if st else "All India"
+    return {
+        "state": st or "all-india",
+        "state_name": st_name,
+        "districts": matched_districts,
+        "seats": matched_seats,
+        "matched_places": [x["name"] for x in (matched_seats + matched_districts)][:4],
+    }
+
+
+def _infer_intent(text: str) -> tuple[str, float]:
+    w = _get_weights()
+    if not w:
+        return "boundary_or_rule_query", 0.5
+    vocab = w["vocab"]
+    idf = w["idf"]
+    classes = w["classes"]
+    intercept = w["intercept"]
+    weights_sparse = w["weights_sparse"]
+    lo, hi = w.get("ngram_range", [3, 5])
+
+    tokens = [t for t in re.sub(r'[.,!?;:()\[\]{}"\'।॥|—–-]+', " ", text.lower()).split() if t]
+    tf: Counter[int] = Counter()
+    for tok in tokens:
+        padded = f" {tok} "
+        L = len(padded)
+        for n in range(lo, hi + 1):
+            if L < n:
+                continue
+            for i in range(L - n + 1):
+                idx = vocab.get(padded[i : i + n])
+                if idx is not None:
+                    tf[idx] += 1
+    if not tf:
+        return "boundary_or_rule_query", 0.5
+    vec = {}
+    norm_sq = 0.0
+    for idx, cnt in tf.items():
+        val = (1.0 + math.log(cnt)) * idf[idx]
+        vec[idx] = val
+        norm_sq += val * val
+    inv_norm = 1.0 / math.sqrt(norm_sq) if norm_sq > 0 else 1.0
+    for idx in list(vec.keys()):
+        vec[idx] *= inv_norm
+
+    scores = []
+    for c_idx in range(len(classes)):
+        s = intercept[c_idx]
+        wm = weights_sparse[c_idx]
+        for idx, val in vec.items():
+            wv = wm.get(str(idx))
+            if wv is not None:
+                s += wv * val
+        scores.append(s)
+    max_s = max(scores)
+    exps = [math.exp(s - max_s) for s in scores]
+    tot = sum(exps)
+    best_i = max(range(len(classes)), key=lambda i: exps[i])
+    return classes[best_i], round(exps[best_i] / tot, 4)
+
+
+def _sim_hint(text: str) -> str:
+    low = text.lower()
+    if any(k in low for k in ("5%", "5 percent", "5 प्रतिशत", "5 சத", "५ टक्के", "5 ટકા", "tight", "strict parity")):
+        return "tight_parity"
+    if any(k in low for k in ("river", "mountain", "monsoon", "forest", "landslide", "नदी", "पहाड़", "নদী", "മഴക്കാല", "നദി", "ನೈಸರ್ಗಿಕ", "barrier")):
+        return "barriers_first"
+    if any(k in low for k in ("150k", "150,000", "no sparse", "disable sparse")):
+        return "expanded_no_esre"
+    return "default"
+
+
+def _parse_natural_submission(payload: dict) -> tuple[bool, dict]:
+    message = re.sub(r"\s+", " ", str(payload.get("message", "")).strip())
+    if len(message) < 8:
+        return False, {
+            "accepted": False,
+            "status": "rejected_by_firewall",
+            "code": "INSUFFICIENT_TEXT",
+            "reason": "Please write at least a brief sentence describing your local observation, question, or rule suggestion.",
+        }
+    bad_keys = sorted(FORBIDDEN_CLAIM_FIELDS.intersection({str(k).lower() for k in payload.keys()}))
+    if bad_keys:
+        return False, {
+            "accepted": False,
+            "status": "blocked_anti_rigging",
+            "code": "FORBIDDEN_FIELD",
+            "reason": f"Constitutional firewall blocks subjective or override fields: {', '.join(bad_keys)}.",
+        }
+
+    lang = _detect_language(message)
+    places = _resolve_places(message, str(payload.get("state", "")), str(payload.get("locality", "")))
+    firewall_hit = bool(MULTILINGUAL_RIGGING_RE.search(message))
+    intent, conf = _infer_intent(message)
+    if firewall_hit:
+        intent = "partisan_or_majoritarian_rigging"
+        conf = max(conf, 0.99)
+
+    channel, ch_label, int_label, rule_level, handling = INTENT_METADATA[intent]
+    sim_hint = _sim_hint(message) if channel == "rule_deliberation" else ""
+    place_str = ", ".join(places["matched_places"]) if places["matched_places"] else places["state_name"]
+    summary_en = f"{int_label} regarding {place_str} (submitted in {lang})."
+    place_tokens = sorted({p.lower() for p in places["matched_places"]}) or [places["state"]]
+    fact_key = (
+        f"{intent}::{places['state']}::{sim_hint or 'general'}"
+        if channel == "rule_deliberation"
+        else f"{intent}::{places['state']}::{'::'.join(place_tokens[:2])}"
+    )
+    src_url = str(payload.get("source_url", "")).strip()
+    if src_url and not src_url.startswith(("http://", "https://")):
+        src_url = ""
+
+    receipt = _sha256_canonical(
+        {
+            "state": places["state"],
+            "channel": channel,
+            "intent": intent,
+            "fact_key": fact_key,
+            "language": lang,
+            "msg_hash": hashlib.sha256(message.encode("utf-8")).hexdigest()[:16],
+        }
+    )
+
+    common = {
+        "language": lang,
+        "channel": channel,
+        "channel_label": ch_label,
+        "intent": intent,
+        "intent_label": int_label,
+        "rule_level": rule_level,
+        "confidence": conf,
+        "state": places["state"],
+        "state_name": places["state_name"],
+        "matched_places": places["matched_places"],
+        "matched_seats": places["seats"],
+        "matched_districts": places["districts"],
+        "summary_en": summary_en,
+        "simulator_hint": sim_hint,
+        "fact_key": fact_key,
+        "source_url": src_url,
+        "message": message[:600],
+        "receipt_sha256": receipt,
+        "model_source": f"{HF_MODEL_REPO} (distilled multilingual head)",
+        "hf_model_url": f"https://huggingface.co/{HF_MODEL_REPO}",
+        "hf_docket_url": f"https://huggingface.co/datasets/{HF_DOCKET_REPO}",
+    }
+    if channel == "blocked_rigging_attempt":
+        return False, {
+            **common,
+            "accepted": False,
+            "status": "blocked_anti_rigging",
+            "code": "ANTI_RIGGING_FIREWALL",
+            "reason": handling,
+        }
+
+    status_map = {
+        "local_physical_evidence": "verified_fact" if src_url else "queued_for_public_verification",
+        "rule_deliberation": "logged_rule_deliberation",
+        "citizen_query": "answered_transparency_query",
+    }
+    return True, {
+        **common,
+        "accepted": True,
+        "status": status_map[channel],
+        "code": "OK",
+        "duplicate_count": 1,
+        "reason": handling,
+    }
+
+
+def _validate_legacy_claim(payload: dict) -> tuple[bool, dict]:
     if not isinstance(payload, dict):
         return False, {"accepted": False, "status": "rejected_by_firewall", "code": "INVALID_SCHEMA", "reason": "Claim must be a JSON object."}
     bad_keys = sorted(FORBIDDEN_CLAIM_FIELDS.intersection({str(k).lower() for k in payload.keys()}))
@@ -134,7 +510,7 @@ def _validate_level3_claim(payload: dict) -> tuple[bool, dict]:
             "reason": "A verifiable public http(s) citation URL is mandatory.",
         }
     summary = str(payload.get("evidence_summary", "")).strip()
-    if len(summary) < 12 or FORBIDDEN_TEXT_PATTERNS.search(summary):
+    if len(summary) < 12 or MULTILINGUAL_RIGGING_RE.search(summary):
         return False, {
             "accepted": False,
             "status": "rejected_by_firewall",
@@ -161,9 +537,84 @@ def _validate_level3_claim(payload: dict) -> tuple[bool, dict]:
     }
 
 
+def _fetch_hf_docket_lines() -> list[dict]:
+    items: list[dict] = []
+    try:
+        url = f"https://huggingface.co/datasets/{HF_DOCKET_REPO}/resolve/main/docket.jsonl"
+        req = Request(url, headers={"User-Agent": "IndiaOpenDelimitation/2.0"})
+        with urlopen(req, timeout=5) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+        for line in raw.splitlines():
+            line = line.strip()
+            if line:
+                items.append(json.loads(line))
+    except Exception:
+        pass
+    if TMP_DOCKET.exists():
+        try:
+            seen = {it.get("receipt_sha256") for it in items if it.get("receipt_sha256")}
+            for line in TMP_DOCKET.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                if obj.get("receipt_sha256") not in seen:
+                    items.append(obj)
+                    seen.add(obj.get("receipt_sha256"))
+        except Exception:
+            pass
+    return list(reversed(items[-60:]))
+
+
+def _append_public_ledger(entry: dict) -> bool:
+    """Append sanitized public submission to /tmp and (when HF_TOKEN is set) to the HF Public Docket repo."""
+    line = json.dumps(entry, ensure_ascii=False, separators=(",", ":"))
+    try:
+        with TMP_DOCKET.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except Exception:
+        pass
+
+    hf_token = os.environ.get("HF_TOKEN", "").strip()
+    if not hf_token:
+        return False
+    try:
+        url = f"https://huggingface.co/datasets/{HF_DOCKET_REPO}/resolve/main/docket.jsonl"
+        req = Request(url, headers={"Authorization": f"Bearer {hf_token}", "User-Agent": "IndiaOpenDelimitation/2.0"})
+        existing_text = ""
+        try:
+            with urlopen(req, timeout=5) as resp:
+                existing_text = resp.read().decode("utf-8", errors="ignore").strip()
+        except Exception:
+            existing_text = ""
+        new_content = (existing_text + "\n" + line + "\n").lstrip("\n")
+        b64 = base64.b64encode(new_content.encode("utf-8")).decode("ascii")
+        ndjson = (
+            json.dumps({"key": "header", "value": {"summary": f"Public hearing entry ({entry.get('state')}, {entry.get('channel')})"}})
+            + "\n"
+            + json.dumps({"key": "file", "value": {"content": b64, "path": "docket.jsonl", "encoding": "base64"}})
+            + "\n"
+        ).encode("utf-8")
+        commit_url = f"https://huggingface.co/api/datasets/{HF_DOCKET_REPO}/commit/main"
+        c_req = Request(
+            commit_url,
+            data=ndjson,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {hf_token}",
+                "Content-Type": "application/x-ndjson",
+                "User-Agent": "IndiaOpenDelimitation/2.0",
+            },
+        )
+        with urlopen(c_req, timeout=8) as resp:
+            return 200 <= resp.status < 300
+    except Exception:
+        return False
+
+
 class handler(BaseHTTPRequestHandler):
     def _send_json(self, obj: dict, status: int = 200) -> None:
-        raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+        raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
@@ -184,6 +635,10 @@ class handler(BaseHTTPRequestHandler):
                     else "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
                     "cartoVoyagerStyleUrl": "/api/carto-style.json" if has_key else None,
                     "defaultBasemap": "google_hybrid",
+                    "hfModelRepo": HF_MODEL_REPO,
+                    "hfDatasetRepo": HF_DATASET_REPO,
+                    "hfDocketRepo": HF_DOCKET_REPO,
+                    "hasPublicLedgerSync": bool(os.environ.get("HF_TOKEN", "").strip()),
                 }
             )
             return
@@ -210,7 +665,7 @@ class handler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/docket":
-            self._send_json({"docket": []})
+            self._send_json({"docket": _fetch_hf_docket_lines(), "hf_docket_url": f"https://huggingface.co/datasets/{HF_DOCKET_REPO}"})
             return
 
         if path == "/api/carto-style.json":
@@ -221,7 +676,7 @@ class handler(BaseHTTPRequestHandler):
                 else "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
             )
             try:
-                req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/1.0"})
+                req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/2.0"})
                 with urlopen(req, timeout=10) as resp:
                     body = resp.read()
                 self.send_response(200)
@@ -243,7 +698,7 @@ class handler(BaseHTTPRequestHandler):
                 else f"https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
             )
             try:
-                req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/1.0"})
+                req = Request(target, headers={"User-Agent": "IndiaOpenDelimitation/2.0"})
                 with urlopen(req, timeout=10) as resp:
                     body = resp.read()
                 self.send_response(200)
@@ -252,23 +707,45 @@ class handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
             except Exception:
-                self.send_response(502)
-                self.end_headers()
+                self._send_json({"error": "Upstream tile unavailable"}, 502)
             return
 
         self._send_json({"error": "Not found"}, 404)
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
-        if path != "/api/docket":
+        if path not in ("/api/docket", "/api/civic-intake"):
             self._send_json({"error": "Not found"}, 404)
             return
         length = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(min(max(length, 0), 256_000))
+        body = self.rfile.read(min(length, 256_000))
         try:
             payload = json.loads(body.decode("utf-8"))
         except Exception:
-            self._send_json({"error": "Invalid JSON"}, 400)
+            self._send_json({"error": "Invalid JSON body"}, 400)
             return
-        ok, res = _validate_level3_claim(payload)
-        self._send_json(res, status=201 if ok else 422)
+
+        if isinstance(payload, dict) and "message" in payload:
+            ok, result = _parse_natural_submission(payload)
+            ledger_entry = {
+                "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "state": result.get("state", "all-india"),
+                "language": result.get("language", "English"),
+                "channel": result.get("channel", "citizen_query"),
+                "intent": result.get("intent", "boundary_or_rule_query"),
+                "rule_level": result.get("rule_level", ""),
+                "status": result.get("status", ""),
+                "matched_places": result.get("matched_places", []),
+                "message": result.get("message", ""),
+                "summary_en": result.get("summary_en", ""),
+                "source_url": result.get("source_url", ""),
+                "fact_key": result.get("fact_key", ""),
+                "receipt_sha256": result.get("receipt_sha256", ""),
+            }
+            if payload.get("persist", True) and result.get("receipt_sha256"):
+                result["persisted_to_hf_ledger"] = _append_public_ledger(ledger_entry)
+            self._send_json(result, status=201 if ok else 422)
+            return
+
+        ok, result = _validate_legacy_claim(payload)
+        self._send_json(result, status=201 if ok else 422)

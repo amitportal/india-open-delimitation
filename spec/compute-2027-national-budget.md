@@ -13,7 +13,7 @@ This engineering specification quantifies the data volumes, compute budgets, and
 | Rural revenue villages | `~640,000` | LGD reconciled, indivisible atoms |
 | Urban municipal wards / HLB clusters | `~95,000` | Covering all statutory towns & census towns `> 140k` |
 | Total atomic graph nodes (`|V|`) | `~735,000` | Average planar degree `~5.6` (`~2.05 million` edges) |
-| Current LGD districts | `~795` | Starting baseline under Level-1 Resolution 3 |
+| Current LGD districts | `~795` | Starting baseline anchored on official LGD borders |
 | Proposed ACs (at `200,000` nominal) | `~7,250 – 7,350` | Plus certified ESRE sparse seats (`~10–18` nationwide) |
 | Proposed PCs (at `1,000,000` nominal) | `~1,440 – 1,470` | Exact contiguous unions of whole ACs |
 
