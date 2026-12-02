@@ -8,12 +8,13 @@ India Open Delimitation replaces backroom line-drawing with an auditable, consti
 
 ---
 
-## Verified 35-State & UT Full-Atom Benchmarks (`1.011B` Residents · `83.5%` of India)
+## Verified 36-State & UT Full-Atom Benchmarks (`1.211B` Residents · `100.0%` of India)
 
-All 35 releases below are compiled uniformly with **BharAtlas CWC India-WRIS** hydrography/sub-basins (`12` CC0-1.0 GeoParquet layers, `515.6 MB` nationwide) and **Google Research GEM-15 v1** stereo bare-earth terrain/structure height (`548` India `1°×1°` Cloud-Optimized BigTIFF `IFD 4` overviews, `495.8 MB` nationwide, sampled in `< 25 ms`/state via stdlib `zlib` HTTP Range reads).
+All 36 releases below are compiled uniformly with **BharAtlas CWC India-WRIS** hydrography/sub-basins (`12` CC0-1.0 GeoParquet layers, `515.6 MB` nationwide) and **Google Research GEM-15 v1** stereo bare-earth terrain/structure height (`548` India `1°×1°` Cloud-Optimized BigTIFF `IFD 4` overviews, `495.8 MB` nationwide, sampled in `< 25 ms`/state via stdlib `zlib` HTTP Range reads).
 
 | State / UT | Pop. (2011) | Atoms | LGD Dists | ESRE | Mean / Min IoU | ACs (Max Dev) | PCs (Max Dev) | Adj. SC PCs | ReCom $z_{\text{coh}}$ | Frozen SHA-256 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **Uttar Pradesh** | `199,812,341` | `110,030` | `75 → 75` | `0` | `99.85%` / `94.20%` | `1000` (`±9.96%`) | `200` (`±8.16%`) | `0` | `+2.30` | `b766d801...` |
 | **Maharashtra** | `112,374,333` | `46,822` | `36 → 36` | `0` | `100.00%` / `100.00%` | `560` (`±9.77%`) | `112` (`±7.94%`) | `0` | `+3.96` | `30a3f31f...` |
 | **Bihar** | `104,099,452` | `48,025` | `38 → 38` | `0` | `99.43%` / `89.24%` | `520` (`±9.99%`) | `104` (`±6.44%`) | `0` | `+2.35` | `45b097a6...` |
 | **West Bengal** | `91,276,115` | `42,057` | `23 → 23` | `0` | `97.73%` / `59.28%` | `455` (`±9.98%`) | `91` (`±7.12%`) | `0` | `+3.01` | `42a5823f...` |
@@ -49,9 +50,9 @@ All 35 releases below are compiled uniformly with **BharAtlas CWC India-WRIS** h
 | **Andaman & Nicobar Islands** | `380,581` | `740` | `3 → 2` | `1` | `100.00%` / `100.00%` | `3` (`±4.65%`) | `1` (`±0.00%`) | `0` | `0.00` (1 PC) | `95cb8eee...` |
 | **Ladakh** | `274,289` | `243` | `2 → 2` | `2` | `100.00%` / `100.00%` | `2` (ESRE) | `1` (`±0.00%`) | `0` | `0.00` (1 PC) | `6f24514b...` |
 | **Lakshadweep** | `64,473` | `26` | `1 → 1` | `1` | `100.00%` / `100.00%` | `1` (ESRE) | `1` (`±0.00%`) | `0` | `0.00` (1 PC) | `74694bc1...` |
-| **35-State Total** | **`1,011,042,636`** | **`562,293`** | **`707 → 644`** | **`8`** | **`73.4–100.0%`** | **`5,060`** | **`1,013`** | **`0`** | **All Neutral** | **`35` Verified** |
+| **36-State Total** | **`1,210,854,977`** | **`672,323`** | **`782 → 719`** | **`8`** | **`73.4–100.0%`** | **`6,060`** | **`1,213`** | **`0`** | **All Neutral** | **`36` Verified** |
 
-> **Uttar Pradesh (`09`, `199,812,341` residents, `108,384` atoms, `75` districts)** is 100% pre-cached (Esri, OSM, BharAtlas WRIS, GEM-15 v1) and ready for standalone WSL execution via `bash scripts/run_up_and_finalize.sh` to reach **36/36 (100% of India)**.
+> **All 36/36 States & UTs of India (100.0% = `1,210,854,977` Census 2011 residents) are now full-atom solved and independently verified!**
 
 ---
 
@@ -80,6 +81,6 @@ bash scripts/run_up_and_finalize.sh
 # 4. Launch the interactive browser workbench locally
 uv run open-delimitation serve --port 8765
 
-# 5. Run full constitutional anti-abuse, 35-state invariant, SPA routing & SHA-256 shard-replay suite
+# 5. Run full constitutional anti-abuse, 36-state invariant, SPA routing & SHA-256 shard-replay suite
 uv run pytest -v
 ```

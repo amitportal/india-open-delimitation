@@ -17,7 +17,7 @@
       <div class="brand-mark">IOD</div>
       <div>
         <div class="brand-title">India Open Delimitation</div>
-        <div class="brand-sub" id="brandSub">All 36 States &amp; UTs · 35 Full-Atom Solved (1.01B Residents · 83.5% of India) · CWC WRIS + GEM-15</div>
+        <div class="brand-sub" id="brandSub">All 36 States &amp; UTs · 36 Full-Atom Solved (1.21B Residents · 100.0% of India) · CWC WRIS + GEM-15</div>
       </div>
     </a>
     <div class="header-controls">
@@ -26,7 +26,8 @@
         <span>Region</span>
         <select id="stateSelect" aria-label="Select All India or State">
           <option value="__india__">🇮🇳 All India Overview (36 States &amp; UTs)</option>
-          <optgroup label="Full-Atom Verified States &amp; UTs (35 · 1.01B Pop · 83.5% India)">
+          <optgroup label="Full-Atom Verified States &amp; UTs (36 · 1.21B Pop · 100.0% India)">
+            <option value="uttar-pradesh">Uttar Pradesh (199.8M · 75 Dists · 1000 ACs · 200 PCs)</option>
             <option value="maharashtra">Maharashtra (112.4M · 36 Dists · 560 ACs · 112 PCs)</option>
             <option value="bihar">Bihar (104.1M · 38 Dists · 520 ACs · 104 PCs)</option>
             <option value="west-bengal">West Bengal (91.3M · 23 Dists · 455 ACs · 91 PCs)</option>
@@ -63,7 +64,7 @@
             <option value="ladakh">Ladakh (274k · 2 Dists · 2 ACs · 1 PCs · 2 ESRE)</option>
             <option value="lakshadweep">Lakshadweep (64k · 1 Dists · 1 ACs · 1 PCs · 1 ESRE)</option>
           </optgroup>
-          <optgroup id="otherStatesOptGroup" label="Remaining 1 State (Approximation + ECI PCs)"></optgroup>
+          <optgroup id="otherStatesOptGroup" label="All 36 States &amp; UTs Full-Atom Verified"></optgroup>
         </select>
       </label>
       <a class="nav-link state-nav" data-section="studio" href="#studio">Map &amp; Compare</a>
@@ -99,7 +100,7 @@
         <div class="kpi"><div class="kpi-label" id="indKpiPopLbl">India Population (Census 2011)</div><div class="kpi-val" id="indKpiPop">—</div><div class="kpi-note" id="indKpiPopNote">All 36 States &amp; UTs</div></div>
         <div class="kpi"><div class="kpi-label">Lok Sabha (Current → Approx.)</div><div class="kpi-val" id="indKpiPc">—</div><div class="kpi-note" id="indKpiPcNote">Current 543 frozen on 1971 Census</div></div>
         <div class="kpi"><div class="kpi-label">State Assemblies (Current → Approx.)</div><div class="kpi-val" id="indKpiAc">—</div><div class="kpi-note" id="indKpiAcNote">Current 4,123 elected MLAs</div></div>
-        <div class="kpi"><div class="kpi-label">Full-Atom Solved Coverage</div><div class="kpi-val" id="indKpiSolved">35/36 States &amp; UTs</div><div class="kpi-note" id="indKpiSolvedNote">1.01B residents (83.5%) · 707 LGD districts</div></div>
+        <div class="kpi"><div class="kpi-label">Full-Atom Solved Coverage</div><div class="kpi-val" id="indKpiSolved">36/36 States &amp; UTs</div><div class="kpi-note" id="indKpiSolvedNote">1.21B residents (100.0%) · 782 LGD districts</div></div>
         <div class="kpi"><div class="kpi-label">Implied Mean PC Quota</div><div class="kpi-val" id="indKpiPcQuota">—</div><div class="kpi-note" id="indKpiAcQuota">—</div></div>
         <div class="kpi"><div class="kpi-label">Nesting &amp; Neutrality</div><div class="kpi-val" id="indKpiRatio">5 ACs / PC</div><div class="kpi-note">Zero manual line-drawing · AGPL-3.0</div></div>
       </section>
@@ -162,7 +163,7 @@
 
         <aside class="inspector-panel">
           <div class="card">
-            <div class="eyebrow">35 Full-Atom Verified Releases (83.5% of India) · Click to Launch</div>
+            <div class="eyebrow">36 Full-Atom Verified Releases (100.0% of India) · Click to Launch</div>
             <h2>Deep-Solved Pan-India Showcase</h2>
             <p class="muted">Every release below solves full village/town/ward atoms with 100% population conservation, BharAtlas CWC India-WRIS rivers/sub-basins, Google GEM-15 v1 stereo terrain, ESRE audit, ReCom certification, and live browser re-simulation.</p>
             <div id="deepSolvedCards" class="deep-cards-grid"></div>
@@ -174,8 +175,8 @@
               <input type="search" id="indiaSearch" placeholder="Filter state or UT (e.g., Bihar, Kerala, Ladakh, Delhi)...">
               <select id="indiaFilterMode">
                 <option value="all">All 36 States &amp; UTs</option>
-                <option value="deep">35 Full-Atom Solved</option>
-                <option value="approx">1 Approx. + ECI PCs</option>
+                <option value="deep">36 Full-Atom Solved</option>
+                <option value="approx">0 Approx. + ECI PCs</option>
               </select>
             </div>
             <div class="table-wrap tall">

@@ -1,4 +1,4 @@
-"""End-to-end invariant audits for all 35 empirical state & UT releases (1011.04M Census 2011 residents, 83.5% of India)."""
+"""End-to-end invariant audits for all 36 empirical state & UT releases (1210.85M Census 2011 residents, 100.0% of India)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from open_delimitation.pipeline import verify_release
 
 STATE_EXPECTATIONS = [
     # (key, expected_pop, expected_districts, expected_acs, expected_pcs, expected_esre_count)
+    ("uttar-pradesh", 199_812_341, 75, 1000, 200, 0),
     ("maharashtra", 112_374_333, 36, 560, 112, 0),
     ("bihar", 104_099_452, 38, 520, 104, 0),
     ("west-bengal", 91_276_115, 23, 455, 91, 0),

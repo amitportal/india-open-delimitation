@@ -29,7 +29,8 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         r_states = requests.get(f"{base}/api/states", timeout=5)
         assert r_states.status_code == 200
         keys = {s["key"] for s in r_states.json()["states"]}
-        expected_35 = {
+        expected_36 = {
+            "uttar-pradesh",
             "maharashtra",
             "bihar",
             "west-bengal",
@@ -66,8 +67,8 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
             "ladakh",
             "lakshadweep",
         }
-        assert len(keys) == 35
-        assert expected_35 == keys
+        assert len(keys) == 36
+        assert expected_36 == keys
 
         r_rj = requests.get(f"{base}/api/state/bihar", timeout=5)
         assert r_rj.status_code == 200
@@ -97,7 +98,7 @@ def test_web_api_spa_routing_and_anti_astroturfing_docket(tmp_path: Path) -> Non
         assert r_ind.status_code == 200
         ind = r_ind.json()
         assert ind["total_states_uts"] == 36
-        assert ind["deep_solved_count"] == 35
+        assert ind["deep_solved_count"] == 36
 
         # 1. Direct seat override must be blocked with 422
         bad_claim = {
