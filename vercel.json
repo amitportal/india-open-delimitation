@@ -9,7 +9,8 @@
     }
   },
   "redirects": [
-    { "source": "/paper.pdf", "destination": "/amit-kumar-india-open-delimitation.pdf", "permanent": true }
+    { "source": "/paper.pdf", "destination": "https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf", "permanent": false },
+    { "source": "/amit-kumar-india-open-delimitation.pdf", "destination": "https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf", "permanent": false }
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
@@ -23,13 +24,6 @@
       "source": "/data/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=86400" }
-      ]
-    },
-    {
-      "source": "/amit-kumar-india-open-delimitation.pdf",
-      "headers": [
-        { "key": "Content-Type", "value": "application/pdf" },
-        { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]
     }
   ]

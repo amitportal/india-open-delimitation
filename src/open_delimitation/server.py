@@ -280,6 +280,11 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                 self._send_file(web_dir / "index.html")
                 return
 
+            # Single source of truth for the research paper PDF
+            if path in ("/amit-kumar-india-open-delimitation.pdf", "/paper.pdf"):
+                self._send_file(ROOT_DIR / "paper" / "amit-kumar-india-open-delimitation.pdf")
+                return
+
             # Static files under web/
             rel = path.lstrip("/")
             target = (web_dir / rel).resolve()
