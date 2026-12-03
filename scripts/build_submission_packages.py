@@ -162,7 +162,7 @@ REFERENCES_APA = [
     "Feng, Z., & Cambridge Earth Observation Group. (2026). TESSERA: Temporal embeddings of surface spectra for Earth representation and analysis (v2.1). University of Cambridge. https://geotessera.org",
     "Habermas, J. (1996). Between facts and norms: Contributions to a discourse theory of law and democracy (W. Rehg, Trans.). Cambridge, MA: MIT Press.",
     "Iyer, L., & Reddy, M. (2013). Redrawing the lines: Did political incumbents influence electoral redistricting in the world's largest democracy? Harvard Business School Working Paper 14-051.",
-    "Kumar, A. (2026). Replication data for: Constitutional by commitment — Rule-bound delimitation across India's thirty-six states and union territories (v2). Harvard Dataverse. https://doi.org/10.7910/DVN/2ONWIA",
+    "Kumar, A. (2026). Replication data for: Constitutional by commitment — Rule-bound delimitation across India's thirty-six states and union territories. Harvard Dataverse. https://doi.org/10.7910/DVN/2ONWIA",
     "McCartan, C., & Imai, K. (2023). Sequential Monte Carlo for sampling balanced and compact redistricting plans. Annals of Applied Statistics, 17(4), 3300–3323.",
     "McMillan, A. (2000). Delimitation, democracy, and end of constitutional freeze. Economic and Political Weekly, 35(15), 1271–1276.",
     "Ministry of Agriculture & Farmers Welfare. (2025). Agmarknet regulated Agricultural Produce Market Committee (APMC) geolocation directory. Open Government Data Platform India (data.gov.in).",

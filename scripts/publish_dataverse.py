@@ -1,9 +1,9 @@
-"""Package and publish the v2 36-State Open Replication Archive to Harvard Dataverse.
+"""Package and publish the 36-State Open Replication Archive to Harvard Dataverse.
 
 Reads HARVARD_DATAVERSE_API_TOKEN and HARVARD_DATAVERSE_EMAIL from .env, stages compact
-(<350 MB) zstd-compressed tarballs, creates/publishes the `india_open_delimitation`
-collection under `harvard` if needed, creates & publishes the v2 dataset, verifies public
-unauthenticated access, and writes data/dataverse-manifest.json for `open-delimitation fetch`.
+tar.gz archives, creates/publishes the `india_open_delimitation` collection under `harvard`
+if needed, creates & publishes the dataset, verifies public access, and writes
+data/dataverse-manifest.json for `open-delimitation fetch`.
 """
 
 from __future__ import annotations
@@ -26,20 +26,20 @@ STAGING_DIR = Path("runs/dataverse-staging")
 MANIFEST_OUT = Path("data/dataverse-manifest.json")
 
 REGIONAL_GROUPS: dict[str, list[str]] = {
-    "datapacks-part1a-uttar-pradesh-v2.tar.gz": [
+    "datapacks-part1a-uttar-pradesh.tar.gz": [
         "uttar-pradesh",
     ],
-    "datapacks-part1b-north-central-v2.tar.gz": [
+    "datapacks-part1b-north-central.tar.gz": [
         "madhya-pradesh", "bihar", "rajasthan", "delhi", "haryana",
         "punjab", "chandigarh", "uttarakhand", "himachal", "jammu-kashmir", "ladakh",
     ],
-    "datapacks-part2a-west-v2.tar.gz": [
+    "datapacks-part2a-west.tar.gz": [
         "maharashtra", "gujarat", "dnhdd", "goa",
     ],
-    "datapacks-part2b-south-v2.tar.gz": [
+    "datapacks-part2b-south.tar.gz": [
         "karnataka", "andhra-pradesh", "telangana", "tamilnadu", "kerala", "puducherry", "lakshadweep",
     ],
-    "datapacks-part3-east-northeast-islands-v2.tar.gz": [
+    "datapacks-part3-east-northeast-islands.tar.gz": [
         "west-bengal", "odisha", "jharkhand", "chhattisgarh", "assam", "sikkim",
         "arunachal", "nagaland", "manipur", "mizoram", "tripura", "meghalaya", "andaman-nicobar",
     ],
@@ -85,9 +85,9 @@ def stage_archives() -> list[tuple[Path, str, list[str]]]:
             _tar_gz(out_p, Path("runs/datapacks"), states)
         staged.append((out_p, f"Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for {', '.join(states)}.", ["Data"]))
 
-    ref_p = STAGING_DIR / "public-reference-layers-v2.tar.gz"
+    ref_p = STAGING_DIR / "public-reference-layers.tar.gz"
     if not ref_p.exists():
-        print("Staging public-reference-layers-v2.tar.gz...", flush=True)
+        print("Staging public-reference-layers.tar.gz...", flush=True)
         _tar_gz(
             ref_p,
             Path("runs/public-sources"),
@@ -100,16 +100,16 @@ def stage_archives() -> list[tuple[Path, str, list[str]]]:
         )
     staged.append((ref_p, "Slim firewall-clean public reference tables: LGD Gram Panchayat crosswalk, DAHD 20th Livestock Census, Data.gov.in/Agmarknet APMC markets, and NIC Health/UDISE Secondary School service hubs.", ["Data"]))
 
-    rel_p = STAGING_DIR / "verified-36state-releases-v2.tar.gz"
+    rel_p = STAGING_DIR / "verified-36state-releases.tar.gz"
     if not rel_p.exists():
-        print("Staging verified-36state-releases-v2.tar.gz...", flush=True)
+        print("Staging verified-36state-releases.tar.gz...", flush=True)
         rel_dirs = sorted(p.name for p in Path("runs/releases").glob("*-v1") if p.is_dir())
         _tar_gz(rel_p, Path("runs/releases"), rel_dirs)
-    staged.append((rel_p, "Verified v2 delimitation releases across all 36 Indian States & UTs: districts, Assembly & Parliamentary GeoJSONs, counterfactual boundary explanations, ESRE certificates, ReCom neutral ensemble audits, and post-freeze reservations.", ["Data"]))
+    staged.append((rel_p, "Verified delimitation releases across all 36 Indian States & UTs: districts, Assembly & Parliamentary GeoJSONs, counterfactual boundary explanations, ESRE certificates, ReCom neutral ensemble audits, and post-freeze reservations.", ["Data"]))
 
     # Provenance & live upstream URLs catalog
     prov = {
-        "schema_version": "india-open-delimitation-provenance-v2",
+        "schema_version": "india-open-delimitation-provenance-v1",
         "license": "CC-BY-4.0 / CC0-1.0 upstream public sources; AGPL-3.0 code",
         "code_repository": "https://github.com/amitportal/india-open-delimitation",
         "live_portal": "https://india-open-delimitation.vercel.app",
@@ -143,7 +143,7 @@ def stage_archives() -> list[tuple[Path, str, list[str]]]:
 
     readme_p = STAGING_DIR / "README-REPLICATION.md"
     readme_p.write_text(
-        """# India Open Delimitation v2 — All-36-State Open Replication Archive
+        """# India Open Delimitation — All-36-State Open Replication Archive
 
 This dataset provides complete, firewall-verified, SHA-256-hashed replication inputs and verified outputs for **all 36 Indian States and Union Territories** (1,210,854,977 Census 2011 residents, 6,060 Assembly constituencies, 1,213 Parliamentary constituencies).
 
@@ -314,7 +314,7 @@ def main() -> None:
                                 "typeName": "title",
                                 "multiple": False,
                                 "typeClass": "primitive",
-                                "value": "Replication Data for: Constitutional by Commitment — Rule-Bound Delimitation Across India's Thirty-Six States and Union Territories (v2)",
+                                "value": "Replication Data for: Constitutional by Commitment — Rule-Bound Delimitation Across India's Thirty-Six States and Union Territories",
                             },
                             {
                                 "typeName": "author",
@@ -443,7 +443,7 @@ def main() -> None:
 
     doi_bare = pid.replace("doi:", "")
     manifest = {
-        "schema_version": "dataverse-manifest-v2",
+        "schema_version": "dataverse-manifest-v1",
         "collection_alias": parent_alias,
         "doi": pid,
         "doi_url": f"https://doi.org/{doi_bare}",

@@ -1,12 +1,12 @@
 # 2027 National Datapack, Governance-LULC & Compute Cost Specification
 
-This engineering specification documents: (1) the **verified v2 single-workstation all-36-state benchmark** already completed across all `1,210,854,977` Census 2011 residents and archived permanently on Harvard Dataverse (`https://doi.org/10.7910/DVN/2ONWIA`), and (2) the **Post-2027 Census + TESSERA v2.1** data volumes, compute budgets, and cloud/volunteer costs required to rerun India Open Delimitation nationwide immediately upon Census 2027 release.
+This engineering specification documents: (1) the **verified single-workstation all-36-state benchmark** already completed across all `1,210,854,977` Census 2011 residents and archived permanently on Harvard Dataverse (`https://doi.org/10.7910/DVN/2ONWIA`), and (2) the **Post-2027 Census + TESSERA v2.1** data volumes, compute budgets, and cloud/volunteer costs required to rerun India Open Delimitation nationwide immediately upon Census 2027 release.
 
 ---
 
-## 1. Spatial & Population Scale (v2 Verified vs. Post-2027 Projection)
+## 1. Spatial & Population Scale (Verified Census 2011 vs. Post-2027 Projection)
 
-| Quantity | v2 Verified (Census 2011) | Post-2027 Projected (Census 2027) | Notes |
+| Quantity | Verified (Census 2011) | Post-2027 Projected (Census 2027) | Notes |
 |---|---:|---:|---|
 | Sovereign terrestrial area | `3,287,263 km²` | `3,287,263 km²` | `32.87 billion` pixels at `10 m` resolution |
 | Total resident population | `1,210,854,977` | `~1.44 – 1.47 billion` | Exact counts supplied by ORGI digital PCA |
@@ -49,7 +49,7 @@ To produce the **14-Class Good-Governance Assembly LULC Taxonomy** (`spec/lulc-n
 
 ---
 
-## 4. Verified v2 Single-Workstation All-36-State Benchmark
+## 4. Verified Single-Workstation All-36-State Benchmark
 
 - **Observed Host:** `18` logical CPU threads, `15 GiB` RAM, commodity Linux workstation (zero GPUs required).
 - **Verified End-to-End 36-State Run:** All 36 States & Union Territories (`1,210,854,977` residents, `673,820` atoms, `6,060` ACs, `1,213` PCs, `16,368` explanation cards, `224,429` public APMC/Health/Secondary-School hubs) compiled from 100% open public sources, solved, verified, and exported in **`~55 minutes` total wall-clock** (`0.3 s` Lakshadweep to `299.2 s` Madhya Pradesh; Uttar Pradesh `109,841` units in `202.2 s`), peaking below `6 GiB` RAM.

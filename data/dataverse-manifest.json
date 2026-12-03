@@ -1,5 +1,5 @@
 {
-  "schema_version": "dataverse-manifest-v2",
+  "schema_version": "dataverse-manifest-v1",
   "collection_alias": "india_open_delimitation",
   "doi": "doi:10.7910/DVN/2ONWIA",
   "doi_url": "https://doi.org/10.7910/DVN/2ONWIA",
@@ -8,7 +8,7 @@
   "published": true,
   "files": [
     {
-      "filename": "datapacks-part1a-uttar-pradesh-v2.tar.gz",
+      "filename": "datapacks-part1a-uttar-pradesh.tar.gz",
       "datafile_id": 14506899,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506899",
       "size_bytes": 83348709,
@@ -16,7 +16,7 @@
       "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for uttar-pradesh."
     },
     {
-      "filename": "datapacks-part1b-north-central-v2.tar.gz",
+      "filename": "datapacks-part1b-north-central.tar.gz",
       "datafile_id": 14506905,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506905",
       "size_bytes": 475096868,
@@ -24,7 +24,7 @@
       "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for madhya-pradesh, bihar, rajasthan, delhi, haryana, punjab, chandigarh, uttarakhand, himachal, jammu-kashmir, ladakh."
     },
     {
-      "filename": "datapacks-part2a-west-v2.tar.gz",
+      "filename": "datapacks-part2a-west.tar.gz",
       "datafile_id": 14506906,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506906",
       "size_bytes": 191540934,
@@ -32,7 +32,7 @@
       "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for maharashtra, gujarat, dnhdd, goa."
     },
     {
-      "filename": "datapacks-part2b-south-v2.tar.gz",
+      "filename": "datapacks-part2b-south.tar.gz",
       "datafile_id": 14506907,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506907",
       "size_bytes": 133818923,
@@ -40,7 +40,7 @@
       "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for karnataka, andhra-pradesh, telangana, tamilnadu, kerala, puducherry, lakshadweep."
     },
     {
-      "filename": "datapacks-part3-east-northeast-islands-v2.tar.gz",
+      "filename": "datapacks-part3-east-northeast-islands.tar.gz",
       "datafile_id": 14506908,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506908",
       "size_bytes": 212820721,
@@ -49,14 +49,14 @@
     },
     {
       "filename": "DATA-PROVENANCE-AND-LIVE-URLS.json",
-      "datafile_id": 14506911,
-      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506911",
-      "size_bytes": 7299,
-      "sha256": "0250204391e53991726813478716efed397e71549730544a56de4eed3ff47a58",
+      "datafile_id": 14506917,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506917",
+      "size_bytes": 7275,
+      "sha256": "5e04b47f07f469a03dc360bf6525eb451121827e7c6016ace2c47ccd9c7c47fa",
       "description": "Machine-readable upstream live URLs, anti-rigging exclusions, and SHA-256 checksums for full replication."
     },
     {
-      "filename": "public-reference-layers-v2.tar.gz",
+      "filename": "public-reference-layers.tar.gz",
       "datafile_id": 14506909,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506909",
       "size_bytes": 12265272,
@@ -65,19 +65,19 @@
     },
     {
       "filename": "README-REPLICATION.md",
-      "datafile_id": 14506912,
-      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506912",
-      "size_bytes": 870,
-      "sha256": "373ee515d9461736fa9335e2a9d9c396fcb3aaf54695e40c12c0b8fbb2d8b34a",
+      "datafile_id": 14506918,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506918",
+      "size_bytes": 867,
+      "sha256": "7cefda9df09c787c7ba552daa3c4b1ad4d5ac6aa59fa6594526772a12ee97c1e",
       "description": "Step-by-step replication guide using the open-delimitation CLI."
     },
     {
-      "filename": "verified-36state-releases-v2.tar.gz",
+      "filename": "verified-36state-releases.tar.gz",
       "datafile_id": 14506910,
       "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506910",
       "size_bytes": 118597054,
       "sha256": "4be85ba44574b4a9a66187e6679f32b2c752f638a1c21144ff13a9e2ffda9352",
-      "description": "Verified v2 delimitation releases across all 36 Indian States & UTs: districts, Assembly & Parliamentary GeoJSONs, counterfactual boundary explanations, ESRE certificates, ReCom neutral ensemble audits, and post-freeze reservations."
+      "description": "Verified delimitation releases across all 36 Indian States & UTs: districts, Assembly & Parliamentary GeoJSONs, counterfactual boundary explanations, ESRE certificates, ReCom neutral ensemble audits, and post-freeze reservations."
     }
   ]
 }

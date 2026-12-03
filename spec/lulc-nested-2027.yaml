@@ -1,4 +1,4 @@
-schema_version: "lulc-nested-2027-v2"
+schema_version: "lulc-nested-2027-v1"
 title: "Good-Governance Assembly LULC Taxonomy & TESSERA v2.1 Earth Observation Stack for Indian Delimitation"
 spatial_resolution_m: 10
 projection_epsg: 7755
@@ -24,7 +24,7 @@ architectural_principles:
     - "Self-reported executive/panchayat survey scores (e.g., Mission Antyodaya survey indices) are excluded from boundary scoring because local officials can inflate or deflate self-reported indicators."
     - "All electoral, party, booth, voter-roll, religious, and non-statutory caste attributes are blocked by the constitutional Data Firewall."
 
-operational_2026_v2_stack:
+operational_2026_stack:
   description: >
     Verified pan-India public physical & statutory layers used in the 2011-base 36-state empirical
     benchmark (zero private local files, zero self-reported survey scores, archived openly on

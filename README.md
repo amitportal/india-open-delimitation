@@ -65,11 +65,11 @@ Every jurisdiction in India—spanning **1,210,854,977 Census 2011 residents** a
 
 ---
 
-## Data Provenance: Used Today (v2) vs. Post-2027 Census + TESSERA v2.1 Roadmap
+## Data Provenance: Used Today vs. Post-2027 Census + TESSERA v2.1 Roadmap
 
-Every input in the v2 pipeline is **100% open public data** with zero private local files and zero riggable self-reported village surveys (Mission Antyodaya survey scores are excluded by design; electoral returns, booth tallies, and religious/non-statutory caste fields are hard-blocked by the Constitutional Data Firewall):
+Every input in the pipeline is **100% open public data** with zero private local files and zero riggable self-reported village surveys (Mission Antyodaya survey scores are excluded by design; electoral returns, booth tallies, and religious/non-statutory caste fields are hard-blocked by the Constitutional Data Firewall):
 
-- **Tier A — Used Today in the Verified v2 36-State Pipeline:**
+- **Tier A — Used Today in the Verified 36-State Pipeline:**
   - *Census & Admin Geography:* Esri India Living Atlas `IAB2024` village/town boundaries & ORGI Census 2011 PCA counts, Local Government Directory (LGD) Gram Panchayat crosswalk (`468,462` links), and BharAtlas LGD AC/PC reference layers.
   - *Physical Barriers & Terrain:* Central Water Commission (CWC) India-WRIS rivers, basins, reservoirs, and irrigation canals via BharAtlas CC0/CC-BY GeoParquets; Google Research `GEM-15` 15m bare-earth stereo DEM; OpenStreetMap bridges, ferries, and highways.
   - *Ecology, Livelihoods & Asymmetric Hub–Hinterland Catchments:* MoEFCC Wildlife Sanctuaries, Eco-Sensitive Zones (ESZ buffers vs. Protected Cores), and CRZ 2019 coastal zones; GSI NGDR coal & mineral belts; PMGSY Habitations; DAHD 20th Livestock Census (`470,162` villages); and **`224,429` physical public service hubs** (`1,858` unique geocoded Data.gov.in / Agmarknet APMC mandis, `21,066` NIC HealthGIS PHC/CHC/Taluk/District Hospitals, and `201,505` UDISE+ secondary/higher-secondary schools) that bind rural villages to their market town (*"No Market-Town Donuts"*).

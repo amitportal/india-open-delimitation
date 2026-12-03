@@ -1,4 +1,4 @@
-"""Memory-safe v2 batch runner for all 36 Indian States & Union Territories.
+"""Memory-safe batch runner for all 36 Indian States & Union Territories.
 
 Runs medium/small states with 3 parallel subprocess workers and mega-states sequentially
 (peak RAM < 5 GiB on a 15 GiB host), verifying every release with `open-delimitation verify`.
@@ -95,7 +95,7 @@ def main() -> None:
     failures: list[tuple[str, str]] = []
 
     print(
-        f"=== Starting v2 batch run: {len(small_todo)} small/medium ({args.workers} workers) + {len(mega_todo)} mega-states (seq) ===",
+        f"=== Starting 36-state batch run: {len(small_todo)} small/medium ({args.workers} workers) + {len(mega_todo)} mega-states (seq) ===",
         flush=True,
     )
 

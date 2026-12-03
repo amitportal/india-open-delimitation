@@ -279,7 +279,7 @@ def _make_cf1_png(cf1: dict[str, Any], out_png: Path) -> None:
         ax2,
         cf1["v2_geoms"],
         cf1["river_geoms"],
-        title=f"Living-Geography v2 Protocol ({cf1['k']} Parity ACs)\nFollows CWC India-WRIS river barrier · GP splits: {v_gps}",
+        title=f"Living-Geography Protocol ({cf1['k']} Parity ACs)\nFollows CWC India-WRIS river barrier · GP splits: {v_gps}",
     )
     fig.suptitle("Counterfactual 1: Geography-Blind Redistricting vs. Living-Geography Delimitation", fontweight="bold", fontsize=10.5, y=0.99)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
@@ -362,7 +362,7 @@ def _make_cf3_png(cf3: dict[str, Any], out_png: Path) -> None:
         ax2,
         cf3["v2_geoms"],
         hub_pts=cf3["apmc_pts"],
-        title=f"Asymmetric v2 APMC/Health Catchment ({cf3['k']} ACs)\nHub–hinterland kept: {v_hub:.0f}% · Shared APMC kept: {v_apmc:.0f}% (red stars = APMC)",
+        title=f"Asymmetric APMC/Health Catchment ({cf3['k']} ACs)\nHub–hinterland kept: {v_hub:.0f}% · Shared APMC kept: {v_apmc:.0f}% (red stars = APMC)",
     )
     fig.suptitle("Counterfactual 3: Why Naive Land-Cover Similarity Fails vs. Asymmetric Market–Hinterland Cohesion", fontweight="bold", fontsize=10.2, y=0.99)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
@@ -371,7 +371,7 @@ def _make_cf3_png(cf3: dict[str, Any], out_png: Path) -> None:
 
 
 def _make_cf4_png(out_png: Path) -> None:
-    """Counterfactual 4: Current Frozen Lok Sabha Malapportionment vs. v2 Parity & Zero Adjacent SC PCs."""
+    """Counterfactual 4: Current Frozen Lok Sabha Malapportionment vs. Equal-Vote Parity & Zero Adjacent SC PCs."""
     summary = json.loads(Path("web/data/india/summary.json").read_text(encoding="utf-8"))
     rows = [s for s in summary["states"] if s.get("current_pc_seats", 0) >= 2]
     rows.sort(key=lambda s: -(s["pop_2011"] / max(1, s["current_pc_seats"])))
@@ -383,7 +383,7 @@ def _make_cf4_png(out_png: Path) -> None:
     prop_ratio = [r["pop_2011"] / max(1, r["proposed_pc_2011"]) / 1e6 for r in top_bot][::-1]
     y = np.arange(len(names))
     ax1.barh(y + 0.18, cur_ratio, height=0.35, color="#dc2626", alpha=0.80, label="Current 1971-Frozen Lok Sabha (M / MP)")
-    ax1.barh(y - 0.18, prop_ratio, height=0.35, color="#0284c7", alpha=0.88, label="v2 Equal-Vote Protocol (1.0M / MP)")
+    ax1.barh(y - 0.18, prop_ratio, height=0.35, color="#0284c7", alpha=0.88, label="Equal-Vote Protocol (1.0M / MP)")
     ax1.axvline(1.0, color="#0f172a", ls="--", lw=1.0)
     ax1.set_yticks(y)
     ax1.set_yticklabels(names, fontsize=7.0)
@@ -437,7 +437,7 @@ def _make_paper_composite_pdf(cf1: dict[str, Any], cf3: dict[str, Any], ar_27: l
     gs00 = gs[0, 0].subgridspec(1, 2, wspace=0.05)
     ax1a, ax1b = fig.add_subplot(gs00[0, 0]), fig.add_subplot(gs00[0, 1])
     _plot_seats(ax1a, cf1["blind_geoms"], cf1["river_geoms"], title=f"(a1) Blind ({cf1['district']})\nRiv. straddled: {cf1['blind_stats'][1]}, GP spl: {cf1['blind_stats'][2]}")
-    _plot_seats(ax1b, cf1["v2_geoms"], cf1["river_geoms"], title=f"(a2) Living-Geo v2\nRiv. straddled: {cf1['v2_stats'][1]}, GP spl: {cf1['v2_stats'][2]}")
+    _plot_seats(ax1b, cf1["v2_geoms"], cf1["river_geoms"], title=f"(a2) Living-Geo Protocol\nRiv. straddled: {cf1['v2_stats'][1]}, GP spl: {cf1['v2_stats'][2]}")
 
     # Top-right: CF2 Arunachal 27 vs ESRE 8
     gs01 = gs[0, 1].subgridspec(1, 2, wspace=0.05)
@@ -466,7 +466,7 @@ def _make_paper_composite_pdf(cf1: dict[str, Any], cf3: dict[str, Any], ar_27: l
     gs10 = gs[1, 0].subgridspec(1, 2, wspace=0.05)
     ax3a, ax3b = fig.add_subplot(gs10[0, 0]), fig.add_subplot(gs10[0, 1])
     _plot_seats(ax3a, cf3["naive_geoms"], hub_pts=cf3["apmc_pts"], title=f"(c1) Naive LULC Donut\nHub-rural kept: {cf3['naive_stats'][0]:.0f}%")
-    _plot_seats(ax3b, cf3["v2_geoms"], hub_pts=cf3["apmc_pts"], title=f"(c2) Asymmetric APMC v2\nHub-rural kept: {cf3['v2_stats'][0]:.0f}% (stars=APMC)")
+    _plot_seats(ax3b, cf3["v2_geoms"], hub_pts=cf3["apmc_pts"], title=f"(c2) Asymmetric APMC\nHub-rural kept: {cf3['v2_stats'][0]:.0f}% (stars=APMC)")
 
     # Bottom-right: CF4 Malapportionment comparison bars
     ax4 = fig.add_subplot(gs[1, 1])
@@ -479,7 +479,7 @@ def _make_paper_composite_pdf(cf1: dict[str, Any], cf3: dict[str, Any], ar_27: l
     pro_r = [r["pop_2011"] / max(1, r["proposed_pc_2011"]) / 1e6 for r in top_bot][::-1]
     y = np.arange(len(names))
     ax4.barh(y + 0.18, cur_r, height=0.34, color="#dc2626", alpha=0.80, label="Current Frozen (1971)")
-    ax4.barh(y - 0.18, pro_r, height=0.34, color="#0284c7", alpha=0.88, label="v2 Equal Parity (1.0M)")
+    ax4.barh(y - 0.18, pro_r, height=0.34, color="#0284c7", alpha=0.88, label="Equal Parity (1.0M)")
     ax4.axvline(1.0, color="#0f172a", ls="--", lw=0.9)
     ax4.set_yticks(y); ax4.set_yticklabels(names, fontsize=6.6)
     ax4.set_xlabel("Census 2011 Residents per Parliamentary Seat (Millions)", fontsize=7.5)
