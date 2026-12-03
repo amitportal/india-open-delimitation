@@ -8,19 +8,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from .datapack import (
-    STATE_COMPILE_SPECS,
-    compile_arunachal_datapack,
-    compile_assam_datapack,
-    compile_gujarat_datapack,
-    compile_himachal_datapack,
-    compile_maharashtra_datapack,
-    compile_meghalaya_datapack,
-    compile_named_state_datapack,
-    compile_rajasthan_datapack,
-    compile_tamilnadu_datapack,
-    compile_tripura_datapack,
-)
+from .datapack import STATE_COMPILE_SPECS, compile_state_datapack
 from .pipeline import export_web_bundle, run_state_delimitation, verify_release
 from .runner import execute_shard, package_shard, verify_attestation
 from .schemas import load_rules
@@ -109,30 +97,21 @@ def main(argv: list[str] | None = None) -> None:
     p_parse.add_argument("--state", type=str, default=None, help="Optional state slug hint")
     p_parse.add_argument("--model", choices=["distilled", "local"], default="distilled")
 
+    p_fetch = sub.add_parser("fetch", help="Download public replication data from Harvard Dataverse or live upstream APIs")
+    mode_g = p_fetch.add_mutually_exclusive_group()
+    mode_g.add_argument("--dataverse", action="store_true", help="Fetch SHA-256 verified archives from Harvard Dataverse DOI (default)")
+    mode_g.add_argument("--live", action="store_true", help="Fetch fresh layers directly from live Esri IAB2024, BharAtlas & GEM-15 endpoints")
+    p_fetch.add_argument("--state", choices=[*state_keys, "all"], default="all", help="State slug for --live Esri/GEM-15 fetch")
+    p_fetch.add_argument("--manifest", type=Path, default=Path("data/dataverse-manifest.json"), help="Path to Dataverse manifest JSON")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "build-datapack":
         targets = state_keys if args.state == "all" else [args.state]
-        compilers = {
-            "gujarat": compile_gujarat_datapack,
-            "himachal": compile_himachal_datapack,
-            "tamilnadu": compile_tamilnadu_datapack,
-            "maharashtra": compile_maharashtra_datapack,
-            "rajasthan": compile_rajasthan_datapack,
-            "assam": compile_assam_datapack,
-            "tripura": compile_tripura_datapack,
-            "meghalaya": compile_meghalaya_datapack,
-            "arunachal": compile_arunachal_datapack,
-        }
         for st in targets:
             spec_p, dp_dir, _ = STATE_CONFIGS[st]
             rules = load_rules(spec_p)
-            if st in compilers:
-                m = compilers[st](rules, dp_dir)
-            elif st in STATE_COMPILE_SPECS:
-                m = compile_named_state_datapack(st, rules, dp_dir)
-            else:
-                raise KeyError(f"No datapack compiler registered for {st}")
+            m = compile_state_datapack(st, rules, dp_dir)
             print(json.dumps(m, indent=2))
 
     elif args.cmd == "run":
@@ -185,6 +164,127 @@ def main(argv: list[str] | None = None) -> None:
             prefer_hf_transformers=(args.model == "local"),
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
+
+    elif args.cmd == "fetch":
+        import hashlib
+        import tarfile
+        import requests
+
+        if args.live:
+            from .bharatlas import prefetch_bharatlas_layers
+            from .gem15 import prefetch_gem15_cells_for_bbox
+            import pyarrow as pa
+            import pyarrow.parquet as pq
+            from shapely import make_valid
+            from shapely.geometry import shape
+
+            print("Prefetching live BharAtlas CC0/CC-BY GeoParquet layers...", flush=True)
+            prefetch_bharatlas_layers(max_workers=6)
+            targets = state_keys if args.state == "all" else [args.state]
+            out_esri_dir = Path("runs/public-sources/esri_iab2024")
+            out_esri_dir.mkdir(parents=True, exist_ok=True)
+            esri_url = "https://livingatlas.esri.in/server/rest/services/IAB2024/Village_Demographics_2024/MapServer/0/query"
+            fields = (
+                "objectid,name,subdistrict,district,lgd_statecode,lgd_districtcode,"
+                "lgd_subdistrictcode,lgd_villagecode,censuscode2011,level_2011,tru_2011,"
+                "tot_p_2011,p_sc_2011,p_st_2011"
+            )
+            for st in targets:
+                spec = STATE_COMPILE_SPECS[st]
+                sc = int(spec["state_code_int"])
+                dest = out_esri_dir / f"{st}.parquet"
+                if not dest.exists():
+                    print(f"Fetching live Esri IAB2024 polygons for {st} (state={sc})...", flush=True)
+                    r_ids = requests.get(esri_url, params={"where": f"lgd_statecode={sc}", "returnIdsOnly": "true", "f": "json"}, timeout=30)
+                    r_ids.raise_for_status()
+                    oids = sorted(r_ids.json().get("objectIds") or [])
+                    rows = []
+                    for i in range(0, len(oids), 500):
+                        r = requests.post(
+                            esri_url,
+                            data={
+                                "objectIds": ",".join(str(x) for x in oids[i : i + 500]),
+                                "outFields": fields,
+                                "outSR": 4326,
+                                "returnGeometry": "true",
+                                "f": "geojson",
+                            },
+                            timeout=120,
+                        )
+                        r.raise_for_status()
+                        for feat in r.json().get("features", []):
+                            p = feat.get("properties") or {}
+                            geom_obj = feat.get("geometry")
+                            if not geom_obj:
+                                continue
+                            g = shape(geom_obj)
+                            if not g.is_valid:
+                                g = make_valid(g)
+                            if g.is_empty:
+                                continue
+                            rows.append(
+                                {
+                                    "objectid": int(p.get("objectid") or 0),
+                                    "wkb_wgs84": g.wkb,
+                                    "name": str(p.get("name") or ""),
+                                    "subdistrict": str(p.get("subdistrict") or ""),
+                                    "district": str(p.get("district") or ""),
+                                    "lgd_statecode": sc,
+                                    "lgd_districtcode": str(p.get("lgd_districtcode") or ""),
+                                    "lgd_subdistrictcode": str(p.get("lgd_subdistrictcode") or ""),
+                                    "lgd_villagecode": str(p.get("lgd_villagecode") or ""),
+                                    "censuscode2011": str(p.get("censuscode2011") or ""),
+                                    "level_2011": str(p.get("level_2011") or "Village"),
+                                    "tru_2011": str(p.get("tru_2011") or ""),
+                                    "tot_p_2011": int(p.get("tot_p_2011") or 0),
+                                    "p_sc_2011": int(p.get("p_sc_2011") or 0),
+                                    "p_st_2011": int(p.get("p_st_2011") or 0),
+                                }
+                            )
+                    pq.write_table(pa.Table.from_pylist(rows), dest, compression="zstd")
+                    print(f"  Saved {dest} ({len(rows):,d} units)", flush=True)
+                prefetch_gem15_cells_for_bbox(tuple(spec["bbox"]))
+            print("Live upstream fetch complete.")
+        else:
+            manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+            dl_dir = Path("runs/dataverse-downloads")
+            dl_dir.mkdir(parents=True, exist_ok=True)
+            print(f"Fetching public Harvard Dataverse archive {manifest['doi_url']}...", flush=True)
+            for fentry in manifest.get("files", []):
+                fname = str(fentry["filename"])
+                url = str(fentry["download_url"])
+                exp_sha = str(fentry["sha256"])
+                dest = dl_dir / fname
+                if not dest.exists() or hashlib.sha256(dest.read_bytes()).hexdigest() != exp_sha:
+                    print(f"  Downloading {fname} ({fentry['size_bytes']/1048576:.1f} MB)...", flush=True)
+                    tmp = dest.with_suffix(".tmp")
+                    with requests.get(url, stream=True, timeout=(30, 600)) as r:
+                        r.raise_for_status()
+                        h = hashlib.sha256()
+                        with tmp.open("wb") as fh:
+                            for ch in r.iter_content(chunk_size=1024 * 1024):
+                                if ch:
+                                    fh.write(ch)
+                                    h.update(ch)
+                    got_sha = h.hexdigest()
+                    if got_sha != exp_sha:
+                        tmp.unlink(missing_ok=True)
+                        raise RuntimeError(f"SHA-256 mismatch for {fname}: expected {exp_sha}, got {got_sha}")
+                    tmp.replace(dest)
+                if fname.endswith(".tar.gz"):
+                    if fname.startswith("datapacks-"):
+                        target_dir = Path("runs/datapacks")
+                    elif fname.startswith("public-reference-"):
+                        target_dir = Path("runs/public-sources")
+                    elif fname.startswith("verified-36state-releases"):
+                        target_dir = Path("runs/releases")
+                    else:
+                        target_dir = Path("runs")
+                    target_dir.mkdir(parents=True, exist_ok=True)
+                    with tarfile.open(dest, "r:gz") as tf:
+                        tf.extractall(target_dir, filter="data")
+                    print(f"  [OK] Verified & extracted {fname} -> {target_dir}", flush=True)
+            print(f"All Harvard Dataverse replication files verified and ready ({manifest['doi_url']}).")
 
 
 if __name__ == "__main__":

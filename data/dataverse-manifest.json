@@ -1,0 +1,83 @@
+{
+  "schema_version": "dataverse-manifest-v2",
+  "collection_alias": "india_open_delimitation",
+  "doi": "doi:10.7910/DVN/2ONWIA",
+  "doi_url": "https://doi.org/10.7910/DVN/2ONWIA",
+  "dataverse_url": "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/2ONWIA",
+  "version_state": "RELEASED",
+  "published": true,
+  "files": [
+    {
+      "filename": "datapacks-part1a-uttar-pradesh-v2.tar.gz",
+      "datafile_id": 14506899,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506899",
+      "size_bytes": 83348709,
+      "sha256": "3f034e1bef50a556733105f10a096a538962f7f2fe0a13ffbd83b3764daf032e",
+      "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for uttar-pradesh."
+    },
+    {
+      "filename": "datapacks-part1b-north-central-v2.tar.gz",
+      "datafile_id": 14506905,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506905",
+      "size_bytes": 475096868,
+      "sha256": "cb51a857f27f85c4d673ccda1bc12c1cc3db795d1df01390c699c8da620bae99",
+      "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for madhya-pradesh, bihar, rajasthan, delhi, haryana, punjab, chandigarh, uttarakhand, himachal, jammu-kashmir, ladakh."
+    },
+    {
+      "filename": "datapacks-part2a-west-v2.tar.gz",
+      "datafile_id": 14506906,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506906",
+      "size_bytes": 191540934,
+      "sha256": "4f1d565ea4969537c7a2e3d8ffd7310e34f26eb6288c0f4b1b38f4fae3dd9ffe",
+      "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for maharashtra, gujarat, dnhdd, goa."
+    },
+    {
+      "filename": "datapacks-part2b-south-v2.tar.gz",
+      "datafile_id": 14506907,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506907",
+      "size_bytes": 133818923,
+      "sha256": "6a28bbc6d11c06e8a891b6945996552dad988433074480db86760bcd052221f8",
+      "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for karnataka, andhra-pradesh, telangana, tamilnadu, kerala, puducherry, lakshadweep."
+    },
+    {
+      "filename": "datapacks-part3-east-northeast-islands-v2.tar.gz",
+      "datafile_id": 14506908,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506908",
+      "size_bytes": 212820721,
+      "sha256": "325957e96aead55a37462b3010e879a108d21e55e62778c21cd5ddd5868e21fc",
+      "description": "Compiled EPSG:7755 planar datapacks (atoms.parquet, edges.parquet, districts.json, manifest.json) for west-bengal, odisha, jharkhand, chhattisgarh, assam, sikkim, arunachal, nagaland, manipur, mizoram, tripura, meghalaya, andaman-nicobar."
+    },
+    {
+      "filename": "DATA-PROVENANCE-AND-LIVE-URLS.json",
+      "datafile_id": 14506911,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506911",
+      "size_bytes": 7299,
+      "sha256": "0250204391e53991726813478716efed397e71549730544a56de4eed3ff47a58",
+      "description": "Machine-readable upstream live URLs, anti-rigging exclusions, and SHA-256 checksums for full replication."
+    },
+    {
+      "filename": "public-reference-layers-v2.tar.gz",
+      "datafile_id": 14506909,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506909",
+      "size_bytes": 12265272,
+      "sha256": "2af27e72497bb1e1182b1637c1d6d5547e068280bc87448d76ee91a0141e84c8",
+      "description": "Slim firewall-clean public reference tables: LGD Gram Panchayat crosswalk, DAHD 20th Livestock Census, Data.gov.in/Agmarknet APMC markets, and NIC Health/UDISE Secondary School service hubs."
+    },
+    {
+      "filename": "README-REPLICATION.md",
+      "datafile_id": 14506912,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506912",
+      "size_bytes": 870,
+      "sha256": "373ee515d9461736fa9335e2a9d9c396fcb3aaf54695e40c12c0b8fbb2d8b34a",
+      "description": "Step-by-step replication guide using the open-delimitation CLI."
+    },
+    {
+      "filename": "verified-36state-releases-v2.tar.gz",
+      "datafile_id": 14506910,
+      "download_url": "https://dataverse.harvard.edu/api/access/datafile/14506910",
+      "size_bytes": 118597054,
+      "sha256": "4be85ba44574b4a9a66187e6679f32b2c752f638a1c21144ff13a9e2ffda9352",
+      "description": "Verified v2 delimitation releases across all 36 Indian States & UTs: districts, Assembly & Parliamentary GeoJSONs, counterfactual boundary explanations, ESRE certificates, ReCom neutral ensemble audits, and post-freeze reservations."
+    }
+  ]
+}

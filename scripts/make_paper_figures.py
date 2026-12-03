@@ -111,7 +111,7 @@ def make_fig1_architecture(out_path: Path) -> None:
     box_draw(1.5, 18.5, 27, 11.5, "Tier 2: State Ecological Profiles", "Uniform statewide geography:\nHimalayas, Ganga-Kosi, Ghats,\nThar, Islands & Seventh Schedule", "#eef2ff", "#4f46e5")
     box_draw(1.5, 4, 27, 11.5, "Tier 3: Open Public Hearings", "13-language citizen submissions\nParsed by open Civic SLM (0.5B)\nVerified local facts & rule debate", "#fff7ed", "#ea580c")
 
-    box_draw(33, 24.5, 29, 21, "Open Public Geographic Records", "Official Census & LGD Borders\nCWC India-WRIS Rivers, Flood\nChannels, Watersheds & Canals\nStereo Bare-Earth Terrain & Passes\nPublic Bridges, Ferries & Parks\nOpen 2027 Earth Observation Stack", "#f0fdf4", "#16a34a")
+    box_draw(33, 24.5, 29, 21, "Open Public Geographic Records", "Esri IAB2024 + LGD GPs + ORGI PCA\nCWC India-WRIS Rivers, Basins & Canals\nGoogle GEM-15 Stereo Terrain & Passes\nMoEFCC WLS/ESZ/CRZ + GSI Mining\nPMGSY, NIC Health, UDISE & APMC Hubs\nHarvard Dataverse DOI + 2027 TESSERA", "#f0fdf4", "#16a34a")
     box_draw(33, 4, 29, 17, "Six Anti-Capture Safeguards", "1. Zero manual line-drawing\n2. Electoral & party data excluded\n3. Blind-until-freeze reservations\n4. Coordinate-based tie-breaking\n5. Physical proof blocks pocket seats\n6. Deduplicated anti-flood hearings", "#fef2f2", "#dc2626", "#991b1b")
 
     box_draw(67, 34, 31.5, 11.5, "Stages 0–1: Isolation & Districts", "Sparse-frontier physical audit\nOverlap-bounded district adjustment\nAnchored HQs & clean seat nesting", "#f8fafc", "#334155")
@@ -204,6 +204,10 @@ def make_fig2_pan_india_maps(out_path: Path, active: list[tuple[str, str, str]])
     ]
     fig.legend(handles=handles, loc="lower center", ncol=2, frameon=True, bbox_to_anchor=(0.48, 0.01))
     fig.savefig(out_path, bbox_inches="tight")
+    art_fig_dir = Path(".local/articles/figures")
+    if art_fig_dir.parent.exists():
+        art_fig_dir.mkdir(parents=True, exist_ok=True)
+        fig.savefig(art_fig_dir / "pan_india_36_states.png", dpi=260, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -307,7 +311,7 @@ def make_fig4_esre_and_ensemble(out_path: Path, active: list[tuple[str, str, str
         elif "Tawang" in rname:
             short, dx, dy = "Tawang (AR)", 1.4, 24
         elif key == "arunachal":
-            short, dx, dy = "Upper Siang–Dibang (AR)", 1.45, 4
+            short, dx, dy = "Dibang Valley Basin (AR)", 1.45, 4
         ax1.annotate(
             short,
             xy=(x, y), xytext=(x * dx, y + dy),

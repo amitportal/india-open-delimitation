@@ -19,9 +19,13 @@ from docx.shared import Inches, Pt
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from scripts.sync_docs_and_paper import load_verified_rows
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.sync_docs_and_paper import load_verified_rows
+
 SUB_DIR = ROOT / "paper" / "submission"
 
 TITLE = (
@@ -59,11 +63,12 @@ def _clean_latex_inline(s: str) -> str:
         "bharatlas2026": "BharAtlas & CWC India-WRIS, 2026",
         "batchu2026gem15": "Batchu et al., 2026",
         "orgi2011pca": "ORGI, 2014",
-        "corestack2024": "CoRE Stack Consortium, 2024",
+        "esri2024iab": "Esri India & MoPR, 2024",
+        "datagov2025apmc": "MoAFW / Data.gov.in, 2025",
+        "dahd2019livestock": "DAHD, 2019",
+        "kumar2026dataverse": "Kumar, 2026",
         "nrsc2019lulc": "NRSC/ISRO, 2019",
         "tessera2026": "Feng & Cambridge EO Group, 2026",
-        "clay2024": "Clay Foundation, 2024",
-        "szwarcman2024prithvi": "Szwarcman et al., 2024",
         "olofsson2014good": "Olofsson et al., 2014",
         "delimitation2008order": "Delimitation Commission of India, 2008",
     }
@@ -81,6 +86,7 @@ def _clean_latex_inline(s: str) -> str:
     s = s.replace("Figure~\\ref{fig:states}", "Figure 2")
     s = s.replace("Figure~\\ref{fig:parity}", "Figure 3")
     s = s.replace("Figure~\\ref{fig:esre}", "Figure 4")
+    s = s.replace("Figure~\\ref{fig:counterfactual}", "Figure 5")
     s = s.replace("Table~\\ref{tab:results}", "Table 1")
     s = s.replace("``", '"').replace("''", '"')
     s = s.replace("J\\\"urgen", "Jürgen")
@@ -144,27 +150,28 @@ REFERENCES_APA = [
     "Altman, M., & McDonald, M. P. (2010). The promise and perils of computers in redistricting. Duke Journal of Constitutional Law & Public Policy, 5, 69–112.",
     "Ambedkar, B. R. (1948). Speech moving the Draft Constitution in the Constituent Assembly of India, 4 November 1948. Constituent Assembly Debates, Official Report, Vol. VII. New Delhi: Lok Sabha Secretariat.",
     "Batchu, V., et al. (2026). GEM-15: A global high-resolution 15m digital elevation model (DSM and DTM) from multi-view stereo satellite imagery. EarthArXiv Preprint. https://doi.org/10.31223/X55N75",
-    "BharAtlas & Central Water Commission (CWC) India-WRIS. (2026). Open national geospatial layers: CWC India-WRIS rivers, wide river polygons, basins, sub-basins, canals, highways, railways, wildlife corridors, and Scheduled Areas. https://bharatlas.com/layers",
-    "Clay Foundation. (2024). Clay Foundation Model v1.5 for Earth observation. https://madewithclay.org",
+    "BharAtlas & Central Water Commission (CWC) India-WRIS. (2026). Open national geospatial layers: CWC India-WRIS hydrography, MoEFCC protected areas/ESZ/CRZ 2019, GSI NGDR coal & minerals, PMGSY habitations, NIC HealthGIS, UDISE+ schools, and LGD/Scheduled Area boundaries. https://bharatlas.com/layers",
     "Constitution of India. (2025). Articles 81, 82, 170, 243G, 246, 329, 330, 330A, 332, 332A, and Seventh Schedule. New Delhi: Ministry of Law and Justice.",
-    "CoRE Stack Consortium. (2024). IndiaSAT and pan-India open village governance and facilities layers. https://core-stack.org",
     "Dahl, R. A. (1989). Democracy and its critics. New Haven, CT: Yale University Press.",
     "DeFord, D., Duchin, M., & Solomon, J. (2021). Recombination: A family of Markov chains for redistricting. Harvard Data Science Review, 3(1). https://doi.org/10.1162/99608f92.eb30390f",
     "Delimitation Act, 2002 (Act No. 33 of 2002). Parliament of India, India Code.",
     "Delimitation Commission of India. (2008). Delimitation of Parliamentary and Assembly Constituencies Order, 2008. New Delhi: Election Commission of India.",
+    "Department of Animal Husbandry and Dairying (DAHD). (2019). 20th Livestock Census village-level aggregates. Government of India.",
     "Duchin, M., & Tenner, B. E. (2024). Discrete geometry for electoral geography. Political Geography, 108, 103040. https://doi.org/10.1016/j.polgeo.2023.103040",
+    "Esri India & Ministry of Panchayati Raj. (2024). India Administrative Boundaries 2024 (IAB2024 Village Demographics) and Local Government Directory (LGD) Gram Panchayat crosswalk. https://livingatlas.esri.in",
     "Feng, Z., & Cambridge Earth Observation Group. (2026). TESSERA: Temporal embeddings of surface spectra for Earth representation and analysis (v2.1). University of Cambridge. https://geotessera.org",
     "Habermas, J. (1996). Between facts and norms: Contributions to a discourse theory of law and democracy (W. Rehg, Trans.). Cambridge, MA: MIT Press.",
     "Iyer, L., & Reddy, M. (2013). Redrawing the lines: Did political incumbents influence electoral redistricting in the world's largest democracy? Harvard Business School Working Paper 14-051.",
+    "Kumar, A. (2026). Replication data for: Constitutional by commitment — Rule-bound delimitation across India's thirty-six states and union territories (v2). Harvard Dataverse. https://doi.org/10.7910/DVN/2ONWIA",
     "McCartan, C., & Imai, K. (2023). Sequential Monte Carlo for sampling balanced and compact redistricting plans. Annals of Applied Statistics, 17(4), 3300–3323.",
     "McMillan, A. (2000). Delimitation, democracy, and end of constitutional freeze. Economic and Political Weekly, 35(15), 1271–1276.",
+    "Ministry of Agriculture & Farmers Welfare. (2025). Agmarknet regulated Agricultural Produce Market Committee (APMC) geolocation directory. Open Government Data Platform India (data.gov.in).",
     "National Remote Sensing Centre (NRSC/ISRO). (2019). Land use / land cover analysis (1:50,000 scale) third-cycle dissemination manual. Department of Space, Government of India.",
     "Office of the Registrar General & Census Commissioner, India (ORGI). (2014). Primary Census Abstract data tables (town, village and ward level), Census of India 2011. Ministry of Home Affairs.",
     "Olofsson, P., Foody, G. M., Herold, M., Stehman, S. V., Woodcock, C. E., & Wulder, M. A. (2014). Good practices for estimating area and assessing accuracy of land change. Remote Sensing of Environment, 148, 42–57.",
     "Rawls, J. (1971). A theory of justice. Cambridge, MA: Belknap Press of Harvard University Press.",
     "Sen, A. (2009). The idea of justice. Cambridge, MA: Belknap Press of Harvard University Press.",
     "Supreme Court of India. (2024). Kishorchandra Chhanganlal Rathod v. Union of India and Others, 2024 INSC 579.",
-    "Szwarcman, D., Roy, S., Fraccaro, P., et al. (2024). Prithvi-EO-2.0: A versatile multi-temporal foundation model for Earth observation applications. arXiv:2412.02732.",
     "Vaishnav, M., & Hintson, J. (2019). India's emerging crisis of representation. Washington, DC: Carnegie Endowment for International Peace.",
 ]
 
@@ -221,7 +228,9 @@ def _add_36_state_word_table(doc: Document, rows: list[dict]) -> None:
     tot_esre = sum(r["esre_n"] for r in rows)
     tot_start = sum(r["start_lgd"] for r in rows)
     tot_end = sum(r["end_d"] for r in rows)
-    t_vals = ["All-India Total (36)", f"{tot_pop:,d}", f"{tot_start} to {tot_end}", str(tot_esre), "73.4–100.0%", f"{tot_ac:,d} (<=10%)", f"{tot_pc:,d} (<=9.13%)"]
+    max_pc_dev = max(r["max_pc_dev"] for r in rows)
+    min_mean_iou = min(r["mean_iou"] for r in rows)
+    t_vals = ["All-India Total (36)", f"{tot_pop:,d}", f"{tot_start} to {tot_end}", str(tot_esre), f"{min_mean_iou:.1f}–100.0%", f"{tot_ac:,d} (<=10%)", f"{tot_pc:,d} (<={max_pc_dev:.2f}%)"]
     t_cells = tbl.add_row().cells
     for i, v in enumerate(t_vals):
         t_cells[i].text = v
@@ -237,6 +246,10 @@ def _anonymize(text: str) -> str:
     text = text.replace("amitportal/india-delimitation-civic-slm", "[Anonymized Open Civic Language Model Repository]")
     text = text.replace("amitportal/india-open-delimitation", "[Anonymized Repository]")
     text = text.replace("india-open-delimitation.vercel.app", "[Anonymized Public Portal]")
+    text = text.replace("https://doi.org/10.7910/DVN/2ONWIA", "[Anonymized Harvard Dataverse Replication Archive]")
+    text = text.replace("10.7910/DVN/2ONWIA", "[Anonymized DOI]")
+    text = text.replace("(Kumar, 2026)", "([Author, 2026])")
+    text = text.replace("Kumar, A. (2026).", "[Author]. (2026).")
     return text
 
 
@@ -272,6 +285,7 @@ def build_sage_package(abstract: str, sections: list[tuple[str, list[tuple[str, 
     tp.add_paragraph(
         "A preprint version of this manuscript is archived on SocArXiv ([insert SocArXiv DOI upon upload]) in accordance with SAGE's green open-access preprint policy. "
         "All open-source software (AGPL-3.0), constitutional rulebooks, 36-state replication artifacts, and interactive maps are publicly available at https://github.com/amitportal/india-open-delimitation and https://india-open-delimitation.vercel.app. "
+        "The complete 36-state SHA-256-verified replication datapacks and releases are permanently archived on Harvard Dataverse at https://doi.org/10.7910/DVN/2ONWIA. "
         "The open multilingual civic parser model, 13-language training dataset, and transparent public hearing ledger are publicly archived on Hugging Face at https://huggingface.co/amitportal/india-delimitation-civic-slm."
     )
     tp.add_paragraph("Declaration of Conflicting Interests & Funding").runs[0].bold = True
@@ -315,7 +329,7 @@ def build_sage_package(abstract: str, sections: list[tuple[str, list[tuple[str, 
     ref_h.runs[0].bold = True
     ref_h.runs[0].font.size = Pt(13)
     for ref in REFERENCES_APA:
-        ms.add_paragraph(ref)
+        ms.add_paragraph(_anonymize(ref))
 
     ms_path = out_dir / "manuscript-anonymized.docx"
     ms.save(ms_path)
@@ -376,12 +390,12 @@ def build_epw_package(abstract: str, sections: list[tuple[str, list[tuple[str, s
             else:
                 doc.add_paragraph(txt)
         if sec_idx == 5:
-            doc.add_paragraph("[Insert Table 1 from accompanying editable workbook epw-tables.xlsx; high-resolution Figures 1–4 attached separately.]").runs[0].italic = True
+            doc.add_paragraph("[Insert Table 1 from accompanying editable workbook epw-tables.xlsx; high-resolution Figures 1–5 attached separately.]").runs[0].italic = True
 
     end_h = doc.add_paragraph("Endnote")
     end_h.runs[0].bold = True
     doc.add_paragraph(
-        "1. Complete open-source software (AGPL-3.0), 36-state interactive maps, rulebooks, and the 13-language civic public-hearing model are publicly archived at https://github.com/amitportal/india-open-delimitation, https://india-open-delimitation.vercel.app, and https://huggingface.co/amitportal/india-delimitation-civic-slm."
+        "1. Complete open-source software (AGPL-3.0), 36-state interactive maps, rulebooks, Harvard Dataverse replication archive, and the 13-language civic public-hearing model are publicly archived at https://github.com/amitportal/india-open-delimitation, https://india-open-delimitation.vercel.app, https://doi.org/10.7910/DVN/2ONWIA, and https://huggingface.co/amitportal/india-delimitation-civic-slm."
     )
 
     ref_h = doc.add_paragraph("References")
@@ -525,6 +539,7 @@ def build_socarxiv_and_guide(abstract: str, sage_wc: int, epw_wc: int) -> None:
         "supplemental_links": {
             "github_code_and_rulebooks": "https://github.com/amitportal/india-open-delimitation",
             "live_public_portal": "https://india-open-delimitation.vercel.app",
+            "harvard_dataverse_replication_doi": "https://doi.org/10.7910/DVN/2ONWIA",
             "huggingface_multilingual_slm": "https://huggingface.co/amitportal/india-delimitation-civic-slm",
             "huggingface_13lang_dataset": "https://huggingface.co/datasets/amitportal/india-delimitation-civic-dataset",
             "huggingface_public_ledger": "https://huggingface.co/datasets/amitportal/india-delimitation-public-docket",
@@ -556,7 +571,7 @@ All manuscript files, editable tables, anonymized double-blind copies, and metad
   1. `title-page.docx` — Separate Title Page (insert your email/ORCID and SocArXiv DOI)
   2. `manuscript-anonymized.docx` — Double-spaced, fully anonymized for double-blind review (**`{sage_wc:,d}` words** inclusive of tables and references — comfortably under SAGE's **7,000-word limit**!)
   3. `cover-letter-studies-in-indian-politics.docx` — Ready cover letter
-  4. Figures (`paper/figures/fig1_architecture.pdf` through `fig4_esre_and_ensemble.pdf`)
+  4. Figures (`paper/figures/fig1_architecture.pdf` through `fig5_counterfactual_showcase.pdf`)
 
 ---
 
@@ -568,7 +583,7 @@ All manuscript files, editable tables, anonymized double-blind copies, and metad
   1. `epw-special-article.docx` — Double-spaced manuscript (**`{epw_wc:,d}` words**, within EPW's **7,000-word Special Article limit**)
   2. `epw-tables.xlsx` — Editable Excel tables (strictly required by EPW's Notes for Contributors)
   3. `epw-cover-email.txt` — Editorial submission email
-  4. Figures (`paper/figures/fig1_architecture.pdf` through `fig4_esre_and_ensemble.pdf`)
+  4. Figures (`paper/figures/fig1_architecture.pdf` through `fig5_counterfactual_showcase.pdf`)
 """
     (SUB_DIR / "SUBMISSION-GUIDE.md").write_text(guide, encoding="utf-8")
     print(f"Built SocArXiv metadata & SUBMISSION-GUIDE.md in {SUB_DIR}")

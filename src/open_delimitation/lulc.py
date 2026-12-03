@@ -18,18 +18,23 @@ class EdgeGovernanceCost:
 
 
 def classify_atom_lulc(row: Mapping[str, Any]) -> dict[str, Any]:
-    """Derive 4-level nested Governance-LULC shares and tags from 2026 fallback layers.
+    """Derive Governance-LULC shares and primary class from verified physical & statutory layers.
 
-    Uses real local layers (GatiShakti protected forests/WLS, Antyodaya 2023 rural
-    irrigation/forest/livestock profiles, 20th Livestock Census, OSM industrial/wetland/
-    pass features, and Census population density). When 2027 10m Sentinel/NISAR rasters
-    are supplied, this interface accepts exact per-class pixel fractions directly.
+    Uses strictly non-riggable physical and statutory public layers (GatiShakti/MoEFCC WLS & ESZ,
+    SOI Forests, CRZ 2019 coastal zones, GSI NGDR Coal/Mineral belts, CWC India-WRIS hydrography,
+    Google GEM-15 bare-earth elevation/slope/structure height, DAHD 20th Livestock Census, OSM
+    industrial/wetland/pass features, and Census population density — zero self-reported survey
+    scores). When post-2027 10m TESSERA v2.1 raster fractions are supplied, this interface accepts
+    exact per-class pixel fractions directly.
     """
     area_km2 = max(float(row.get("area_km2", 0.01)), 0.001)
     pop = int(row.get("population", 0))
     density = pop / area_km2
     level_2011 = str(row.get("level_2011", "Village"))
     is_protected = bool(row.get("in_protected_core", False))
+    in_esz = bool(row.get("in_eco_sensitive_zone", False))
+    in_crz = bool(row.get("in_coastal_crz", False))
+    has_mining = bool(row.get("has_mining_belt", False))
     forest_share = min(1.0, max(0.0, float(row.get("forest_share", 0.0))))
     wetland_rann_share = min(1.0, max(0.0, float(row.get("wetland_rann_share", 0.0))))
     irrigation_score = min(1.0, max(0.0, float(row.get("irrigation_score", 0.0))))
@@ -40,42 +45,51 @@ def classify_atom_lulc(row: Mapping[str, Any]) -> dict[str, Any]:
     slope_deg = float(row.get("slope_deg", 0.0))
     struct_h_m = float(row.get("structure_height_m", 0.0))
 
-    # Normalized macro-LULC shares summing to 1.0 (GEM-15 bare-earth elevation/slope/dsm-dtm + WRIS + fallback)
+    # Normalized macro-LULC shares summing to 1.0 aligned to the 14-class Governance-LULC taxonomy
     if level_2011 in ("Ward", "Town") or density >= 1500.0 or (density >= 800.0 and struct_h_m >= 6.0):
         l1_habitation = 0.78 if (density >= 3000 or struct_h_m >= 8.0) else 0.55
-        l2_class = "1.1" if (density >= 4000 or struct_h_m >= 9.0) else ("1.5" if has_industrial_port else "1.2")
+        if has_industrial_port and density < 1800.0:
+            l2_class = "2A"
+        else:
+            l2_class = "1A" if (density >= 4000 or struct_h_m >= 9.0) else "1B"
     elif is_protected or level_2011 == "Reserve Forest":
         l1_habitation = 0.02
-        l2_class = "4.1"
+        l2_class = "5A"
     elif wetland_rann_share >= 0.45:
         l1_habitation = 0.03
-        l2_class = "6.1"
+        l2_class = "5C"
     elif is_high_mountain or elevation_m >= 3000.0 or (slope_deg >= 22.0 and density < 120.0):
         l1_habitation = 0.04
-        l2_class = "6.3"
-    elif forest_share >= 0.35:
+        l2_class = "5D"
+    elif has_mining:
+        l1_habitation = 0.12
+        l2_class = "2B"
+    elif in_crz and pop > 0:
+        l1_habitation = 0.14
+        l2_class = "3E"
+    elif forest_share >= 0.35 or in_esz:
         l1_habitation = 0.08
-        l2_class = "4.2"
+        l2_class = "4B"
     elif livestock_per_km2 >= 180.0 and irrigation_score < 0.45:
         l1_habitation = 0.08
-        l2_class = "3.1" if density < 80 else "3.2"
+        l2_class = "4A"
     elif irrigation_score >= 0.55:
         l1_habitation = 0.12
-        l2_class = "2.1"
+        l2_class = "3A"
     else:
         l1_habitation = 0.10 if pop > 0 else 0.01
-        l2_class = "2.2" if density >= 250 else "2.3"
+        l2_class = "3D" if row.get("touches_major_river", False) and slope_deg < 4.0 else ("1C" if density >= 250 else "3C")
 
-    l1_forest = max(forest_share, 0.75 if is_protected else 0.0)
+    l1_forest = max(forest_share, 0.75 if is_protected else (0.30 if in_esz else 0.0))
     l1_frontier = max(
         wetland_rann_share,
         0.80 if (is_high_mountain or elevation_m >= 3000.0) else (0.55 if (slope_deg >= 18.0 and density < 120.0) else 0.0),
         0.65 if (density < 15.0 and pop > 0 and irrigation_score < 0.25) else 0.0,
     )
     l1_pastoral = min(0.60, livestock_per_km2 / 500.0) * (1.0 - l1_habitation)
-    l1_hydro = 0.12 if row.get("touches_major_river", False) or row.get("touches_coast", False) else 0.03
+    l1_hydro = 0.18 if in_crz else (0.12 if row.get("touches_major_river", False) or row.get("touches_coast", False) else 0.03)
     rem = max(0.0, 1.0 - min(0.95, l1_habitation + l1_forest + l1_frontier + l1_pastoral + l1_hydro))
-    l1_agrarian = rem if l2_class.startswith(("1.", "2.", "3.")) else max(0.02, rem * 0.5)
+    l1_agrarian = rem if l2_class.startswith(("1", "2", "3", "4")) else max(0.02, rem * 0.5)
 
     total = l1_habitation + l1_agrarian + l1_pastoral + l1_forest + l1_hydro + l1_frontier
     if total <= 0:
@@ -183,10 +197,27 @@ def compute_edge_governance_cost(
     forest_ac = forest_sim * mult["community_forest_belt"]["ac"]
     forest_pc = forest_sim * mult["community_forest_belt"]["pc"]
 
-    # Shared health/education/APMC service access (State List)
-    fac_sim = 1.0 if (same_gp or same_sub) else 0.35
-    service_ac = fac_sim * road_factor * mult["local_health_edu_market"]["ac"] * 0.45
+    # Shared health/education/APMC service access (State List Entries 6, 28)
+    # Asymmetric Governance Coupling ("No Market-Town Donuts"): binds neighbouring villages sharing
+    # an APMC mandi, NIC health facility, or UDISE secondary school AND binds rural hinterlands to
+    # their adjoining market/service town rather than optimizing naive LULC class similarity.
+    shared_apmc = bool(edge_attrs.get("shared_apmc_catchment", False))
+    shared_health = bool(edge_attrs.get("shared_health_catchment", False))
+    shared_school = bool(edge_attrs.get("shared_school_catchment", False))
+    hub_hinterland = bool(edge_attrs.get("hub_hinterland_link", False))
+    shared_esz = bool(edge_attrs.get("shared_esz_buffer", False)) and not crosses_protected
+    shared_crz = bool(edge_attrs.get("shared_coastal_crz", False))
+    shared_mining = bool(edge_attrs.get("shared_mining_belt", False))
+
+    catchment_matches = (0.45 if shared_apmc else 0.0) + (0.30 if shared_health else 0.0) + (0.25 if shared_school else 0.0)
+    base_fac = 0.85 if (same_gp or same_sub) else 0.25
+    fac_sim = min(1.25, max(base_fac, catchment_matches + (0.35 if hub_hinterland else 0.0) + (0.25 if same_gp else 0.0)))
+    service_ac = fac_sim * road_factor * mult["local_health_edu_market"]["ac"] * 0.48
     service_pc = fac_sim * road_factor * mult["local_health_edu_market"]["pc"] * 0.30
+
+    # Eco-Sensitive Zone forest-fringe buffer, CRZ coastal fisheries belt, and GSI mining/extractive belt cohesion
+    livelihood_extra_ac = (0.25 if shared_esz else 0.0) + (0.28 if shared_crz else 0.0) + (0.25 if shared_mining else 0.0)
+    livelihood_extra_pc = (0.15 if shared_esz else 0.0) + (0.20 if shared_crz else 0.0) + (0.35 if shared_mining else 0.0)
 
     # Transport & Seventh Schedule Union corridors (Railways Entry 22, NH/Ports Entries 23 & 27)
     road_ac = road_factor * mult["road_transport"]["ac"]
@@ -218,19 +249,27 @@ def compute_edge_governance_cost(
     wris_sub_pc = 0.55 if same_wris_subbasin else 0.0
     sched_ac = 0.35 if both_scheduled else 0.0
     cohesion_attenuation = max(0.15, 1.0 - 0.80 * barrier)
-    ac_cohesion = (water_ac + grazing_ac + forest_ac + service_ac + road_ac + nh_port_ac + wris_sub_ac + sched_ac) * cohesion_attenuation
-    pc_cohesion = (water_pc + grazing_pc + forest_pc + service_pc + road_pc + rail_pc + nh_port_pc + wris_sub_pc) * max(
-        0.25, 1.0 - 0.55 * barrier
-    )
+    ac_cohesion = (
+        water_ac + grazing_ac + forest_ac + service_ac + road_ac + nh_port_ac + wris_sub_ac + sched_ac + livelihood_extra_ac
+    ) * cohesion_attenuation
+    pc_cohesion = (
+        water_pc + grazing_pc + forest_pc + service_pc + road_pc + rail_pc + nh_port_pc + wris_sub_pc + livelihood_extra_pc
+    ) * max(0.25, 1.0 - 0.55 * barrier)
 
     # Identify dominant positive factor when not dominated by a physical barrier
     if barrier < 0.40:
         if same_gp:
             dominant = "gp_integrity"
+        elif hub_hinterland or (shared_apmc and shared_health and service_ac >= max(water_ac, grazing_ac, forest_ac)):
+            dominant = "shared_market_health_catchment"
         elif water_ac >= max(grazing_ac, forest_ac, service_ac) and water_ac > 1.2:
             dominant = "shared_water_irrigation"
         elif grazing_ac >= max(water_ac, forest_ac, service_ac) and grazing_ac > 1.0:
             dominant = "shared_grazing_commons"
+        elif shared_crz and barrier < 0.30:
+            dominant = "coastal_crz_livelihood"
+        elif shared_mining and barrier < 0.30:
+            dominant = "mining_extractive_belt"
         elif same_sub:
             dominant = "subdistrict_integrity"
         elif has_bridge or road_ac > 1.4:

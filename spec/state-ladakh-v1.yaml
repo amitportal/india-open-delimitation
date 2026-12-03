@@ -19,6 +19,7 @@ eco_geographic_profile:
   pastoral_alpine_cohesion_boost: 1.35
   canal_command_cohesion_boost: 1.0
   port_industrial_pc_boost: 1.0
+  trans_himalayan_regime: true
 
 major_rivers:
   - "Indus"

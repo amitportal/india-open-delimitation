@@ -182,3 +182,19 @@ def test_distributed_runner_package_execute_and_deterministic_verify(tmp_path: P
 
     ver = verify_attestation(work_dir, expected_assignments_sha256=ref_report["frozen_assignments_sha256"])
     assert ver["ok"] is True
+
+
+def test_dataverse_manifest_and_fetch_cli() -> None:
+    """Verify public Harvard Dataverse manifest DOI and `open-delimitation fetch --help` CLI."""
+    import subprocess
+    import sys
+
+    manifest_path = Path("data/dataverse-manifest.json")
+    assert manifest_path.exists(), "data/dataverse-manifest.json missing"
+    m = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert m.get("published") is True
+    assert "10.7910/DVN/" in str(m.get("doi", ""))
+    assert len(m.get("files", [])) >= 5
+    r = subprocess.run([sys.executable, "-m", "open_delimitation.cli", "fetch", "--help"], capture_output=True, text=True)
+    assert r.returncode == 0
+    assert "--dataverse" in r.stdout and "--live" in r.stdout

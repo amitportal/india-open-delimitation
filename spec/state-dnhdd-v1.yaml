@@ -18,6 +18,7 @@ eco_geographic_profile:
   protected_forest_barrier_bonus: 1.35
   canal_command_cohesion_boost: 1.10
   port_industrial_pc_boost: 1.25
+  enclave_regime: true
 
 major_rivers:
   - "Damanganga"

@@ -1260,6 +1260,7 @@ function downloadSimulatedShapefile() {
     `Simulated Digest: ${s.simHash}`,
     `Parameters: AC Target=${fmt(s.params.acTarget)}, ACs/PC=${s.params.pcRatio}, MaxDev=±${s.params.maxDevPct}%, ESRE=${s.params.esreMode}, Weights=[Pop:${s.params.wPop}, Admin:${s.params.wAdmin}, Bar:${s.params.wBarrier}, Coh:${s.params.wCohesion}], WomenCycle=${s.params.womenCycle}`,
     `Result: ${s.acSeats} ACs (±${s.maxAcDev}%), ${s.pcSeats} PCs (±${s.maxPcDev}%), ${s.esreCount} ESRE, ${s.pctBordersChanged}% borders shifted`,
+    "Replication Data (Harvard Dataverse): https://doi.org/10.7910/DVN/2ONWIA",
     "Live App: https://india-open-delimitation.vercel.app",
   ].join("\n");
   window.IODShapefile.downloadMultiLayerShpZip(layers, `${state.key}_live_simulated_shapefiles`, readme);
@@ -1277,6 +1278,7 @@ function buildProvenanceReadme(scopeDesc) {
     `Frozen Assignments SHA-256: ${r.frozen_assignments_sha256 || "n/a"}`,
     `Rulebook SHA-256: ${r.rule_hash || "n/a"}`,
     "Source: https://github.com/amitportal/india-open-delimitation (AGPL-3.0)",
+    "Replication Data (Harvard Dataverse): https://doi.org/10.7910/DVN/2ONWIA",
     "Live App: https://india-open-delimitation.vercel.app",
   ].join("\n");
 }

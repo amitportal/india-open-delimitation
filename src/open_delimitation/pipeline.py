@@ -14,7 +14,8 @@ import networkx as nx
 from shapely import from_wkb, union_all
 from shapely.geometry import mapping
 
-from .datapack import S06_REF_GPKG, _clean_geom, _strip_gpkg_header, load_datapack
+from .bharatlas import load_eci_constituencies_from_bharatlas
+from .datapack import _clean_geom, load_datapack
 from .districts import solve_district_adjustments
 from .ensemble import run_recom_pc_ensemble
 from .exceptions import evaluate_state_esre
@@ -34,7 +35,6 @@ from .solver_ac import partition_district_acs
 from .solver_pc import solve_nested_pcs
 
 
-POLITICAL_REF_DIR = Path("/home/kamit/india_political_backend/data/geography/releases/political_20261022_v2")
 STATE_CODE_TO_ECI_NAME = {
     "01": "Jammu And Kashmir",
     "02": "Himachal Pradesh",
@@ -115,55 +115,10 @@ STATE_CODE_TO_ABBREV = {
 
 
 def _load_eci_reference(state_code: str) -> tuple[list[tuple[str, Any]], list[tuple[str, Any]]]:
-    """Load current ECI AC & PC geometries strictly for display comparison and toponym overlap."""
-    ac_refs: list[tuple[str, Any]] = []
-    pc_refs: list[tuple[str, Any]] = []
-    state_ut = STATE_CODE_TO_ECI_NAME.get(str(state_code).zfill(2))
-
-    # Prefer pan-India non-partisan ECI geometry reference (political_20261022_v2) for all 4 states
-    ac_gpkg = POLITICAL_REF_DIR / "assembly" / "boundaries.gpkg"
-    pc_gpkg = POLITICAL_REF_DIR / "parliamentary" / "boundaries.gpkg"
-    if state_ut and ac_gpkg.exists() and pc_gpkg.exists():
-        verify_clean_columns(["cons_code", "cons_name", "geom"], allow_sc_st=False)
-        for gpkg_p, target in ((ac_gpkg, ac_refs), (pc_gpkg, pc_refs)):
-            con = sqlite3.connect(f"file:{gpkg_p}?immutable=1", uri=True)
-            for code, name, gblob in con.execute(
-                "SELECT cons_code, cons_name, geom FROM boundaries WHERE state_ut = ? ORDER BY cons_code",
-                (state_ut,),
-            ):
-                g = _clean_geom(from_wkb(_strip_gpkg_header(bytes(gblob))))
-                if g is not None:
-                    nm = str(name or "").strip()
-                    if not nm or nm.lower() in ("null", "none", "data not available"):
-                        continue
-                    target.append((nm, g))
-            con.close()
-        if ac_refs and pc_refs:
-            return ac_refs, pc_refs
-
-    if state_code == "24" and S06_REF_GPKG.exists():
-        con = sqlite3.connect(f"file:{S06_REF_GPKG}?immutable=1", uri=True)
-        for tbl, target in (("assembly", ac_refs), ("parliamentary", pc_refs)):
-            cols = [r[1] for r in con.execute(f"PRAGMA table_info({tbl})").fetchall()]
-            verify_clean_columns(cols, allow_sc_st=False)
-            for name, gblob in con.execute(f"SELECT index_name, geom FROM {tbl}"):
-                g = _clean_geom(from_wkb(_strip_gpkg_header(bytes(gblob))))
-                if g is not None:
-                    target.append((str(name or ""), g))
-        con.close()
-    elif state_code == "02" and Path("runs/himachal-comparison.json").exists():
-        from shapely.geometry import shape
-
-        comp = json.loads(Path("runs/himachal-comparison.json").read_text(encoding="utf-8"))
-        for f in comp.get("ac", {}).get("features", []):
-            g = _clean_geom(shape(f["geometry"]))
-            if g is not None:
-                ac_refs.append((str(f["properties"].get("name", "")), g))
-        for f in comp.get("pc", {}).get("features", []):
-            g = _clean_geom(shape(f["geometry"]))
-            if g is not None:
-                pc_refs.append((str(f["properties"].get("name", "")), g))
-    return ac_refs, pc_refs
+    """Load current ECI AC & PC geometries strictly post-solve from BharAtlas LGD GeoParquets."""
+    verify_clean_columns(["ac_no", "ac_name", "geometry"], allow_sc_st=False)
+    state_ut = STATE_CODE_TO_ECI_NAME.get(str(state_code).zfill(2), "")
+    return load_eci_constituencies_from_bharatlas(str(state_code), state_name=state_ut)
 
 
 def _simplify_geojson(features: list[dict[str, Any]], tol: float = 0.002) -> dict[str, Any]:
@@ -230,75 +185,73 @@ def run_state_delimitation(
     seed = derive_deterministic_seed(dp_manifest["atoms_sha256"], rules.rule_hash, beacon, rules.state_code)
 
     # === STAGE 0: Anti-Pocket-District Micro-District Basin Coalescence & ESRE ===
-    # For states with micro-districts < 25,000 pop (e.g. Arunachal's 27 subdivided districts),
-    # coalesce <25k micro-districts into their lowest-barrier adjacent river-basin neighbor first
-    # so ESRE evaluates genuine physical frontier basins rather than administrative micro-pockets.
-    if rules.state_code not in ("24", "02", "33", "27"):
-        d_pop_map = {str(d["district_code"]): int(d["population"]) for d in district_metrics}
-        if any(p < 25_000 for p in d_pop_map.values()):
-            dm_by_code = {str(d["district_code"]): dict(d) for d in district_metrics}
-            d_adj_bar: dict[tuple[str, str], list[float]] = defaultdict(list)
-            for e in edges:
-                du = str(atoms_blind[str(e["u"])]["district_code"])
-                dv = str(atoms_blind[str(e["v"])]["district_code"])
-                if du != dv:
-                    k = (du, dv) if du < dv else (dv, du)
-                    d_adj_bar[k].append(float(e.get("barrier_affinity", 0.3)))
-            merge_into: dict[str, str] = {}
+    # Universal state-agnostic rule: coalesce <25,000 pop micro-districts into their lowest-barrier
+    # adjacent river-basin neighbor before ESRE so ESRE evaluates genuine physical frontier basins.
+    d_pop_map = {str(d["district_code"]): int(d["population"]) for d in district_metrics}
+    if any(p < 25_000 for p in d_pop_map.values()):
+        dm_by_code = {str(d["district_code"]): dict(d) for d in district_metrics}
+        d_adj_bar: dict[tuple[str, str], list[float]] = defaultdict(list)
+        for e in edges:
+            du = str(atoms_blind[str(e["u"])]["district_code"])
+            dv = str(atoms_blind[str(e["v"])]["district_code"])
+            if du != dv:
+                k = (du, dv) if du < dv else (dv, du)
+                d_adj_bar[k].append(float(e.get("barrier_affinity", 0.3)))
+        merge_into: dict[str, str] = {}
 
-            def resolve_d(code: str) -> str:
-                while code in merge_into:
-                    code = merge_into[code]
-                return code
+        def resolve_d(code: str) -> str:
+            while code in merge_into:
+                code = merge_into[code]
+            return code
 
-            while True:
-                active = {resolve_d(c) for c in dm_by_code}
-                tiny = sorted([c for c in active if dm_by_code[c]["population"] < 25_000], key=lambda c: (dm_by_code[c]["population"], c))
-                if not tiny or len(active) <= 2:
-                    break
-                src = tiny[0]
-                nbrs: dict[str, list[float]] = defaultdict(list)
-                for (u_d, v_d), bars in d_adj_bar.items():
-                    ru, rv = resolve_d(u_d), resolve_d(v_d)
-                    if ru == src and rv != src:
-                        nbrs[rv].extend(bars)
-                    elif rv == src and ru != src:
-                        nbrs[ru].extend(bars)
-                if not nbrs:
-                    break
-                dst = min(nbrs.keys(), key=lambda nb: (sum(nbrs[nb]) / len(nbrs[nb]), dm_by_code[nb]["population"], nb))
-                # Merge src into dst
-                merge_into[src] = dst
-                a_src, a_dst = float(dm_by_code[src]["area_km2"]), float(dm_by_code[dst]["area_km2"])
-                tot_a = max(0.01, a_src + a_dst)
-                dm_by_code[dst]["population"] += dm_by_code[src]["population"]
-                dm_by_code[dst]["area_km2"] = round(tot_a, 2)
-                dm_by_code[dst]["density_per_km2"] = round(dm_by_code[dst]["population"] / tot_a, 2)
-                dm_by_code[dst]["frontier_lulc_share"] = round(
-                    (dm_by_code[src]["frontier_lulc_share"] * a_src + dm_by_code[dst]["frontier_lulc_share"] * a_dst) / tot_a, 4
-                )
-                dm_by_code[dst]["worst_season_travel_minutes"] = round(
-                    max(dm_by_code[src]["worst_season_travel_minutes"], dm_by_code[dst]["worst_season_travel_minutes"]), 1
-                )
-                dm_by_code[dst]["boundary_barrier_share"] = round(
-                    max(dm_by_code[src]["boundary_barrier_share"], dm_by_code[dst]["boundary_barrier_share"]), 4
-                )
-                dm_by_code[dst]["all_weather_corridors"] = min(
-                    dm_by_code[src]["all_weather_corridors"], dm_by_code[dst]["all_weather_corridors"]
-                )
-                dm_by_code[dst]["district_name"] = f"{dm_by_code[dst]['district_name']}–{dm_by_code[src]['district_name']}"
-            if merge_into:
-                for aid, a in atoms_blind.items():
-                    rc = resolve_d(str(a["district_code"]))
-                    a["district_code"] = rc
-                    a["district_name"] = dm_by_code[rc]["district_name"]
-                district_metrics = [dm_by_code[c] for c in sorted({resolve_d(k) for k in dm_by_code})]
+        while True:
+            active = {resolve_d(c) for c in dm_by_code}
+            tiny = sorted([c for c in active if dm_by_code[c]["population"] < 25_000], key=lambda c: (dm_by_code[c]["population"], c))
+            if not tiny or len(active) <= 2:
+                break
+            src = tiny[0]
+            nbrs: dict[str, list[float]] = defaultdict(list)
+            for (u_d, v_d), bars in d_adj_bar.items():
+                ru, rv = resolve_d(u_d), resolve_d(v_d)
+                if ru == src and rv != src:
+                    nbrs[rv].extend(bars)
+                elif rv == src and ru != src:
+                    nbrs[ru].extend(bars)
+            if not nbrs:
+                break
+            dst = min(nbrs.keys(), key=lambda nb: (sum(nbrs[nb]) / len(nbrs[nb]), dm_by_code[nb]["population"], nb))
+            merge_into[src] = dst
+            a_src, a_dst = float(dm_by_code[src]["area_km2"]), float(dm_by_code[dst]["area_km2"])
+            tot_a = max(0.01, a_src + a_dst)
+            dm_by_code[dst]["population"] += dm_by_code[src]["population"]
+            dm_by_code[dst]["area_km2"] = round(tot_a, 2)
+            dm_by_code[dst]["density_per_km2"] = round(dm_by_code[dst]["population"] / tot_a, 2)
+            dm_by_code[dst]["frontier_lulc_share"] = round(
+                (dm_by_code[src]["frontier_lulc_share"] * a_src + dm_by_code[dst]["frontier_lulc_share"] * a_dst) / tot_a, 4
+            )
+            dm_by_code[dst]["worst_season_travel_minutes"] = round(
+                max(dm_by_code[src]["worst_season_travel_minutes"], dm_by_code[dst]["worst_season_travel_minutes"]), 1
+            )
+            dm_by_code[dst]["boundary_barrier_share"] = round(
+                max(dm_by_code[src]["boundary_barrier_share"], dm_by_code[dst]["boundary_barrier_share"]), 4
+            )
+            dm_by_code[dst]["all_weather_corridors"] = min(
+                dm_by_code[src]["all_weather_corridors"], dm_by_code[dst]["all_weather_corridors"]
+            )
+            dm_by_code[dst]["district_name"] = f"{dm_by_code[dst]['district_name']}–{dm_by_code[src]['district_name']}"
+        if merge_into:
+            for aid, a in atoms_blind.items():
+                rc = resolve_d(str(a["district_code"]))
+                a["district_code"] = rc
+                a["district_name"] = dm_by_code[rc]["district_name"]
+            district_metrics = [dm_by_code[c] for c in sorted({resolve_d(k) for k in dm_by_code})]
 
     tot_pop_all = sum(int(a["population"]) for a in atoms_blind.values())
     esre_reports = evaluate_state_esre(district_metrics, rules, state_total_pop=tot_pop_all)
     esre_districts = {r.region_id for r in esre_reports if r.certified}
-    # Cap ESRE seats in small Himalayan states to at most 2 highest-isolation basins (preventing wholesale non-parity)
-    if rules.state_code not in ("24", "02", "33", "27") and len(esre_districts) > 2:
+    is_archipelago = bool(rules.level2.get("eco_geographic_profile", {}).get("archipelago_regime", False))
+    # Cap ESRE seats in small non-archipelago frontier states (< 2.5M pop) to at most 2 highest-isolation basins
+    if tot_pop_all < 2_500_000 and not is_archipelago and len(esre_districts) > 2:
         from dataclasses import replace as dc_replace
 
         ranked_esre = sorted(
@@ -322,47 +275,54 @@ def run_state_delimitation(
         esre_reports = updated_esre
         esre_districts = keep_ids
 
-    # Coalesce remaining sub-quota non-ESRE districts (< 0.72 * ac_target) whole into contiguous regional
-    # district clusters BEFORE Stage 1 so every cluster satisfies integer-AC parity without violating min_area_iou.
-    if rules.state_code not in ("24", "02", "33", "27"):
-        tot_pop_s0 = sum(int(a["population"]) for a in atoms_blind.values())
-        ac_thresh = int((0.88 if tot_pop_s0 < 2_500_000 else 0.72) * rules.ac_target)
-        non_esre_pop_tot = sum(int(a["population"]) for a in atoms_blind.values() if str(a["district_code"]) not in esre_districts)
-        max_non_esre_seats = max(1, int(round(non_esre_pop_tot / float(rules.ac_target))))
-        d_pops: dict[str, int] = defaultdict(int)
-        d_names: dict[str, str] = {}
+    # Stage 0C: Coalesce remaining sub-quota non-ESRE districts (< ac_thresh) whole into contiguous regional
+    # clusters BEFORE Stage 1, skipping large historic districts (>= 5,500 km^2, >= 80k pop in states >= 5M)
+    # that can absorb compact Stage-1 border adjustments while staying above the 55% min_area_iou floor.
+    tot_pop_s0 = sum(int(a["population"]) for a in atoms_blind.values())
+    ac_thresh = int((0.88 if tot_pop_s0 < 2_500_000 else 0.72) * rules.ac_target)
+    non_esre_pop_tot = sum(int(a["population"]) for a in atoms_blind.values() if str(a["district_code"]) not in esre_districts)
+    max_non_esre_seats = max(1, int(round(non_esre_pop_tot / float(rules.ac_target))))
+    d_pops: dict[str, int] = defaultdict(int)
+    d_areas: dict[str, float] = defaultdict(float)
+    d_names: dict[str, str] = {}
+    for a in atoms_blind.values():
+        dc = str(a["district_code"])
+        d_pops[dc] += int(a["population"])
+        d_areas[dc] += float(a["area_km2"])
+        d_names[dc] = str(a["district_name"])
+    while True:
+        non_esre_ds = [d for d in sorted(d_pops.keys()) if d not in esre_districts]
+        small_ds = [
+            d
+            for d in non_esre_ds
+            if d_pops[d] < ac_thresh and not (tot_pop_s0 >= 5_000_000 and d_areas[d] >= 5_500.0 and d_pops[d] >= 80_000)
+        ]
+        if (not small_ds and len(non_esre_ds) <= max_non_esre_seats) or len(non_esre_ds) <= 1:
+            break
+        src = min(small_ds if small_ds else non_esre_ds, key=lambda d: (d_pops[d], d))
+        nbr_coh: dict[str, float] = defaultdict(float)
+        for e in edges:
+            du = str(atoms_blind[str(e["u"])]["district_code"])
+            dv = str(atoms_blind[str(e["v"])]["district_code"])
+            w_e = 1.0 if tot_pop_s0 < 2_500_000 else (float(e.get("ac_cohesion", 1.0)) - 2.0 * float(e.get("barrier_affinity", 0.0)) + 2.0)
+            if du == src and dv != src and dv not in esre_districts:
+                nbr_coh[dv] += w_e
+            elif dv == src and du != src and du not in esre_districts:
+                nbr_coh[du] += w_e
+        if not nbr_coh:
+            break
+        dst = max(nbr_coh.keys(), key=lambda nb: (nbr_coh[nb], -d_pops[nb], nb))
+        new_name = f"{d_names[dst]} + {d_names[src]}" if len(d_names[dst]) < 36 else f"{d_names[dst]} Cluster"
         for a in atoms_blind.values():
-            dc = str(a["district_code"])
-            d_pops[dc] += int(a["population"])
-            d_names[dc] = str(a["district_name"])
-        while True:
-            non_esre_ds = [d for d in sorted(d_pops.keys()) if d not in esre_districts]
-            small_ds = [d for d in non_esre_ds if d_pops[d] < ac_thresh]
-            if (not small_ds and len(non_esre_ds) <= max_non_esre_seats) or len(non_esre_ds) <= 1:
-                break
-            src = min(non_esre_ds, key=lambda d: (d_pops[d], d))
-            nbr_coh: dict[str, float] = defaultdict(float)
-            for e in edges:
-                du = str(atoms_blind[str(e["u"])]["district_code"])
-                dv = str(atoms_blind[str(e["v"])]["district_code"])
-                w_e = 1.0 if tot_pop_s0 < 2_500_000 else (float(e.get("ac_cohesion", 1.0)) - 2.0 * float(e.get("barrier_affinity", 0.0)) + 2.0)
-                if du == src and dv != src and dv not in esre_districts:
-                    nbr_coh[dv] += w_e
-                elif dv == src and du != src and du not in esre_districts:
-                    nbr_coh[du] += w_e
-            if not nbr_coh:
-                break
-            dst = max(nbr_coh.keys(), key=lambda nb: (nbr_coh[nb], -d_pops[nb], nb))
-            new_name = f"{d_names[dst]} + {d_names[src]}" if len(d_names[dst]) < 36 else f"{d_names[dst]} Cluster"
-            for a in atoms_blind.values():
-                if str(a["district_code"]) == src:
-                    a["district_code"] = dst
-                    a["district_name"] = new_name
-                elif str(a["district_code"]) == dst:
-                    a["district_name"] = new_name
-            d_pops[dst] += d_pops.pop(src)
-            d_names[dst] = new_name
-            d_names.pop(src, None)
+            if str(a["district_code"]) == src:
+                a["district_code"] = dst
+                a["district_name"] = new_name
+            elif str(a["district_code"]) == dst:
+                a["district_name"] = new_name
+        d_pops[dst] += d_pops.pop(src)
+        d_areas[dst] += d_areas.pop(src)
+        d_names[dst] = new_name
+        d_names.pop(src, None)
 
     # === STAGE 1: Overlap-Constrained District Boundary Adjustment & Integer-AC Allocation ===
     t1 = time.time()

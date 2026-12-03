@@ -80,6 +80,61 @@ BHARATLAS_LAYERS: dict[str, dict[str, str]] = {
         "url": "https://data.bharatlas.com/boundaries/scheduled-areas/scheduled_areas_sixth.cba1f61d.parquet",
         "file": "Scheduled_Sixth.parquet",
     },
+    "gs_wildlife": {
+        "view": "gs_wildlife",
+        "url": "https://data.bharatlas.com/environment/forests/GatiShakti_Wildlife_Sanctuaries_and_National_Parks.parquet",
+        "file": "GatiShakti_WLS.parquet",
+    },
+    "soi_forests": {
+        "view": "soi_forests",
+        "url": "https://data.bharatlas.com/environment/forests/SOI_Forests.parquet",
+        "file": "SOI_Forests.parquet",
+    },
+    "bm_eco_zones": {
+        "view": "bm_eco_zones",
+        "url": "https://data.bharatlas.com/environment/forests/Bharatmaps_Parivesh_Eco_Sensitive_Zones.f430a732.parquet",
+        "file": "Eco_Sensitive_Zones.parquet",
+    },
+    "crz2019_zones": {
+        "view": "crz2019_zones",
+        "url": "https://data.bharatlas.com/environment/crz2019-zones/Bharatmaps_Parivesh_CRZ2019_Regulatory_Zones.parquet",
+        "file": "CRZ2019_Zones.parquet",
+    },
+    "gsi_coal_blocks": {
+        "view": "gsi_coal_blocks",
+        "url": "https://data.bharatlas.com/environment/gsi-coal-blocks/NGDR_Coal_Blocks.parquet",
+        "file": "NGDR_Coal_Blocks.parquet",
+    },
+    "gsi_mineral_deposits": {
+        "view": "gsi_mineral_deposits",
+        "url": "https://data.bharatlas.com/environment/gsi-mineral-deposits/NGDR_Mineral_Deposits.parquet",
+        "file": "NGDR_Mineral_Deposits.parquet",
+    },
+    "nic_health": {
+        "view": "nic_health",
+        "url": "https://data.bharatlas.com/healthcare/facilities/INDIA_HEALTH_FACILITIES_NIC.450b43d8.parquet",
+        "file": "NIC_Health_Facilities.parquet",
+    },
+    "udise_schools": {
+        "view": "udise_schools",
+        "url": "https://data.bharatlas.com/education/udise-schools/NCOG_UDISE_Schools.parquet",
+        "file": "UDISE_Schools.parquet",
+    },
+    "pmgsy_habitations": {
+        "view": "pmgsy_habitations",
+        "url": "https://data.bharatlas.com/boundaries/pmgsy-habitations/PMGSY_Habitations.parquet",
+        "file": "PMGSY_Habitations.parquet",
+    },
+    "lgd_assembly": {
+        "view": "lgd_assembly",
+        "url": "https://data.bharatlas.com/electoral/constituencies/LGD_Assembly_Constituencies.5fdeda70.parquet",
+        "file": "LGD_Assembly_Constituencies.parquet",
+    },
+    "lgd_parliament": {
+        "view": "lgd_parliament",
+        "url": "https://data.bharatlas.com/electoral/constituencies/LGD_Parliament_Constituencies.535f5e16.parquet",
+        "file": "LGD_Parliament_Constituencies.parquet",
+    },
 }
 
 
@@ -226,6 +281,13 @@ def load_bharatlas_for_bbox(
     ramsar_raw = _read_parquet_geoms_in_bbox(cache_dir / "Ramsar_Wetlands.parquet", bbox, clip_tol=0.0004)
     sched5_raw = _read_parquet_geoms_in_bbox(cache_dir / "Scheduled_Fifth.parquet", bbox, clip_tol=0.0004)
     sched6_raw = _read_parquet_geoms_in_bbox(cache_dir / "Scheduled_Sixth.parquet", bbox, clip_tol=0.0004)
+    gs_wls_raw = _read_parquet_geoms_in_bbox(cache_dir / "GatiShakti_WLS.parquet", bbox, clip_tol=0.0004)
+    soi_forest_raw = _read_parquet_geoms_in_bbox(cache_dir / "SOI_Forests.parquet", bbox, clip_tol=0.0005)
+    esz_raw = _read_parquet_geoms_in_bbox(cache_dir / "Eco_Sensitive_Zones.parquet", bbox, clip_tol=0.0004)
+    crz_raw = _read_parquet_geoms_in_bbox(cache_dir / "CRZ2019_Zones.parquet", bbox, clip_tol=0.0005)
+    coal_raw = _read_parquet_geoms_in_bbox(cache_dir / "NGDR_Coal_Blocks.parquet", bbox, clip_tol=0.0004)
+    mineral_raw = _read_parquet_geoms_in_bbox(cache_dir / "NGDR_Mineral_Deposits.parquet", bbox)
+    pmgsy_hab_raw = _read_parquet_geoms_in_bbox(cache_dir / "PMGSY_Habitations.parquet", bbox)
 
     return {
         "wris_rivers": [g for g, _ in river_lines_raw],
@@ -240,4 +302,91 @@ def load_bharatlas_for_bbox(
         "wildlife_corridors": [g for g, _ in wlc_raw],
         "ramsar_wetlands": [g for g, _ in ramsar_raw],
         "scheduled_areas": [g for g, _ in sched5_raw] + [g for g, _ in sched6_raw],
+        "gs_wls": [g for g, _ in gs_wls_raw],
+        "soi_forests": [g for g, _ in soi_forest_raw],
+        "eco_sensitive_zones": [g for g, _ in esz_raw],
+        "crz_zones": [g for g, _ in crz_raw],
+        "coal_blocks": [g for g, _ in coal_raw],
+        "mineral_deposits": [g for g, _ in mineral_raw],
+        "pmgsy_habitations": [g for g, _ in pmgsy_hab_raw],
     }
+
+
+def load_bharatlas_for_bboxes(
+    bboxes: list[tuple[float, float, float, float]],
+    cache_dir: Path = BHARATLAS_CACHE_DIR,
+) -> dict[str, Any]:
+    """Union BharAtlas layers across one or more disjoint enclave bounding boxes."""
+    if not bboxes:
+        return {}
+    if len(bboxes) == 1:
+        return load_bharatlas_for_bbox(bboxes[0], cache_dir=cache_dir)
+    merged: dict[str, list[Any]] = {}
+    for bb in bboxes:
+        part = load_bharatlas_for_bbox(bb, cache_dir=cache_dir)
+        for k, v in part.items():
+            merged.setdefault(k, []).extend(v)
+    return merged
+
+
+def _norm_state_name(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(s or "").lower().replace("&", "and"))
+
+
+def load_eci_constituencies_from_bharatlas(
+    state_code: str,
+    state_name: str = "",
+    cache_dir: Path = BHARATLAS_CACHE_DIR,
+) -> tuple[list[tuple[str, Any]], list[tuple[str, Any]]]:
+    """Load current ECI AC & PC geometries strictly post-solve from BharAtlas LGD GeoParquets."""
+    sc_int = int(state_code)
+    target_norm = _norm_state_name(state_name)
+
+    def _load_one(path: Path, name_col: str) -> list[tuple[str, Any]]:
+        if not path.exists():
+            return []
+        pf = pq.ParquetFile(path)
+        cols_avail = set(pf.schema_arrow.names)
+        geom_col = "geometry" if "geometry" in cols_avail else "geom"
+        lgd_col = next((c for c in ("State_LGD", "state_lgd", "st_lgd") if c in cols_avail), None)
+        st_name_col = next((c for c in ("st_name", "ST_NAME", "state_name") if c in cols_avail), None)
+        want = [c for c in (geom_col, name_col, lgd_col, st_name_col) if c is not None]
+        tbl = pq.read_table(path, columns=want)
+        geoms_col = tbl[geom_col].to_pylist()
+        names_col = tbl[name_col].to_pylist()
+        lgds_col = tbl[lgd_col].to_pylist() if lgd_col else [None] * len(geoms_col)
+        stnames_col = tbl[st_name_col].to_pylist() if st_name_col else [""] * len(geoms_col)
+
+        out: list[tuple[str, Any]] = []
+        for wkb, nm, lgd_v, st_nm in zip(geoms_col, names_col, lgds_col, stnames_col):
+            matched = False
+            if lgd_v is not None and str(lgd_v).strip() not in ("", "None"):
+                try:
+                    if int(float(str(lgd_v).strip())) == sc_int:
+                        matched = True
+                except Exception:
+                    pass
+            if not matched and target_norm and st_nm:
+                sn = _norm_state_name(st_nm)
+                if sn == target_norm or (target_norm in sn and len(target_norm) >= 5):
+                    matched = True
+            if not matched or not wkb:
+                continue
+            label = str(nm or "").strip()
+            if not label or label.lower() in ("null", "none", "data not available"):
+                continue
+            try:
+                g = from_wkb(bytes(wkb))
+                if g is None or g.is_empty:
+                    continue
+                if not g.is_valid:
+                    g = make_valid(g)
+                if g is not None and not g.is_empty:
+                    out.append((label, g))
+            except Exception:
+                continue
+        return out
+
+    ac_refs = _load_one(cache_dir / "LGD_Assembly_Constituencies.parquet", "ac_name")
+    pc_refs = _load_one(cache_dir / "LGD_Parliament_Constituencies.parquet", "pc_name")
+    return ac_refs, pc_refs

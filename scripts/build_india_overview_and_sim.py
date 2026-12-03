@@ -15,11 +15,11 @@ import requests
 from shapely import from_wkb, make_valid, union_all
 from shapely.geometry import mapping, shape
 
-from open_delimitation.datapack import _clean_geom, _strip_gpkg_header, load_datapack
+from open_delimitation.datapack import _clean_geom, load_datapack
 
 
 ESRI_STATE_PROJ = "https://livingatlas.esri.in/server/rest/services/IAB2024/State_Projected_Population_2024/MapServer/0/query"
-POLITICAL_PC_GPKG = Path("/home/kamit/india_political_backend/data/geography/releases/political_20261022_v2/parliamentary/boundaries.gpkg")
+BHARATLAS_LGD_PC_PARQUET = Path("runs/bharatlas-cache/LGD_Parliament_Constituencies.parquet")
 
 DEEP_SOLVED_STATES = {
     1: "jammu-kashmir",
@@ -176,12 +176,19 @@ def build_india_overview() -> dict[str, Any]:
         if rp.exists():
             deep_reports[slug] = json.loads(rp.read_text(encoding="utf-8"))
 
-    # Load current ECI PCs per state for the 27 non-deep states so clicking ANY state shows real PCs!
+    # Load current ECI PCs per state from public BharAtlas LGD_Parliament_Constituencies.parquet
     eci_pcs_by_norm: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    if POLITICAL_PC_GPKG.exists():
-        con = sqlite3.connect(f"file:{POLITICAL_PC_GPKG}?immutable=1", uri=True)
-        for st_ut, code, nm, gblob in con.execute("SELECT state_ut, cons_code, cons_name, geom FROM boundaries ORDER BY state_ut, cons_code"):
-            g = _clean_geom(from_wkb(_strip_gpkg_header(bytes(gblob))))
+    if BHARATLAS_LGD_PC_PARQUET.exists():
+        tbl_pc = pq.read_table(BHARATLAS_LGD_PC_PARQUET, columns=["st_name", "pc_no", "pc_name", "geometry"])
+        for st_ut, code, nm, wkb in zip(
+            tbl_pc["st_name"].to_pylist(),
+            tbl_pc["pc_no"].to_pylist(),
+            tbl_pc["pc_name"].to_pylist(),
+            tbl_pc["geometry"].to_pylist(),
+        ):
+            if not wkb:
+                continue
+            g = _clean_geom(from_wkb(bytes(wkb)))
             if g is None:
                 continue
             g_s = g.simplify(0.005, preserve_topology=True)
@@ -195,7 +202,6 @@ def build_india_overview() -> dict[str, Any]:
                     "properties": {"code": str(code or ""), "name": str(nm or "").strip()},
                 }
             )
-        con.close()
 
     features_out: list[dict[str, Any]] = []
     summary_rows: list[dict[str, Any]] = []

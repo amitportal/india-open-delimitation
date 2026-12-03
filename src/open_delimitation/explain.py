@@ -49,6 +49,18 @@ FACTOR_TEMPLATES: dict[str, tuple[str, str]] = {
         "L1-SPATIAL-COSTS · Pastoral & Grazing Commons (State List Entries 15, 18)",
         "Keeps livestock-dependent villages grouped with their shared grazing commons rather than severing pastoral access.",
     ),
+    "shared_market_health_catchment": (
+        "L1-SPATIAL-COSTS · Shared APMC Mandi, Health & School Catchment (State List Entries 6, 28)",
+        "Binds rural villages with the neighbouring market town, APMC mandi, health centre, and secondary school they share daily.",
+    ),
+    "coastal_crz_livelihood": (
+        "L1-SPATIAL-COSTS · Coastal CRZ & Fisheries Livelihood Belt",
+        "Keeps coastal fishing and erosion-exposed communities grouped together rather than slicing coastal livelihoods across inland seats.",
+    ),
+    "mining_extractive_belt": (
+        "L1-SPATIAL-COSTS · Mining & Extractive Livelihood Belt",
+        "Preserves contiguous mining and industrial-reclamation communities so labour, pollution, and displacement governance stay unified.",
+    ),
     "road_travel_hub": (
         "L1-SPATIAL-COSTS · Road Travel & Service Hub Access",
         "Groups each side with its faster road-connected market and service hub to minimize resident and MLA travel burden.",

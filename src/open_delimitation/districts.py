@@ -100,6 +100,8 @@ def _build_transfer_units(
     esre_districts: set[str],
     *,
     preserve_legacy_4: bool = True,
+    split_sub_thresh: int = 95_000,
+    max_chunk_pop: int = 65_000,
 ) -> tuple[
     list[dict[str, Any]],
     dict[int, set[int]],
@@ -301,8 +303,8 @@ def _build_transfer_units(
 
         for scode, members, neighbor_dists in border_subs:
             sub_pop = sum(pop_map[a] for a in members)
-            # Split only large boundary subdistricts (> 95k) into contiguous GP-grouped chunks for fine parity control
-            if sub_pop > 95_000 and len(members) >= 8:
+            # Split only large boundary subdistricts into contiguous GP-grouped chunks for fine parity control
+            if sub_pop > split_sub_thresh and len(members) >= 8:
                 # Group by GP first to keep Gram Panchayats intact during boundary transfer!
                 gp_groups: dict[str, list[str]] = defaultdict(list)
                 for a in members:
@@ -319,7 +321,7 @@ def _build_transfer_units(
                     for y in adj[x]:
                         if y in atom_gp and atom_gp[y] != gx:
                             gp_adj[gx].add(atom_gp[y])
-                gp_chunks = _bfs_split_block(gp_nodes, gp_adj, gp_pop, gp_morton, max_chunk_pop=65_000)
+                gp_chunks = _bfs_split_block(gp_nodes, gp_adj, gp_pop, gp_morton, max_chunk_pop=max_chunk_pop)
                 atom_chunks = [[x for g in ch for x in gp_groups[g]] for ch in gp_chunks]
                 was_split = len(atom_chunks) > 1
             else:
@@ -463,9 +465,6 @@ def solve_district_adjustments(
     high_per_seat = int(quota * (10_000 + dist_tol_bps) / 10_000.0)
 
     preserve_legacy_4 = rules.state_code in ("24", "02", "33", "27")
-    units, u_adj, u_barrier, hq_unit_by_dist = _build_transfer_units(
-        atoms, edges, esre_districts, preserve_legacy_4=preserve_legacy_4
-    )
 
     # Original district stats
     orig_pop = defaultdict(int)
@@ -477,171 +476,184 @@ def solve_district_adjustments(
         orig_area[d] += float(a["area_km2"])
         dist_names[d] = str(a["district_name"])
 
-    # For large states (>= 35 districts, e.g. TN 38, MH 36, RJ 41, AS 35), restrict border transfers to the
-    # 1-hop neighborhood of districts currently outside ±8.2% (plus any district with disconnected enclaves
-    # on new states) so already-balanced districts remain untouched and CP-SAT finishes in < 2s.
-    orig_cands_backup = [set(u["candidate_districts"]) for u in units]
     use_active_hints_initial = len(non_esre_districts) >= 35
-    attempt_modes = [True, False] if (use_active_hints_initial and not preserve_legacy_4) else [use_active_hints_initial]
+    # Try standard GP-grouped transfer chunks first; if infeasible on coarse subdistricts, retry once with finer GP chunks
+    chunk_schedules = [(95_000, 65_000), (50_000, 32_000)]
 
     solver = None
     status = None
     status_name = "UNKNOWN"
     x: dict[tuple[int, str], cp_model.IntVar] = {}
     k_var: dict[str, cp_model.IntVar] = {}
+    units: list[dict[str, Any]] = []
+    u_adj: dict[int, set[int]] = {}
+    u_barrier: dict[tuple[int, int], float] = {}
+    hq_unit_by_dist: dict[str, int] = {}
 
-    for use_active_hints in attempt_modes:
-        for u, oc in zip(units, orig_cands_backup):
-            u["candidate_districts"] = set(oc)
+    for split_sub_thresh, max_chunk_pop in chunk_schedules:
+        units, u_adj, u_barrier, hq_unit_by_dist = _build_transfer_units(
+            atoms,
+            edges,
+            esre_districts,
+            preserve_legacy_4=preserve_legacy_4,
+            split_sub_thresh=split_sub_thresh,
+            max_chunk_pop=max_chunk_pop,
+        )
+        orig_cands_backup = [set(u["candidate_districts"]) for u in units]
+        attempt_modes = [True, False] if (use_active_hints_initial and not preserve_legacy_4) else [use_active_hints_initial]
 
-        if use_active_hints:
-            ests = {d: max(1, int(round(orig_pop[d] / quota))) for d in non_esre_districts}
-            out_of_band = {
-                d
-                for d in non_esre_districts
-                if not (low_per_seat * ests[d] <= orig_pop[d] <= high_per_seat * ests[d])
-            }
-            if not preserve_legacy_4:
-                # Include any district with geographical exclaves (disconnected orig_uids on u_adj)
-                for d in non_esre_districts:
-                    d_uids = {u["uid"] for u in units if u["orig_district"] == d}
-                    root_u = hq_unit_by_dist[d]
-                    seen_u = {root_u}
-                    q_u = deque([root_u])
-                    while q_u:
-                        cur_u = q_u.popleft()
-                        for nb_u in u_adj[cur_u]:
-                            if nb_u in d_uids and nb_u not in seen_u:
-                                seen_u.add(nb_u)
-                                q_u.append(nb_u)
-                    if len(seen_u) < len(d_uids):
-                        out_of_band.add(d)
-            d_adj: dict[str, set[str]] = defaultdict(set)
-            for e in edges:
-                du = str(atoms[str(e["u"])]["district_code"])
-                dv = str(atoms[str(e["v"])]["district_code"])
-                if du != dv and du not in esre_districts and dv not in esre_districts:
-                    d_adj[du].add(dv)
-                    d_adj[dv].add(du)
-            active_dists = set(out_of_band)
-            for d in list(out_of_band):
-                active_dists.update(d_adj[d])
+        for use_active_hints in attempt_modes:
+            for u, oc in zip(units, orig_cands_backup):
+                u["candidate_districts"] = set(oc)
+
+            if use_active_hints:
+                ests = {d: max(1, int(round(orig_pop[d] / quota))) for d in non_esre_districts}
+                out_of_band = {
+                    d
+                    for d in non_esre_districts
+                    if not (low_per_seat * ests[d] <= orig_pop[d] <= high_per_seat * ests[d])
+                }
+                if not preserve_legacy_4:
+                    for d in non_esre_districts:
+                        d_uids = {u["uid"] for u in units if u["orig_district"] == d}
+                        root_u = hq_unit_by_dist[d]
+                        seen_u = {root_u}
+                        q_u = deque([root_u])
+                        while q_u:
+                            cur_u = q_u.popleft()
+                            for nb_u in u_adj[cur_u]:
+                                if nb_u in d_uids and nb_u not in seen_u:
+                                    seen_u.add(nb_u)
+                                    q_u.append(nb_u)
+                        if len(seen_u) < len(d_uids):
+                            out_of_band.add(d)
+                d_adj: dict[str, set[str]] = defaultdict(set)
+                for e in edges:
+                    du = str(atoms[str(e["u"])]["district_code"])
+                    dv = str(atoms[str(e["v"])]["district_code"])
+                    if du != dv and du not in esre_districts and dv not in esre_districts:
+                        d_adj[du].add(dv)
+                        d_adj[dv].add(du)
+                active_dists = set(out_of_band)
+                for d in list(out_of_band):
+                    active_dists.update(d_adj[d])
+                for u in units:
+                    od = u["orig_district"]
+                    if od not in active_dists:
+                        u["candidate_districts"] = {od}
+                    else:
+                        u["candidate_districts"] = (u["candidate_districts"] & active_dists) | {od}
+
+            model = cp_model.CpModel()
+            x = {}
             for u in units:
-                od = u["orig_district"]
-                if od not in active_dists:
-                    u["candidate_districts"] = {od}
+                uid = u["uid"]
+                cands = sorted(u["candidate_districts"])
+                if len(cands) == 1:
+                    d0 = cands[0]
+                    x[(uid, d0)] = model.NewConstant(1)
                 else:
-                    u["candidate_districts"] = (u["candidate_districts"] & active_dists) | {od}
+                    vars_u = []
+                    for d in cands:
+                        v = model.NewBoolVar(f"x_{uid}_{d}")
+                        x[(uid, d)] = v
+                        vars_u.append(v)
+                        if use_active_hints or not preserve_legacy_4:
+                            model.AddHint(v, 1 if d == u["orig_district"] else 0)
+                    model.AddExactlyOne(vars_u)
 
-        model = cp_model.CpModel()
-        x = {}
-        for u in units:
-            uid = u["uid"]
-            cands = sorted(u["candidate_districts"])
-            if len(cands) == 1:
-                d0 = cands[0]
-                x[(uid, d0)] = model.NewConstant(1)
-            else:
-                vars_u = []
-                for d in cands:
-                    v = model.NewBoolVar(f"x_{uid}_{d}")
-                    x[(uid, d)] = v
-                    vars_u.append(v)
-                    if use_active_hints or not preserve_legacy_4:
-                        model.AddHint(v, 1 if d == u["orig_district"] else 0)
-                model.AddExactlyOne(vars_u)
+            k_var = {}
+            for d in non_esre_districts:
+                est = max(1, int(round(orig_pop[d] / quota)))
+                lo_k = max(1, est - 2)
+                hi_k = max(lo_k, est + 2)
+                k_var[d] = model.NewIntVar(lo_k, hi_k, f"k_{d}")
+            model.Add(sum(k_var[d] for d in non_esre_districts) == k_non_esre)
 
-        # Integer AC seat variables k[d] for each non-ESRE district
-        k_var = {}
-        for d in non_esre_districts:
-            est = max(1, int(round(orig_pop[d] / quota)))
-            lo_k = max(1, est - 2)
-            hi_k = max(lo_k, est + 2)
-            k_var[d] = model.NewIntVar(lo_k, hi_k, f"k_{d}")
-        model.Add(sum(k_var[d] for d in non_esre_districts) == k_non_esre)
+            dev_pen_terms = []
+            for d in non_esre_districts:
+                cand_uids = [u["uid"] for u in units if (u["uid"], d) in x]
+                pop_expr = sum(units[uid]["population"] * x[(uid, d)] for uid in cand_uids)
+                model.Add(pop_expr >= low_per_seat * k_var[d])
+                model.Add(pop_expr <= high_per_seat * k_var[d])
 
-        dev_pen_terms = []
-        for d in non_esre_districts:
-            cand_uids = [u["uid"] for u in units if (u["uid"], d) in x]
-            pop_expr = sum(units[uid]["population"] * x[(uid, d)] for uid in cand_uids)
-            model.Add(pop_expr >= low_per_seat * k_var[d])
-            model.Add(pop_expr <= high_per_seat * k_var[d])
+                q_int = int(round(quota))
+                dev_abs = model.NewIntVar(0, total_state_pop, f"dev_{d}")
+                model.Add(dev_abs >= pop_expr - q_int * k_var[d])
+                model.Add(dev_abs >= q_int * k_var[d] - pop_expr)
+                dev_pen_terms.append(dev_abs)
 
-            q_int = int(round(quota))
-            dev_abs = model.NewIntVar(0, total_state_pop, f"dev_{d}")
-            model.Add(dev_abs >= pop_expr - q_int * k_var[d])
-            model.Add(dev_abs >= q_int * k_var[d] - pop_expr)
-            dev_pen_terms.append(dev_abs)
+                orig_uids = [u["uid"] for u in units if u["orig_district"] == d]
+                ret_pop_expr = sum(units[uid]["population"] * x[(uid, d)] for uid in orig_uids)
+                model.Add(ret_pop_expr >= int(orig_pop[d] * min_pop_ret))
 
-            orig_uids = [u["uid"] for u in units if u["orig_district"] == d]
-            ret_pop_expr = sum(units[uid]["population"] * x[(uid, d)] for uid in orig_uids)
-            model.Add(ret_pop_expr >= int(orig_pop[d] * min_pop_ret))
+                scale = 100
+                orig_area_int = max(1, int(round(orig_area[d] * scale)))
+                ret_area_expr = sum(int(round(units[uid]["area_km2"] * scale)) * x[(uid, d)] for uid in orig_uids)
+                gained_uids = [uid for uid in cand_uids if units[uid]["orig_district"] != d]
+                gained_area_expr = sum(int(round(units[uid]["area_km2"] * scale)) * x[(uid, d)] for uid in gained_uids)
+                iou_pct = int(round(min_iou * 100))
+                model.Add(100 * ret_area_expr >= iou_pct * (orig_area_int + gained_area_expr))
 
-            scale = 100  # 0.01 km^2 integer scaling
-            orig_area_int = max(1, int(round(orig_area[d] * scale)))
-            ret_area_expr = sum(int(round(units[uid]["area_km2"] * scale)) * x[(uid, d)] for uid in orig_uids)
-            gained_uids = [uid for uid in cand_uids if units[uid]["orig_district"] != d]
-            gained_area_expr = sum(int(round(units[uid]["area_km2"] * scale)) * x[(uid, d)] for uid in gained_uids)
-            iou_pct = int(round(min_iou * 100))
-            model.Add(100 * ret_area_expr >= iou_pct * (orig_area_int + gained_area_expr))
+            for d in non_esre_districts:
+                root = hq_unit_by_dist[d]
+                cand_set = {u["uid"] for u in units if (u["uid"], d) in x}
+                max_hop = min(28, len(cand_set))
+                hop: dict[int, cp_model.IntVar] = {}
+                for uid in cand_set:
+                    if uid == root:
+                        hop[uid] = model.NewConstant(0)
+                    else:
+                        hop[uid] = model.NewIntVar(1, max_hop, f"hop_{uid}_{d}")
+                for uid in cand_set:
+                    if uid == root:
+                        continue
+                    nbrs = [v for v in sorted(u_adj[uid]) if v in cand_set]
+                    if not nbrs:
+                        model.Add(x[(uid, d)] == 0)
+                        continue
+                    parent_vars = []
+                    for v in nbrs:
+                        p = model.NewBoolVar(f"par_{uid}_{v}_{d}")
+                        model.Add(p <= x[(v, d)])
+                        model.Add(hop[uid] >= hop[v] + 1).OnlyEnforceIf(p)
+                        parent_vars.append(p)
+                    model.Add(sum(parent_vars) >= x[(uid, d)])
 
-        for d in non_esre_districts:
-            root = hq_unit_by_dist[d]
-            cand_set = {u["uid"] for u in units if (u["uid"], d) in x}
-            max_hop = min(28, len(cand_set))
-            hop: dict[int, cp_model.IntVar] = {}
-            for uid in cand_set:
-                if uid == root:
-                    hop[uid] = model.NewConstant(0)
-                else:
-                    hop[uid] = model.NewIntVar(1, max_hop, f"hop_{uid}_{d}")
-            for uid in cand_set:
-                if uid == root:
+            obj_terms = []
+            for u in units:
+                uid = u["uid"]
+                orig_d = u["orig_district"]
+                if len(u["candidate_districts"]) <= 1:
                     continue
-                nbrs = [v for v in sorted(u_adj[uid]) if v in cand_set]
-                if not nbrs:
-                    model.Add(x[(uid, d)] == 0)
-                    continue
-                parent_vars = []
-                for v in nbrs:
-                    p = model.NewBoolVar(f"par_{uid}_{v}_{d}")
-                    model.Add(p <= x[(v, d)])
-                    model.Add(hop[uid] >= hop[v] + 1).OnlyEnforceIf(p)
-                    parent_vars.append(p)
-                model.Add(sum(parent_vars) >= x[(uid, d)])
+                moved = 1 - x[(uid, orig_d)]
+                pop_w = max(1, u["population"] // 500)
+                area_w = max(1, int(round(u["area_km2"])))
+                split_pen = 45 if u["split_subdistrict"] else 15
+                obj_terms.append((pop_w + area_w + split_pen) * moved)
 
-        obj_terms = []
-        for u in units:
-            uid = u["uid"]
-            orig_d = u["orig_district"]
-            if len(u["candidate_districts"]) <= 1:
-                continue
-            moved = 1 - x[(uid, orig_d)]
-            pop_w = max(1, u["population"] // 500)
-            area_w = max(1, int(round(u["area_km2"])))
-            split_pen = 45 if u["split_subdistrict"] else 15
-            obj_terms.append((pop_w + area_w + split_pen) * moved)
+                for d in sorted(u["candidate_districts"]):
+                    if d == orig_d:
+                        continue
+                    bar_vals = [
+                        u_barrier[(uid, v) if uid < v else (v, uid)]
+                        for v in u_adj[uid]
+                        if units[v]["orig_district"] == d
+                    ]
+                    min_bar = min(bar_vals) if bar_vals else 0.5
+                    if min_bar > 0.25:
+                        obj_terms.append(int(round(min_bar * 300)) * x[(uid, d)])
 
-            for d in sorted(u["candidate_districts"]):
-                if d == orig_d:
-                    continue
-                bar_vals = [
-                    u_barrier[(uid, v) if uid < v else (v, uid)]
-                    for v in u_adj[uid]
-                    if units[v]["orig_district"] == d
-                ]
-                min_bar = min(bar_vals) if bar_vals else 0.5
-                if min_bar > 0.25:
-                    obj_terms.append(int(round(min_bar * 300)) * x[(uid, d)])
+            model.Minimize(1000 * sum(obj_terms) + sum(dev_pen_terms))
 
-        model.Minimize(1000 * sum(obj_terms) + sum(dev_pen_terms))
-
-        solver = cp_model.CpSolver()
-        solver.parameters.max_deterministic_time = 30.0
-        solver.parameters.num_search_workers = 1
-        solver.parameters.random_seed = 42
-        status = solver.Solve(model)
-        status_name = solver.StatusName(status)
+            solver = cp_model.CpSolver()
+            solver.parameters.max_deterministic_time = 30.0
+            solver.parameters.num_search_workers = 1
+            solver.parameters.random_seed = 42
+            status = solver.Solve(model)
+            status_name = solver.StatusName(status)
+            if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                break
         if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             break
 

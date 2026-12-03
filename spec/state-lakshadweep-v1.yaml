@@ -18,6 +18,8 @@ eco_geographic_profile:
   protected_forest_barrier_bonus: 1.35
   canal_command_cohesion_boost: 1.0
   port_industrial_pc_boost: 1.15
+  archipelago_regime: true
+  archipelago_marine_span_km2: 3000.0
 
 major_rivers: []
 
