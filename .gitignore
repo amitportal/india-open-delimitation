@@ -23,4 +23,5 @@ paper/*.toc
 .vscode/
 archive/
 paper/sciwrite-review.md
+paper/submission/
 runs/
