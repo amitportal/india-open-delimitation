@@ -1,5 +1,7 @@
-/* India Open Delimitation — Enacted 2026 Bill (+50% / 2051 Freeze) Audit,
- * 1971-2051 Temporal Injustice Animation, 16-Country Global Benchmark & Anti-Gerrymandering Shield.
+/* India Open Delimitation — Two-Part /bill-2026 Portal:
+ *   Part I  (Default Top):  People's Rules-Based Governance Units Map (#govMap) for all 36 States & UTs
+ *   Part II (Below):        Compact Single-Screen 1971 -> 2051 Injustice Animation (#indiaMap) + 16-Country Global Benchmark
+ *   State View:             Full village/ward Anti-Gerrymandering Workbench (/bill-2026/state/:slug)
  */
 
 const TIMELINE_YEARS = ["1971", "1981", "1991", "2001", "2011", "2026", "2051"];
@@ -7,23 +9,35 @@ const TIMELINE_YEARS = ["1971", "1981", "1991", "2001", "2011", "2026", "2051"];
 const bState = {
   view: "india", // "india" | "state"
   slug: null,
-  vintage: "2026", // "1971" | "1981" | "1991" | "2001" | "2011" | "2026" | "2051"
+  vintage: "2026",
   animTimer: null,
-  animSpeedMs: 1600,
+  animSpeedMs: 1500,
+
+  // Part I: Governance-unit selector map
+  govColorMode: "iou",
+  govBasemap: "google_hybrid",
+  govMap: null,
+  govBaseLayer: null,
+  govLayer: null,
+
+  // Part II: Temporal 1971-2051 injustice animation map
   colorMode: "vote_worth",
   basemap: "esri_dark",
+  indiaMap: null,
+  indiaBaseLayer: null,
+  indiaLayer: null,
+
+  // State Workbench
   stateBasemap: "google_hybrid",
   tier: "ac",
   stateColorMode: "deviation",
   compareMode: "overlay",
-  summary: null,
-  statesFc: null,
-  indiaMap: null,
-  indiaBaseLayer: null,
-  indiaLayer: null,
   map: null,
   baseLayer: null,
   layers: { main: null, compare: null, highlight: null },
+
+  summary: null,
+  statesFc: null,
   stateData: {},
 };
 
@@ -74,7 +88,6 @@ function makeBasemap(kind) {
       attribution: "&copy; OpenStreetMap contributors",
     });
   }
-  // Default: Esri World Dark Gray Canvas + crisp Reference labels (zero API key)
   return L.layerGroup([
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16,
@@ -84,6 +97,23 @@ function makeBasemap(kind) {
       maxZoom: 16,
     }),
   ]);
+}
+
+function iouColor(iouPct) {
+  const v = Number(iouPct || 100);
+  if (v >= 99) return "#16a34a";
+  if (v >= 96) return "#22c55e";
+  if (v >= 93) return "#0ea5e9";
+  return "#eab308";
+}
+
+function acScaleColor(acSeats) {
+  const v = Number(acSeats || 0);
+  if (v >= 400) return "#0284c7";
+  if (v >= 250) return "#0ea5e9";
+  if (v >= 120) return "#14b8a6";
+  if (v >= 40) return "#22c55e";
+  return "#6366f1";
 }
 
 function worthColor(w) {
@@ -153,30 +183,6 @@ function getVintageFields(row, vintage) {
       growth71: t.growth_vs_1971_pct,
     };
   }
-  if (vintage === "2011") {
-    return {
-      pop: row.pop_2011,
-      activePc: row.current_pc_seats,
-      popPerPc: row.pop_per_pc_2011,
-      worth: row.vote_worth_2011,
-      worthKerala: 1,
-      gap: row.pc_malapportionment_gap_2011,
-      idealPc: row.equal_vote_pc_2011,
-      growth71: 0,
-    };
-  }
-  if (vintage === "2051") {
-    return {
-      pop: row.pop_2051_proj,
-      activePc: row.bill2026_pc_seats,
-      popPerPc: row.pop_per_pc_2051,
-      worth: row.vote_worth_2051,
-      worthKerala: row.vote_worth_vs_kerala_2051,
-      gap: row.pc_malapportionment_gap_2051,
-      idealPc: Math.round(row.pop_2051_proj / 1000000),
-      growth71: 0,
-    };
-  }
   return {
     pop: row.pop_2026,
     activePc: row.bill2026_pc_seats,
@@ -201,19 +207,119 @@ function worthPillHtml(w) {
 function populateStateDropdown() {
   const sel = document.getElementById("billStateSelect");
   if (!sel || !bState.summary) return;
-  sel.innerHTML = `<option value="__india__">🇮🇳 All-India 2026 Bill Malapportionment Audit (36 States &amp; UTs)</option>`;
+  sel.innerHTML = `<option value="__india__">🇮🇳 All 36 States &amp; UTs (Current × 1.5 Open Rules)</option>`;
   const grp = document.createElement("optgroup");
-  grp.label = "All 36 States & UTs (Enacted +50% Quotas · Anti-Gerrymandering Redraw)";
+  grp.label = "All 36 States & UTs (Ungerrymandered Governance Units)";
   for (const r of bState.summary.states) {
     const opt = document.createElement("option");
     opt.value = r.slug;
     const acTxt = r.has_legislative_assembly ? `${r.bill2026_ac_seats} ACs` : `${r.bill2026_mapped_ac_units} UT divs`;
-    opt.textContent = `${r.name} (${r.bill2026_pc_seats} PCs · ${acTxt} · Vote Worth ${r.vote_worth_2026.toFixed(2)}×)`;
+    opt.textContent = `${r.name} (${r.bill2026_pc_seats} PCs · ${acTxt} · IoU ${r.mean_district_iou}%)`;
     grp.appendChild(opt);
   }
   sel.appendChild(grp);
   sel.value = bState.view === "state" && bState.slug ? bState.slug : "__india__";
 }
+
+/* ==================== PART I: GOVERNANCE-UNIT SELECTOR MAP & TABLE ==================== */
+
+function renderGovLegend() {
+  const el = document.getElementById("govLegend");
+  if (!el) return;
+  if (bState.govColorMode === "iou") {
+    el.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#16a34a"></span>≥99% District Continuity (IoU)</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>96–99% District IoU</span>
+      <span class="legend-item"><span class="swatch" style="background:#0ea5e9"></span>93–96% District IoU</span>
+      <span class="legend-item"><span class="swatch" style="background:#eab308"></span>89–93% District IoU</span>
+      <span class="legend-item" style="color:#7dd3fc;">Click any state to open village/ward boundaries</span>
+    `;
+  } else if (bState.govColorMode === "ac_scale") {
+    el.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#0284c7"></span>≥400 ACs</span>
+      <span class="legend-item"><span class="swatch" style="background:#0ea5e9"></span>250–399 ACs</span>
+      <span class="legend-item"><span class="swatch" style="background:#14b8a6"></span>120–249 ACs</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>40–119 ACs</span>
+      <span class="legend-item"><span class="swatch" style="background:#6366f1"></span>&lt;40 ACs / UT Divisions</span>
+    `;
+  } else {
+    el.innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:#16a34a"></span>Max Dev ≤3%</span>
+      <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>±3–6%</span>
+      <span class="legend-item"><span class="swatch" style="background:#eab308"></span>±6–8.5%</span>
+      <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>±8.5–10.0% (All Certified)</span>
+    `;
+  }
+}
+
+function renderGovMap() {
+  if (!bState.statesFc) return;
+  if (!bState.govMap) {
+    bState.govMap = L.map("govMap", { zoomControl: true, preferCanvas: true }).setView([22.5, 82.8], 4.5);
+    bState.govBaseLayer = makeBasemap(bState.govBasemap).addTo(bState.govMap);
+  }
+  if (bState.govLayer) bState.govMap.removeLayer(bState.govLayer);
+
+  bState.govLayer = L.geoJSON(bState.statesFc, {
+    style: (feat) => {
+      const p = feat.properties;
+      let fill = "#22c55e";
+      if (bState.govColorMode === "iou") fill = iouColor(p.mean_district_iou);
+      else if (bState.govColorMode === "ac_scale") fill = acScaleColor(p.bill2026_ac_seats || p.bill2026_mapped_ac_units);
+      else fill = devColor(Math.max(p.max_ac_dev_pct || 0, p.max_pc_dev_pct || 0), false);
+      return { color: "#0f172a", weight: 1.25, fillColor: fill, fillOpacity: 0.62 };
+    },
+    onEachFeature: (feat, layer) => {
+      const p = feat.properties;
+      const acLbl = p.has_legislative_assembly ? `${p.current_ac_seats} → ${p.bill2026_ac_seats} ACs` : `${p.bill2026_mapped_ac_units} UT divs`;
+      layer.bindTooltip(
+        `<strong>${p.name}</strong> · Zero-Gerrymandering Release<br>` +
+          `Seats (×1.5): <b>${p.current_pc_seats} → ${p.bill2026_pc_seats} PCs</b> | <b>${acLbl}</b><br>` +
+          `Intra-State Parity: <b>AC ±${p.max_ac_dev_pct}% · PC ±${p.max_pc_dev_pct}%</b><br>` +
+          `District Continuity: <b>${p.mean_district_iou}% Mean IoU</b> · Adj SC PCs: <b>0</b><br>` +
+          `<em>Click to open full village/ward constituency map</em>`,
+        { sticky: true }
+      );
+      layer.on("click", () => {
+        stopTimelineAnimation();
+        navigateTo(`/bill-2026/state/${p.slug}`);
+      });
+    },
+  }).addTo(bState.govMap);
+  renderGovLegend();
+}
+
+function renderGovTable() {
+  const tbody = document.getElementById("govTableBody");
+  if (!tbody || !bState.summary) return;
+  const q = (document.getElementById("govSearch")?.value || "").trim().toLowerCase();
+  const rows = bState.summary.states.filter((r) => !q || r.name.toLowerCase().includes(q) || r.slug.includes(q));
+
+  tbody.innerHTML = rows
+    .map((r) => {
+      const acCell = r.has_legislative_assembly
+        ? `${r.current_ac_seats}→<strong>${r.bill2026_ac_seats}</strong>`
+        : `<span class="muted">0 (${r.bill2026_mapped_ac_units} UT)</span>`;
+      return `<tr class="clickable-row" data-slug="${r.slug}">
+        <td><strong>${r.name}</strong></td>
+        <td>${r.current_pc_seats}→<strong>${r.bill2026_pc_seats}</strong></td>
+        <td>${acCell}</td>
+        <td>±${Math.max(r.max_ac_dev_pct, r.max_pc_dev_pct).toFixed(1)}%</td>
+        <td style="color:#86efac;font-weight:700;">${Number(r.mean_district_iou).toFixed(1)}%</td>
+        <td><span class="badge badge-ok">0</span></td>
+      </tr>`;
+    })
+    .join("");
+
+  tbody.querySelectorAll("tr[data-slug]").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      stopTimelineAnimation();
+      navigateTo(`/bill-2026/state/${tr.dataset.slug}`);
+    });
+  });
+}
+
+/* ==================== PART II: 1971 -> 2051 TEMPORAL INJUSTICE ANIMATION ==================== */
 
 function setActiveVintage(yr) {
   if (!TIMELINE_YEARS.includes(yr)) return;
@@ -245,8 +351,7 @@ function toggleTimelineAnimation() {
     return;
   }
   const btn = document.getElementById("btnAnimPlay");
-  if (btn) btn.textContent = "⏸ Pause Timeline";
-  // If currently at 2051 or 2026 on first click, start cleanly from 1971 so user watches the full 80-year progression
+  if (btn) btn.textContent = "⏸ Pause";
   if (bState.vintage === "2051" || bState.vintage === "2026") {
     setActiveVintage("1971");
   }
@@ -255,7 +360,6 @@ function toggleTimelineAnimation() {
     const nextIdx = (curIdx + 1) % TIMELINE_YEARS.length;
     setActiveVintage(TIMELINE_YEARS[nextIdx]);
     if (nextIdx === TIMELINE_YEARS.length - 1) {
-      // Pause briefly at 2051 Centenary climax so user can inspect it
       stopTimelineAnimation();
     }
   }, bState.animSpeedMs);
@@ -269,35 +373,29 @@ function renderTimelineStudio() {
 
   const box = document.getElementById("injusticeCounterBox");
   const yrsNum = document.getElementById("injusticeYearsNum");
-  const yrsTitle = document.getElementById("injusticeYearsTitle");
   const yrsSub = document.getElementById("injusticeYearsSub");
   if (box) box.classList.toggle("fair", m.years_frozen_since_1971 === 0);
-  if (yrsNum) yrsNum.textContent = `${m.years_frozen_since_1971} YRS`;
-  if (yrsTitle) {
-    yrsTitle.textContent =
-      m.years_frozen_since_1971 === 0
-        ? "Last Proportional Census Baseline"
-        : m.years_frozen_since_1971 >= 80
-        ? "80 Years Frozen — Past 2050 Centenary!"
-        : "Years of Frozen Injustice Since 1971";
+  if (yrsNum) {
+    yrsNum.textContent = m.years_frozen_since_1971 === 0 ? "0 YRS (FAIR BASE)" : `${m.years_frozen_since_1971} YRS FROZEN`;
   }
-  if (yrsSub) yrsSub.textContent = `Active Year: ${m.year} · ${m.active_lok_sabha_seats} Lok Sabha PCs`;
+  if (yrsSub) yrsSub.textContent = `(${m.year} · ${m.active_lok_sabha_seats} PCs)`;
 
   const noteEl = document.getElementById("timelineMilestoneNote");
   if (noteEl) noteEl.innerHTML = `<strong>${m.label}:</strong> ${m.note}`;
 
   const popEl = document.getElementById("divPopVal");
   const popSub = document.getElementById("divPopSub");
-  if (popEl) popEl.textContent = `${fmtCrore(m.india_pop)}`;
-  if (popSub) {
-    popSub.textContent = `House: ${m.active_lok_sabha_seats} PCs · Mean ${fmtLakh(m.national_pop_per_mp)} / MP (1971 base: 54.82 Cr, 10.10L / MP)`;
-  }
+  if (popEl) popEl.textContent = fmtCrore(m.india_pop);
+  if (popSub) popSub.textContent = `${m.active_lok_sabha_seats} PCs · ${fmtLakh(m.national_pop_per_mp)}/MP avg`;
 
   const worthEl = document.getElementById("divWorthVal");
   if (worthEl) {
-    worthEl.textContent = `1 Bihar = ${m.bihar_vs_kerala_vote_worth.toFixed(2)}× Kerala`;
+    worthEl.textContent = `1 Bihar = ${m.bihar_vs_kerala_vote_worth.toFixed(2)}× Ker`;
     worthEl.style.color = m.bihar_vs_kerala_vote_worth < 0.7 ? "#fca5a5" : m.bihar_vs_kerala_vote_worth < 0.9 ? "#fde047" : "#86efac";
   }
+  const topGap = document.getElementById("bKpiGap");
+  if (topGap) topGap.textContent = `${m.year}: 1 Bihar = ${m.bihar_vs_kerala_vote_worth.toFixed(2)}× Kerala`;
+
   const barBihW = document.getElementById("barBihWorth");
   const txtBihW = document.getElementById("txtBihWorth");
   if (barBihW) {
@@ -306,7 +404,6 @@ function renderTimelineStudio() {
   }
   if (txtBihW) txtBihW.textContent = `${m.bihar_vs_kerala_vote_worth.toFixed(2)}×`;
 
-  // MP constituent burden bars scaled to 30L max
   const maxMp = 3000000;
   const setBar = (barId, txtId, val) => {
     const b = document.getElementById(barId);
@@ -325,9 +422,7 @@ function renderTimelineStudio() {
     lhEl.textContent = `${m.loosemore_hanby_pct.toFixed(2)}%`;
     lhEl.style.color = m.loosemore_hanby_pct >= 8 ? "#f87171" : m.loosemore_hanby_pct >= 5 ? "#fbbf24" : "#86efac";
   }
-  if (lhSub) {
-    lhSub.textContent = `At 543 PCs: ${m.loosemore_hanby_543_pct.toFixed(2)}% · At +50% (824 PCs): ${m.loosemore_hanby_824_pct.toFixed(2)}% (ceil rounding worsens LH)`;
-  }
+  if (lhSub) lhSub.textContent = `543: ${m.loosemore_hanby_543_pct.toFixed(2)}% · +50% (824): ${m.loosemore_hanby_824_pct.toFixed(2)}%`;
 
   const tag1 = document.getElementById("tableYearTag");
   const tag2 = document.getElementById("thActiveYr");
@@ -342,18 +437,6 @@ function renderIndiaKpis() {
   document.getElementById("bKpiAc").textContent = `${fmt(s.current_total_ac)} → ${fmt(s.bill2026_total_ac_elected)}`;
   document.getElementById("bKpiSolved").textContent = `${s.solved_count} / ${s.total_states_uts} States`;
   document.getElementById("bKpiAdjSc").textContent = `${s.total_pc_adjacent_sc_pairs} Adj. SC PCs`;
-
-  const bihar = s.states.find((r) => r.slug === "bihar");
-  const kerala = s.states.find((r) => r.slug === "kerala");
-  const v = bState.vintage;
-  if (bihar && kerala) {
-    const bf = getVintageFields(bihar, v);
-    const kf = getVintageFields(kerala, v);
-    const ratio = (kf.popPerPc / bf.popPerPc).toFixed(2);
-    document.getElementById("bKpiRatioLbl").textContent = `Major-State Vote Worth Gap (${v})`;
-    document.getElementById("bKpiGap").textContent = `1 Bihar = ${ratio} Kerala`;
-    document.getElementById("bKpiGapNote").textContent = `Bihar ${fmtLakh(bf.popPerPc)}/MP vs. Kerala ${fmtLakh(kf.popPerPc)}/MP`;
-  }
 }
 
 function renderIndiaLegend() {
@@ -416,7 +499,7 @@ function renderIndiaMap() {
           `Active PCs: <b>${vf.activePc}</b> (2026 Bill: ${p.bill2026_pc_seats}) | ACs: <b>${acLbl}</b><br>` +
           `Pop/MP: <b>${fmtLakh(vf.popPerPc)}</b> | Vote Worth: <b>${vf.worth.toFixed(2)}×</b><br>` +
           `Fair-Share Gap: <b>${vf.gap >= 0 ? "+" : ""}${vf.gap} PCs</b><br>` +
-          `<em>Click to open anti-gerrymandering map</em>`,
+          `<em>Click to open state anti-gerrymandering map</em>`,
         { sticky: true }
       );
       layer.on("click", () => {
@@ -454,8 +537,8 @@ function renderIndiaTable() {
       const gapColorStyle = f.gap < 0 ? "color:#fca5a5;font-weight:700;" : f.gap > 0 ? "color:#86efac;font-weight:700;" : "";
       return `<tr class="clickable-row" data-slug="${r.slug}">
         <td><strong>${r.name}</strong></td>
-        <td style="font-size:11.5px;">${popCompact(pop71)}→<strong>${popCompact(f.pop)}</strong></td>
-        <td><strong>${f.activePc}</strong> <span class="muted" style="font-size:10.5px;">(${r.bill2026_pc_seats})</span></td>
+        <td style="font-size:11px;">${popCompact(pop71)}→<strong>${popCompact(f.pop)}</strong></td>
+        <td><strong>${f.activePc}</strong></td>
         <td>${fmtLakh(f.popPerPc)}</td>
         <td>${worthPillHtml(f.worth)}</td>
         <td style="${gapColorStyle}">${gapTxt}</td>
@@ -569,6 +652,8 @@ function downloadBillAuditCsv() {
   a.click();
 }
 
+/* ==================== STATE ANTI-GERRYMANDERING WORKBENCH ==================== */
+
 async function openStateView(slug) {
   stopTimelineAnimation();
   bState.view = "state";
@@ -608,13 +693,13 @@ async function openStateView(slug) {
       : `near its exact proportional share of an 824-seat house`;
     const w71 = meta.timeline?.["1971"]?.vote_worth ?? 1.0;
     document.getElementById("stateInjusticeBar").innerHTML =
-      `<strong>Inter-State Audit for ${meta.name}:</strong> Under the enacted Dec 2026 Bill (<code>Current + 50%</code>, frozen on 1971 ratios until 2051), ` +
+      `<strong>Inter-State Audit for ${meta.name}:</strong> Under the enacted Dec 2026 Bill (<code>Current × 1.5</code>, frozen on 1971 ratios until 2051), ` +
       `${meta.name} gets <strong>${meta.bill2026_pc_seats} PCs</strong> (vs. <strong>${meta.equal_vote_pc_2011} PCs</strong> under our 2011 Equal-Vote benchmark and ` +
       `<strong>${meta.equal_vote_pc_2026} PCs</strong> at 2026 population). It is ${gapTxt}. Since 1971, ${meta.name}'s population grew from ` +
       `<strong>${fmtCrore(meta.pop_1971)}</strong> to <strong>${fmtCrore(meta.pop_2026)}</strong> (2026) and projected <strong>${fmtCrore(meta.pop_2051_proj)}</strong> (2051), ` +
       `shifting its ballot weight from <strong>${w71.toFixed(2)}×</strong> (1971) → <strong>${meta.vote_worth_2026.toFixed(2)}×</strong> (2026) → <strong>${meta.vote_worth_2051.toFixed(2)}×</strong> (2051)` +
       `${kerala ? ` (${meta.vote_worth_vs_kerala_2026.toFixed(2)}× of Kerala in 2026: ${fmtLakh(meta.pop_per_pc_2026)}/MP vs. ${fmtLakh(kerala.pop_per_pc_2026)}/MP)` : ""}. ` +
-      `<em>The deterministic map below stops backroom intra-state gerrymandering strictly within this enacted seat count.</em>`;
+      `<em>The deterministic map below designs ungerrymandered governance units strictly within this enacted seat count.</em>`;
 
     document.getElementById("bsKpiPop").textContent = `${fmtCrore(meta.pop_1971)} → ${fmtCrore(meta.pop_2011)}`;
     document.getElementById("bsKpiPopNote").textContent = `2026: ${fmtCrore(meta.pop_2026)} · 2051: ${fmtCrore(meta.pop_2051_proj)}`;
@@ -639,6 +724,7 @@ async function openStateView(slug) {
   renderStateMap(true);
   renderSeatList();
   renderStateRulesAndAudits();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderStateRulesAndAudits() {
@@ -865,12 +951,17 @@ function openIndiaView() {
   document.getElementById("btnBillAllIndia").classList.add("active");
   const sel = document.getElementById("billStateSelect");
   if (sel) sel.value = "__india__";
-  renderTimelineStudio();
   renderIndiaKpis();
+  renderGovMap();
+  renderGovTable();
+  renderTimelineStudio();
   renderIndiaMap();
   renderIndiaTable();
   renderGlobalComparison();
-  setTimeout(() => bState.indiaMap && bState.indiaMap.invalidateSize(), 60);
+  setTimeout(() => {
+    if (bState.govMap) bState.govMap.invalidateSize();
+    if (bState.indiaMap) bState.indiaMap.invalidateSize();
+  }, 80);
 }
 
 function navigateTo(path, push = true) {
@@ -898,14 +989,28 @@ function bindEvents() {
     navigateTo(v === "__india__" ? "/bill-2026" : `/bill-2026/state/${v}`);
   });
 
-  // Temporal animation controls (1971 -> 2051)
+  // Part I Governance Map controls
+  document.getElementById("govColorMode").addEventListener("change", (e) => {
+    bState.govColorMode = e.target.value;
+    renderGovMap();
+  });
+  document.getElementById("govBasemapSelect").addEventListener("change", (e) => {
+    bState.govBasemap = e.target.value;
+    if (bState.govMap && bState.govBaseLayer) {
+      bState.govMap.removeLayer(bState.govBaseLayer);
+      bState.govBaseLayer = makeBasemap(bState.govBasemap).addTo(bState.govMap);
+    }
+  });
+  document.getElementById("govSearch").addEventListener("input", renderGovTable);
+
+  // Part II Temporal Animation controls
   document.getElementById("btnAnimPlay").addEventListener("click", toggleTimelineAnimation);
   document.getElementById("btnAnimReset").addEventListener("click", () => {
     stopTimelineAnimation();
     setActiveVintage("1971");
   });
   document.getElementById("animSpeedSelect").addEventListener("change", (e) => {
-    bState.animSpeedMs = Number(e.target.value) || 1600;
+    bState.animSpeedMs = Number(e.target.value) || 1500;
     if (bState.animTimer) {
       stopTimelineAnimation();
       toggleTimelineAnimation();
@@ -939,6 +1044,7 @@ function bindEvents() {
   document.getElementById("globalSearch").addEventListener("input", renderGlobalComparison);
   document.getElementById("btnDlBillCsv").addEventListener("click", downloadBillAuditCsv);
 
+  // State Workbench controls
   document.getElementById("bsTierBtns").querySelectorAll("button").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById("bsTierBtns").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
@@ -992,7 +1098,7 @@ function bindEvents() {
     window.IODShapefile.downloadMultiLayerShpZip(
       layers,
       `${bState.slug}_bill2026_full_comparison_shapefiles`,
-      `India Open Delimitation — Enacted 2026 Bill (+50% / 2051 Freeze) Anti-Gerrymandering Bundle for ${meta?.name || bState.slug}`
+      `India Open Delimitation — Enacted 2026 Bill (1971 Seat Base x 1.5) Anti-Gerrymandering Bundle for ${meta?.name || bState.slug}`
     );
   });
   window.addEventListener("popstate", () => navigateTo(window.location.pathname, false));

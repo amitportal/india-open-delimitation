@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>2026 Enacted Bill (+50% / 2051 Freeze) Audit, 1971–2051 Timeline &amp; Anti-Gerrymandering Map — India Open Delimitation</title>
+  <title>People's Rules-Based Delimitation (1971 Seat Base × 1.5) &amp; 1971–2051 Injustice Audit — India Open Delimitation</title>
   <link rel="stylesheet" href="/vendor/leaflet.css">
   <link rel="stylesheet" href="/styles.css">
   <style>
-    .protest-banner {
+    .hero-gov-banner {
       margin-bottom: 14px;
       border-radius: 12px;
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      background: linear-gradient(135deg, rgba(127, 29, 29, 0.34), rgba(15, 23, 42, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.24), rgba(15, 23, 42, 0.96));
       padding: 16px 18px;
     }
     .protest-header {
@@ -23,12 +23,19 @@
     }
     @media (max-width: 960px) { .protest-grid { grid-template-columns: 1fr; } }
     .protest-box {
-      background: rgba(11, 17, 27, 0.72); border: 1px solid rgba(248, 113, 113, 0.32);
-      border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.55; color: #e2e8f0;
+      background: rgba(11, 17, 27, 0.74); border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.56; color: #e2e8f0;
     }
-    .protest-box.shield { border-color: rgba(56, 189, 248, 0.42); }
-    .protest-box h3 { margin: 0 0 6px; font-size: 14.5px; color: #fca5a5; }
-    .protest-box.shield h3 { color: #7dd3fc; }
+    .protest-box.warn-box { border-color: rgba(248, 113, 113, 0.44); }
+    .protest-box h3 { margin: 0 0 6px; font-size: 14.5px; color: #7dd3fc; }
+    .protest-box.warn-box h3 { color: #fca5a5; }
+    .part-divider {
+      margin: 26px 0 14px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.34), rgba(15, 23, 42, 0.96));
+    }
     .nav-pill.warn {
       background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55);
     }
@@ -57,61 +64,77 @@
       background: #0b111b; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
       color: #7dd3fc; overflow-x: auto; margin: 8px 0; white-space: pre-wrap;
     }
-    /* 1971 -> 2051 Temporal Injustice Studio */
-    .timeline-studio {
-      margin-bottom: 14px;
-      padding: 16px 18px;
-      border-radius: 12px;
-      border: 1px solid rgba(245, 158, 11, 0.42);
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.92));
+    /* Compact Single-Screen Animation Toolbar Attached Directly to Map #2 */
+    .anim-bar-attached {
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 8px 10px 6px;
+      border-radius: 10px 10px 0 0;
     }
-    .timeline-top {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 10px;
+    .anim-bar-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
     }
-    .injustice-counter {
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 8px 14px; border-radius: 10px;
-      border: 1px solid rgba(248, 113, 113, 0.55);
-      background: rgba(127, 29, 29, 0.35);
+    .anim-bar-row + .anim-bar-row { margin-top: 6px; }
+    .injustice-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      background: rgba(127, 29, 29, 0.42);
+      color: #fecaca; font-size: 12px; font-weight: 800;
     }
-    .injustice-counter.fair {
-      border-color: rgba(34, 197, 94, 0.55);
-      background: rgba(20, 83, 45, 0.35);
-    }
-    .injustice-counter .big-num {
-      font-size: 26px; font-weight: 900; line-height: 1; color: #fca5a5;
-    }
-    .injustice-counter.fair .big-num { color: #86efac; }
-    .injustice-counter .meta { font-size: 11.5px; line-height: 1.3; color: #e2e8f0; }
-    .timeline-controls {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+    .injustice-pill.fair {
+      border-color: rgba(34, 197, 94, 0.6);
+      background: rgba(20, 83, 45, 0.42);
+      color: #86efac;
     }
     .timeline-scrubber {
-      width: 100%; accent-color: #ef4444; cursor: pointer; margin: 4px 0 8px;
+      width: 100%; accent-color: #ef4444; cursor: pointer; margin: 4px 0 0; height: 14px;
+    }
+    .compact-vintage-btns {
+      display: flex; flex-wrap: wrap; gap: 3px;
+    }
+    .compact-vintage-btns button {
+      padding: 3px 8px; font-size: 11.5px; border-radius: 6px;
+      border: 1px solid var(--border); background: #0f172a; color: #cbd5e1; cursor: pointer; font-weight: 600;
+    }
+    .compact-vintage-btns button.active {
+      background: #dc2626; color: #fff; border-color: #f87171;
+    }
+    .compact-vintage-btns button[data-vintage="1971"].active {
+      background: #16a34a; border-color: #4ade80;
     }
     .timeline-note {
-      padding: 9px 12px; border-radius: 8px; background: rgba(11, 17, 27, 0.72);
-      border-left: 3px solid #f59e0b; font-size: 13px; color: #e2e8f0; margin-bottom: 12px;
+      padding: 8px 11px; border-radius: 8px; background: rgba(11, 17, 27, 0.78);
+      border-left: 3px solid #f59e0b; font-size: 12.2px; line-height: 1.48; color: #e2e8f0; margin-bottom: 10px;
     }
-    .divergence-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+    .div-compact-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
     }
     .div-card {
       background: rgba(11, 17, 27, 0.72); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px;
+      border-radius: 8px; padding: 8px 10px;
     }
-    .div-card .ml { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
-    .div-card .mv { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 3px 0; }
+    .div-card .ml { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
+    .div-card .mv { font-size: 15.5px; font-weight: 800; color: #f8fafc; margin: 2px 0; }
     .mini-bar-row {
-      display: grid; grid-template-columns: 74px 1fr 56px; align-items: center; gap: 6px;
-      font-size: 11.5px; margin-top: 4px; color: #cbd5e1;
+      display: grid; grid-template-columns: 62px 1fr 48px; align-items: center; gap: 6px;
+      font-size: 11px; margin-top: 3px; color: #cbd5e1;
     }
     .mini-bar-track {
-      height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); overflow: hidden;
+      height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); overflow: hidden;
     }
     .mini-bar-fill {
       height: 100%; border-radius: 999px; transition: width 0.35s ease;
+    }
+    .gov-map-stage {
+      height: clamp(440px, calc(100vh - 245px), 560px); min-height: 440px; width: 100%; position: relative;
+    }
+    #govMap, #indiaMap { height: 100%; width: 100%; }
+    .anim-map-stage {
+      height: clamp(400px, calc(100vh - 235px), 520px); min-height: 400px; width: 100%; position: relative;
+    }
+    #timelineStudio, #global-comparison, #methodology, #injusticeOverviewHeader {
+      scroll-margin-top: 72px;
     }
     /* Global Comparative Bars */
     .global-bars-grid {
@@ -135,6 +158,9 @@
       padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top;
     }
     .compare-table th { color: #93c5fd; font-weight: 700; background: rgba(15, 23, 42, 0.7); }
+    .pillars-4 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px;
+    }
   </style>
   <script defer src="/vendor/leaflet.js"></script>
   <script defer src="/shp-export.js"></script>
@@ -143,229 +169,278 @@
 <body>
   <header class="topbar">
     <a class="brand-wrap brand-link" id="brandBillHome" href="/bill-2026">
-      <div class="brand-mark" style="background:linear-gradient(135deg,#dc2626,#f97316);">2026</div>
+      <div class="brand-mark" style="background:linear-gradient(135deg,#0284c7,#dc2626);">1.5×</div>
       <div>
-        <div class="brand-title">India Open Delimitation · 2026 Bill (+50% / 2051 Freeze) Audit &amp; Anti-Gerrymandering Shield</div>
-        <div class="brand-sub" id="billBrandSub">1971–2051 (80 Years Frozen) · 824 Lok Sabha PCs · 6,188 Elected Vidhan Sabha ACs · 16-Country Global Benchmark</div>
+        <div class="brand-title">People's Rules-Based Delimitation · 1971 Seat Base (Current × 1.5)</div>
+        <div class="brand-sub" id="billBrandSub">No Manual Line-Drawing Permitted · Optimal Units of Governance on Land · 1971–2051 Injustice Audit &amp; Global Status</div>
       </div>
     </a>
     <div class="header-controls">
       <a class="nav-pill ideal" href="/india">⚖️ Equal-Vote Ideal Map (1,213 PCs)</a>
-      <button type="button" class="nav-pill warn active" id="btnBillAllIndia">⚠️ 2026 Bill Audit (36)</button>
+      <button type="button" class="nav-pill warn active" id="btnBillAllIndia">🗺️ 1971×1.5 Governance Maps (36)</button>
       <label class="pill-select">
         <span>Inspect State / UT</span>
         <select id="billStateSelect" aria-label="Select All India or State under 2026 Bill">
-          <option value="__india__">🇮🇳 All-India 2026 Bill Malapportionment Audit (36 States &amp; UTs)</option>
+          <option value="__india__">🇮🇳 All 36 States &amp; UTs (Current × 1.5 Open Rules)</option>
         </select>
       </label>
-      <a class="nav-link" href="#global-comparison">Global Comparison</a>
+      <a class="nav-link" href="#timelineStudio">1971–2051 Animation</a>
+      <a class="nav-link" href="#global-comparison">Global Status (~8× Less)</a>
       <a class="nav-link" href="#methodology">Methodology</a>
-      <a class="nav-pill" href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Equal-Vote Paper (PDF)</a>
       <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
     </div>
   </header>
 
   <main>
-    <!-- ==================== CONSTITUTIONAL PROTEST & ANTI-GERRYMANDERING STATEMENT ==================== -->
-    <section class="protest-banner">
-      <div class="protest-header">
-        <div>
-          <div class="eyebrow" style="color:#fca5a5;">Author's Constitutional Protest &amp; Emergency Civic Benchmark · Constitution (132nd Amendment) Bill, 2026</div>
-          <h1 class="hero-title" style="margin-bottom:2px;">80 Years of Frozen Equality (1971–2051) Keeps India in the Dark Ages — Published Solely to Stop Backroom Gerrymandering</h1>
-        </div>
-        <div class="hero-badges">
-          <span class="badge" style="background:rgba(239,68,68,0.22);color:#fca5a5;border:1px solid rgba(239,68,68,0.5);">0.0% Inter-State Equality Achieved</span>
-          <span class="badge badge-ok">36 / 36 States Open-Source Redrawn</span>
-          <span class="badge badge-sc">Zero Manual Line-Drawing</span>
-        </div>
-      </div>
-      <div class="protest-grid">
-        <div class="protest-box">
-          <h3>🚨 Why the Enacted 132nd Amendment (+50% Flat Hike &amp; 2051 Freeze) Is Profoundly Unjust</h3>
-          <p style="margin:0 0 8px;">
-            In December 2026, Parliament extended the Emergency-era <strong>1971 Census inter-state seat freeze until 2051</strong>—past the <strong>100th anniversary of the Indian Constitution (January 26, 2050)</strong>—while inflating every state's seats by a uniform <strong>+50%</strong> (<code>543 → 824</code> Lok Sabha PCs; <code>4,123 → 6,188</code> elected Vidhan Sabha ACs).
-          </p>
-          <p style="margin:0;">
-            Elementary arithmetic exposes the illusion: multiplying both sides of an unequal fraction by <code>1.5</code> leaves the ratio unchanged (<code>1.5a / 1.5b = a / b</code>). It establishes <strong>zero nationwide inter-state equality</strong>. Under this law, a citizen in <strong>Bihar</strong>, <strong>Uttar Pradesh</strong>, or <strong>Rajasthan</strong> drops from <code>1.01×</code> parity in 1971 to <strong>0.64×</strong> in 2011, <strong>0.55×</strong> in 2026, and <strong>0.42×</strong> of a Kerala vote by 2051. Freezing fractional citizenship for <strong>80 uninterrupted years (1971–2051)</strong> repeals Dr. B. R. Ambedkar's foundational promise of <em>"one person, one vote, and one vote, one value"</em> even on paper—instead of building an equal Lok Sabha paired with a directly elected non-population <strong>Federal Senate</strong> and horizontal linguistic equality.
-          </p>
-        </div>
-        <div class="protest-box shield">
-          <h3>🛡️ Why We Built and Published These Maps Anyway (Anti-Gerrymandering Shield)</h3>
-          <p style="margin:0 0 8px;">
-            <strong>I strongly oppose this unjust inter-state freeze.</strong> This page is <em>not</em> an endorsement of the 132nd Amendment (nor is it part of the equal-vote political science paper). I am publishing it for one urgent practical reason:
-          </p>
-          <p style="margin:0;">
-            Because the enacted law empowers a statutory Delimitation Commission—whose orders are shielded from ordinary judicial review under <strong>Article 329(a)</strong>—to redraw every internal boundary across all <strong>824 Parliamentary</strong> and <strong>6,188 Assembly</strong> constituencies on 2011 Census data, India faces an immediate danger of <strong>partisan gerrymandering, minority cracking, and incumbent-tailored mapmaking inside every state</strong>. By computing transparent, zero-human-touch, deterministic boundaries at each state's enacted quota (<code>StatePop / ProposedSeats</code>) with <code>±10%</code> intra-state parity, <strong>97.99% mean district continuity</strong>, and <strong>0 adjacent SC PC pairs</strong>, this open benchmark gives citizens, civil society, and courts a verifiable shield to at least stop gerrymandering inside every state while the fight for equal national citizenship continues.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== ALL-INDIA 2026 BILL AUDIT VIEW (/bill-2026) ==================== -->
+    <!-- ==================== ALL-INDIA VIEW (/bill-2026): TWO CLEARLY SEPARATED SECTIONS ==================== -->
     <div id="billIndiaView" class="view-root">
 
-      <!-- ==================== 1971 -> 2051 TEMPORAL INJUSTICE ANIMATION STUDIO ==================== -->
-      <section class="timeline-studio" id="timelineStudio" aria-label="1971 to 2051 Temporal Malapportionment Animation">
-        <div class="timeline-top">
+      <!-- ===================================================================================== -->
+      <!-- PART I (DEFAULT ABOVE-THE-FOLD): CORE CONTRIBUTION — OPTIMAL GOVERNANCE UNITS ON LAND -->
+      <!-- ===================================================================================== -->
+      <section class="hero-gov-banner" id="governancePrimarySection">
+        <div class="protest-header">
           <div>
-            <div class="eyebrow" style="color:#fbbf24;">Temporal Injustice Visualizer · Official Censuses 1971–2011 + 2026 &amp; 2051 Projections</div>
-            <h2 style="margin:2px 0 0;font-size:18px;">Watch 80 Years of Frozen Malapportionment &amp; Exploding MP Burdens (1971 → 2051)</h2>
+            <div class="eyebrow" style="color:#7dd3fc;">Part I · People's Rules-Based Delimitation · No Manual Line-Drawing Permitted · Based on 1971 Seat Distribution (Current × 1.5)</div>
+            <h1 class="hero-title" style="margin-bottom:2px;">Designing Constituencies as Optimal, Indivisible Units of Governance on Land — Stopping Backroom Gerrymandering Across All 36 States &amp; UTs</h1>
           </div>
-          <div class="injustice-counter" id="injusticeCounterBox">
-            <div class="big-num" id="injusticeYearsNum">55 YRS</div>
-            <div class="meta">
-              <strong id="injusticeYearsTitle">Years Frozen Since 1971</strong><br>
-              <span id="injusticeYearsSub">Active Year: 2026 · 824 Lok Sabha PCs</span>
-            </div>
+          <div class="hero-badges">
+            <span class="badge badge-ok">36 / 36 States &amp; UTs Verified</span>
+            <span class="badge badge-sc">Zero Manual Line-Drawing</span>
+            <a href="#timelineStudio" class="btn-dl secondary" style="border-color:rgba(248,113,113,0.6);color:#fecaca;">↓ Part II: Watch 1971–2051 Injustice Animation &amp; Global Status</a>
           </div>
         </div>
-
-        <div class="timeline-controls">
-          <button type="button" class="btn-dl primary" id="btnAnimPlay">▶ Animate 1971 → 2051</button>
-          <button type="button" class="btn-dl secondary" id="btnAnimReset">↺ Reset to 1971 Baseline</button>
-          <label class="pill-select small">
-            <span>Speed</span>
-            <select id="animSpeedSelect" aria-label="Animation speed">
-              <option value="1600" selected>Normal (1.6s / step)</option>
-              <option value="900">Fast (0.9s / step)</option>
-              <option value="2400">Slow (2.4s / step)</option>
-            </select>
-          </label>
-          <div class="btn-group" id="billVintageBtns">
-            <button type="button" data-vintage="1971">1971 Census (Base)</button>
-            <button type="button" data-vintage="1981">1981 (+10y)</button>
-            <button type="button" data-vintage="1991">1991 (+20y)</button>
-            <button type="button" data-vintage="2001">2001 (+30y)</button>
-            <button type="button" data-vintage="2011">2011 Census (Redraw)</button>
-            <button type="button" data-vintage="2026" class="active">2026 (Today +50%)</button>
-            <button type="button" data-vintage="2051">2051 (End of Freeze)</button>
+        <div class="protest-grid">
+          <div class="protest-box">
+            <h3>🌐 Why Rule-Bound Constituencies Matter: Preserving Living Networks of Governance</h3>
+            <p style="margin:0 0 6px;">
+              A constituency is not an arbitrary polygon carved in secret to protect incumbents—it is an <strong>optimal unit of collective governance on land</strong>. Just as complex economies rely on intact human and institutional networks (<em>personbytes</em> and <em>firmbytes</em> of distributed local knowhow), effective local democracy depends on keeping shared living geographies together: <strong>Gram Panchayats, river basins, mountain passes, district continuity (97.99% mean IoU), and 224,429 everyday public APMC mandis, hospitals, and secondary schools</strong>.
+            </p>
+            <p style="margin:0;">
+              Random or partisan line-drawing under <strong>Article 329(a)</strong> shatters these civic links. Here, deterministic open-source software partitions all <strong>673,820 villages &amp; wards</strong> into <strong>824 Parliamentary</strong> and <strong>6,188 Assembly</strong> constituencies strictly within <code>±10%</code> intra-state parity and <strong>0 adjacent SC PC pairs</strong>—click any state below to inspect its boundaries and download Shapefiles.
+            </p>
           </div>
-        </div>
-
-        <input type="range" id="timelineScrubber" class="timeline-scrubber" min="0" max="6" step="1" value="5" aria-label="Scrub census timeline from 1971 to 2051">
-
-        <div class="timeline-note" id="timelineMilestoneNote">
-          Loading 1971–2051 constitutional timeline...
-        </div>
-
-        <div class="divergence-grid">
-          <div class="div-card">
-            <div class="ml">India Population &amp; House Size</div>
-            <div class="mv" id="divPopVal">—</div>
-            <div class="muted" style="font-size:11.5px;" id="divPopSub">—</div>
-          </div>
-          <div class="div-card">
-            <div class="ml">Bihar vs. Kerala Ballot Weight</div>
-            <div class="mv" id="divWorthVal">—</div>
-            <div class="mini-bar-row">
-              <span>Kerala</span>
-              <div class="mini-bar-track"><div class="mini-bar-fill" id="barKerWorth" style="width:100%;background:#22c55e;"></div></div>
-              <strong>1.00×</strong>
-            </div>
-            <div class="mini-bar-row">
-              <span>Bihar</span>
-              <div class="mini-bar-track"><div class="mini-bar-fill" id="barBihWorth" style="width:55%;background:#ef4444;"></div></div>
-              <strong id="txtBihWorth">0.55×</strong>
-            </div>
-          </div>
-          <div class="div-card">
-            <div class="ml">Residents per MP (Burden Divergence)</div>
-            <div class="mini-bar-row">
-              <span>Bihar MP</span>
-              <div class="mini-bar-track"><div class="mini-bar-fill" id="barBihMp" style="width:75%;background:#dc2626;"></div></div>
-              <strong id="txtBihMp">—</strong>
-            </div>
-            <div class="mini-bar-row">
-              <span>UP MP</span>
-              <div class="mini-bar-track"><div class="mini-bar-fill" id="barUpMp" style="width:70%;background:#f97316;"></div></div>
-              <strong id="txtUpMp">—</strong>
-            </div>
-            <div class="mini-bar-row">
-              <span>Nat. Avg</span>
-              <div class="mini-bar-track"><div class="mini-bar-fill" id="barNatMp" style="width:58%;background:#eab308;"></div></div>
-              <strong id="txtNatMp">—</strong>
-            </div>
-            <div class="mini-bar-row">
-              <span>Kerala MP</span>
-              <div class="mini-bar-track"><div class="mini-bar-fill" id="barKerMp" style="width:42%;background:#22c55e;"></div></div>
-              <strong id="txtKerMp">—</strong>
-            </div>
-          </div>
-          <div class="div-card">
-            <div class="ml">Loosemore–Hanby Malapportionment</div>
-            <div class="mv" id="divLhVal" style="color:#fbbf24;">—</div>
-            <div class="muted" style="font-size:11.5px;" id="divLhSub">Share of Lok Sabha seats misallocated from proportional equality</div>
+          <div class="protest-box warn-box">
+            <h3>⚠️ Explicit Constitutional Protest Against the Enacted 2051 Inter-State Freeze</h3>
+            <p style="margin:0 0 6px;">
+              <strong>We strongly oppose the Constitution (132nd Amendment) Bill, 2026.</strong> Multiplying 1971-frozen seats by a uniform <code>1.5×</code> (<code>543 → 824</code> PCs; <code>4,123 → 6,188</code> ACs) until <strong>2051</strong> establishes <strong>0.0% inter-state equality</strong> (<code>1.5a / 1.5b = a / b</code>), keeping Northern citizens at <code>0.42×–0.55×</code> of a Southern ballot past the Republic's 2050 Centenary.
+            </p>
+            <p style="margin:0;">
+              This page is published separately from our equal-vote academic paper for one urgent civic reason: <em>while the fight for equal national citizenship and a Federal Senate continues, open rules must immediately stop partisan gerrymandering inside every state.</em> Scroll to <a href="#timelineStudio" style="color:#fca5a5;font-weight:700;">Part II below</a> to animate 80 years of shrinking representation (<code>1971 → 2051</code>) and compare India globally.
+            </p>
           </div>
         </div>
       </section>
 
       <section class="kpi-strip">
-        <div class="kpi"><div class="kpi-label">Lok Sabha (Current → 2026 Bill +50%)</div><div class="kpi-val" id="bKpiPc">543 → 824</div><div class="kpi-note" id="bKpiPcNote">792 States + 32 UTs (cap 850) · 1971 ratios frozen till 2051</div></div>
-        <div class="kpi"><div class="kpi-label">State Assemblies (Current → +50%)</div><div class="kpi-val" id="bKpiAc">4,123 → 6,188</div><div class="kpi-note" id="bKpiAcNote">31 Legislatures (cap 650) + 5 UT sub-PC divisions</div></div>
-        <div class="kpi"><div class="kpi-label">Inter-State Equality Achieved</div><div class="kpi-val" style="color:#f87171;">0.0%</div><div class="kpi-note">1.5a / 1.5b = a / b · 1971 malapportionment preserved</div></div>
-        <div class="kpi"><div class="kpi-label" id="bKpiRatioLbl">Major-State Vote Worth Gap (2026)</div><div class="kpi-val" id="bKpiGap" style="color:#fbbf24;">—</div><div class="kpi-note" id="bKpiGapNote">Bihar / UP citizen vs. Kerala citizen ballot weight</div></div>
-        <div class="kpi"><div class="kpi-label">Intra-State Anti-Gerrymandering</div><div class="kpi-val" id="bKpiSolved">36 / 36 States</div><div class="kpi-note">±10% intra-state parity · Zero manual line-drawing</div></div>
-        <div class="kpi"><div class="kpi-label">Post-Freeze Anti-Cracking Audit</div><div class="kpi-val" id="bKpiAdjSc">0 Adj. SC PCs</div><div class="kpi-note">33% Women + SC/ST assigned strictly after boundary freeze</div></div>
+        <div class="kpi"><div class="kpi-label">Enacted Seat Quotas (Current × 1.5)</div><div class="kpi-val" id="bKpiPc">543 → 824</div><div class="kpi-note">792 States + 32 UTs · 1971 ratios frozen till 2051</div></div>
+        <div class="kpi"><div class="kpi-label">State Assemblies (Current × 1.5)</div><div class="kpi-val" id="bKpiAc">4,123 → 6,188</div><div class="kpi-note">31 Legislatures + 5 UT sub-PC divisions</div></div>
+        <div class="kpi"><div class="kpi-label">Intra-State Anti-Gerrymandering</div><div class="kpi-val" id="bKpiSolved">36 / 36 States</div><div class="kpi-note">Strict ±10.0% parity · Zero manual line-drawing</div></div>
+        <div class="kpi"><div class="kpi-label">District Continuity Preserved</div><div class="kpi-val" style="color:#86efac;">97.99% IoU</div><div class="kpi-note">GP-intact CP-SAT · Living watersheds &amp; 224k hubs</div></div>
+        <div class="kpi"><div class="kpi-label">Post-Freeze Anti-Cracking Audit</div><div class="kpi-val" id="bKpiAdjSc">0 Adj. SC PCs</div><div class="kpi-note">303 Women PCs · 2,089 Women ACs · SHA-256 sealed</div></div>
+        <div class="kpi"><div class="kpi-label">Inter-State Equality Achieved</div><div class="kpi-val" style="color:#f87171;">0.0%</div><div class="kpi-note">See Part II below for 1971–2051 Injustice Audit ↓</div></div>
       </section>
 
+      <!-- PRIMARY INTERACTIVE MAP #1: CLICK ANY STATE FOR UNGERRYMANDERED GOVERNANCE BOUNDARIES -->
       <section class="studio-grid">
         <div class="map-panel">
           <div class="toolbar">
             <label class="pill-select small">
-              <span>Color Map By</span>
-              <select id="billColorMode">
-                <option value="vote_worth" selected>Citizen Vote Worth (1.00× = Equal Ballot)</option>
-                <option value="pop_per_pc">Residents per Lok Sabha MP</option>
-                <option value="malapportionment_gap">Seats Denied / Surplus vs. Fair Share</option>
-                <option value="gap_vs_ideal">Gap vs. Equal-Vote Ideal (1M / PC)</option>
+              <span>Map View (Governance Quality)</span>
+              <select id="govColorMode">
+                <option value="iou" selected>District Continuity Preserved (Mean IoU %)</option>
+                <option value="ac_scale">Assembly Seats Mapped (Current × 1.5)</option>
+                <option value="parity">Intra-State Parity Margin (Max Dev %)</option>
               </select>
             </label>
             <label class="pill-select small">
               <span>Basemap (Zero-Key)</span>
-              <select id="billBasemapSelect">
-                <option value="esri_dark" selected>Esri Dark Gray Canvas (Default)</option>
-                <option value="google_hybrid">Google Hybrid (Satellite + Labels)</option>
+              <select id="govBasemapSelect">
+                <option value="google_hybrid" selected>Google Hybrid (Default)</option>
+                <option value="esri_dark">Esri Dark Gray Canvas</option>
                 <option value="esri_light">Esri Light Gray Canvas</option>
                 <option value="google_roadmap">Google Roadmap</option>
                 <option value="esri_topo">Esri World Topo</option>
                 <option value="osm">OpenStreetMap</option>
               </select>
             </label>
-            <button type="button" class="btn-dl primary" id="btnDlBillCsv">Download 1971–2051 36-State Audit (.csv)</button>
+            <a href="#methodology" class="btn-dl secondary">How Boundaries Are Computed ↓</a>
           </div>
-          <div class="map-stage">
+          <div class="gov-map-stage">
+            <div id="govMap"></div>
+          </div>
+          <div class="map-legend" id="govLegend"></div>
+        </div>
+
+        <aside class="inspector-panel">
+          <div class="card">
+            <div class="eyebrow" style="color:#7dd3fc;">Part I · 36-State Ungerrymandered Governance Directory · Click Any Row to Open Village/Ward Map</div>
+            <h2>Inspect Open-Rule Boundaries (Current Seats × 1.5)</h2>
+            <p class="muted" style="margin-bottom:8px;">
+              Every state below is solved from 100% open physical &amp; civic geography with zero electoral inputs—keeping Gram Panchayats, watersheds, and market/hospital/school catchments connected. Click any state to explore its Assembly, Parliament, and District maps and download Shapefiles.
+            </p>
+            <div class="search-row">
+              <input type="search" id="govSearch" placeholder="Find any state or UT to inspect its ungerrymandered map...">
+            </div>
+            <div class="table-wrap tall" style="max-height:460px;">
+              <table class="seat-table">
+                <thead>
+                  <tr>
+                    <th>State / UT</th>
+                    <th>PC (×1.5)</th>
+                    <th>AC (×1.5)</th>
+                    <th>Max Dev</th>
+                    <th>Dist IoU</th>
+                    <th>Adj SC</th>
+                  </tr>
+                </thead>
+                <tbody id="govTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ===================================================================================== -->
+      <!-- PART II (SEPARATE SECTION BELOW): 1971–2051 INJUSTICE ANIMATION & GLOBAL STATUS       -->
+      <!-- ===================================================================================== -->
+      <section class="part-divider" id="injusticeOverviewHeader">
+        <div class="protest-header" style="margin-bottom:4px;">
+          <div>
+            <div class="eyebrow" style="color:#fca5a5;">Part II · Inter-State Malapportionment &amp; Global Scale Audit (1971 → 2051)</div>
+            <h2 style="margin:2px 0 4px;font-size:21px;color:#fef2f2;">See Unequal Representation Grow, Each Citizen's Representation Shrink (1971–2051 Animation), and India's Global Representation Status (~8× Less per Person)</h2>
+            <p class="muted" style="margin:0;font-size:13px;max-width:1050px;">
+              Below is the second, distinct dimension of the crisis: even with perfect intra-state anti-gerrymandering (Part I), freezing inter-state seat shares at the <strong>1971 Census</strong> for <strong>80 uninterrupted years (1971–2051)</strong> causes inter-state ballot inequality to widen every decade while pushing constituent burdens per MP to <strong>~8× higher</strong> than peer democracies. Press <strong>▶ Animate 1971 → 2051</strong> directly above the map to watch the entire 80-year divergence unfold on a single screen.
+            </p>
+          </div>
+          <button type="button" class="btn-dl primary" id="btnDlBillCsv">Download 1971–2051 36-State Audit (.csv)</button>
+        </div>
+      </section>
+
+      <!-- COMPACT SINGLE-SCREEN ANIMATION STUDIO: ANIMATE BUTTON ATTACHED DIRECTLY ON TOP OF MAP #2 -->
+      <section id="timelineStudio" class="studio-grid" aria-label="1971 to 2051 Temporal Malapportionment Animation">
+        <div class="map-panel">
+          <div class="anim-bar-attached">
+            <div class="anim-bar-row">
+              <button type="button" class="btn-dl primary" id="btnAnimPlay" style="padding:5px 12px;font-size:12.5px;">▶ Animate 1971 → 2051</button>
+              <button type="button" class="btn-dl secondary" id="btnAnimReset" style="padding:5px 9px;font-size:12px;">↺ 1971</button>
+              <span class="injustice-pill" id="injusticeCounterBox">
+                <span id="injusticeYearsNum">55 YRS FROZEN</span>
+                <span style="opacity:0.85;font-weight:500;" id="injusticeYearsSub">(2026 · 824 PCs)</span>
+              </span>
+              <select id="animSpeedSelect" aria-label="Animation speed" style="padding:4px 6px;font-size:11.5px;border-radius:6px;background:#0b111b;color:#e2e8f0;border:1px solid var(--border);">
+                <option value="1500" selected>1.5s/step</option>
+                <option value="850">0.85s/step</option>
+                <option value="2300">2.3s/step</option>
+              </select>
+              <select id="billColorMode" aria-label="Color map by" style="padding:4px 6px;font-size:11.5px;border-radius:6px;background:#0b111b;color:#e2e8f0;border:1px solid var(--border);">
+                <option value="vote_worth" selected>Color: Vote Worth (1.00×)</option>
+                <option value="pop_per_pc">Color: Residents / MP</option>
+                <option value="malapportionment_gap">Color: Seats Denied/Surplus</option>
+                <option value="gap_vs_ideal">Color: Gap vs 1M/PC Ideal</option>
+              </select>
+              <select id="billBasemapSelect" aria-label="Basemap" style="padding:4px 6px;font-size:11.5px;border-radius:6px;background:#0b111b;color:#e2e8f0;border:1px solid var(--border);">
+                <option value="esri_dark" selected>Esri Dark Canvas</option>
+                <option value="google_hybrid">Google Hybrid</option>
+                <option value="esri_light">Esri Light Canvas</option>
+                <option value="osm">OpenStreetMap</option>
+              </select>
+            </div>
+            <div class="anim-bar-row" style="justify-content:space-between;">
+              <div class="compact-vintage-btns" id="billVintageBtns">
+                <button type="button" data-vintage="1971">1971 (0y)</button>
+                <button type="button" data-vintage="1981">1981 (+10y)</button>
+                <button type="button" data-vintage="1991">1991 (+20y)</button>
+                <button type="button" data-vintage="2001">2001 (+30y)</button>
+                <button type="button" data-vintage="2011">2011 (+40y)</button>
+                <button type="button" data-vintage="2026" class="active">2026 (+55y)</button>
+                <button type="button" data-vintage="2051">2051 (+80y)</button>
+              </div>
+              <span style="font-size:11.5px;color:#fbbf24;font-weight:700;" id="bKpiGap">1 Bihar = 0.55× Kerala</span>
+            </div>
+            <input type="range" id="timelineScrubber" class="timeline-scrubber" min="0" max="6" step="1" value="5" aria-label="Scrub census timeline from 1971 to 2051">
+          </div>
+          <div class="anim-map-stage">
             <div id="indiaMap"></div>
           </div>
           <div class="map-legend" id="billIndiaLegend"></div>
         </div>
 
         <aside class="inspector-panel">
-          <div class="card">
-            <div class="eyebrow" style="color:#fca5a5;">Inter-State Malapportionment Ledger (<span id="tableYearTag">2026</span>) · Click Any State to Open Anti-Gerrymandering Map</div>
-            <h2>36 States &amp; UTs: Enacted +50% Freeze vs. Equal Citizenship</h2>
-            <p class="muted" style="margin-bottom:8px;">
-              <strong>Vote Worth</strong> compares a citizen's parliamentary leverage to the national mean (<code>1.00×</code>). Scrub the <code>1971 → 2051</code> timeline above to watch populations diverge from 1971 while seat shares remain frozen. Click any state row to inspect its deterministic, zero-gerrymandering constituency boundaries.
-            </p>
-            <div class="search-row">
-              <input type="search" id="billSearch" placeholder="Filter state (e.g., Bihar, Uttar Pradesh, Kerala, Tamil Nadu)...">
+          <div class="card" style="padding:12px 14px;">
+            <div class="eyebrow" style="color:#fbbf24;">Live Animated Divergence Readout (<span id="tableYearTag">2026</span>)</div>
+            <div class="timeline-note" id="timelineMilestoneNote">Loading 1971–2051 timeline...</div>
+
+            <div class="div-compact-grid">
+              <div class="div-card">
+                <div class="ml">India Pop &amp; House</div>
+                <div class="mv" id="divPopVal">—</div>
+                <div class="muted" style="font-size:11px;" id="divPopSub">—</div>
+              </div>
+              <div class="div-card">
+                <div class="ml">Loosemore–Hanby Index</div>
+                <div class="mv" id="divLhVal" style="color:#fbbf24;">—</div>
+                <div class="muted" style="font-size:11px;" id="divLhSub">—</div>
+              </div>
+              <div class="div-card">
+                <div class="ml">Bihar vs. Kerala Vote</div>
+                <div class="mv" id="divWorthVal">—</div>
+                <div class="mini-bar-row">
+                  <span>Kerala</span>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%;background:#22c55e;"></div></div>
+                  <strong>1.00×</strong>
+                </div>
+                <div class="mini-bar-row">
+                  <span>Bihar</span>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" id="barBihWorth" style="width:55%;background:#ef4444;"></div></div>
+                  <strong id="txtBihWorth">0.55×</strong>
+                </div>
+              </div>
+              <div class="div-card">
+                <div class="ml">Residents per MP</div>
+                <div class="mini-bar-row">
+                  <span>Bihar</span>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" id="barBihMp" style="width:75%;background:#dc2626;"></div></div>
+                  <strong id="txtBihMp">—</strong>
+                </div>
+                <div class="mini-bar-row">
+                  <span>UP</span>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" id="barUpMp" style="width:70%;background:#f97316;"></div></div>
+                  <strong id="txtUpMp">—</strong>
+                </div>
+                <div class="mini-bar-row">
+                  <span>Nat Avg</span>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" id="barNatMp" style="width:58%;background:#eab308;"></div></div>
+                  <strong id="txtNatMp">—</strong>
+                </div>
+                <div class="mini-bar-row">
+                  <span>Kerala</span>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" id="barKerMp" style="width:42%;background:#22c55e;"></div></div>
+                  <strong id="txtKerMp">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="search-row" style="margin-bottom:6px;">
+              <input type="search" id="billSearch" placeholder="Filter state in 1971–2051 ledger...">
               <select id="billSortMode">
-                <option value="pop">Sort: Population (High→Low)</option>
-                <option value="worth_asc">Sort: Most Under-Represented First</option>
-                <option value="worth_desc">Sort: Most Over-Represented First</option>
-                <option value="gap_asc">Sort: Most Seats Denied First</option>
-                <option value="growth_desc">Sort: Highest Growth Since 1971</option>
+                <option value="pop">Sort: Population</option>
+                <option value="worth_asc">Sort: Most Diluted First</option>
+                <option value="worth_desc">Sort: Most Over-Weighted</option>
+                <option value="gap_asc">Sort: Most Seats Denied</option>
+                <option value="growth_desc">Sort: Highest Growth (1971+)</option>
               </select>
             </div>
-            <div class="table-wrap tall" style="max-height:510px;">
+            <div class="table-wrap" style="max-height:290px;">
               <table class="seat-table">
                 <thead>
                   <tr>
                     <th>State / UT</th>
-                    <th>1971→<span id="thActiveYr">2026</span> Pop</th>
+                    <th>1971→<span id="thActiveYr">2026</span></th>
                     <th>PCs</th>
-                    <th>Pop / MP</th>
-                    <th>Vote Worth</th>
-                    <th>Fair Gap</th>
+                    <th>Pop/MP</th>
+                    <th>Worth</th>
+                    <th>Gap</th>
                   </tr>
                 </thead>
                 <tbody id="billTableBody"></tbody>
@@ -380,10 +455,10 @@
     <div id="billStateView" class="view-root hidden">
       <div class="breadcrumb-bar">
         <div class="crumb-left">
-          <a href="/bill-2026" id="billCrumbBack" class="btn-dl ghost">← All-India 2026 Bill Audit (36 States)</a>
+          <a href="/bill-2026" id="billCrumbBack" class="btn-dl ghost">← Back to 36-State Governance Maps &amp; 1971–2051 Audit</a>
           <span class="crumb-sep">/</span>
           <strong id="billCrumbState">State</strong>
-          <span class="badge" style="background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.45);">Enacted +50% Seat Quota · Anti-Gerrymandering Redraw</span>
+          <span class="badge" style="background:rgba(56,189,248,0.18);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);">People's Rules · Current × 1.5 Anti-Gerrymandering Redraw</span>
         </div>
         <div class="crumb-right">
           <a id="billCompareIdealLink" href="/state/uttar-pradesh" class="btn-dl secondary">Compare with Ideal Equal-Vote Map →</a>
@@ -395,8 +470,8 @@
 
       <section class="kpi-strip">
         <div class="kpi"><div class="kpi-label">Census 1971 → 2011 → 2051 Pop</div><div class="kpi-val" id="bsKpiPop">—</div><div class="kpi-note" id="bsKpiPopNote">Exact 2011 sum conserved across all tiers</div></div>
-        <div class="kpi"><div class="kpi-label">Assembly Seats (Current → +50% Bill)</div><div class="kpi-val" id="bsKpiAc">—</div><div class="kpi-note" id="bsKpiAcNote">—</div></div>
-        <div class="kpi"><div class="kpi-label">Parliament Seats (Current → +50% Bill)</div><div class="kpi-val" id="bsKpiPc">—</div><div class="kpi-note" id="bsKpiPcNote">—</div></div>
+        <div class="kpi"><div class="kpi-label">Assembly Seats (Current × 1.5)</div><div class="kpi-val" id="bsKpiAc">—</div><div class="kpi-note" id="bsKpiAcNote">—</div></div>
+        <div class="kpi"><div class="kpi-label">Parliament Seats (Current × 1.5)</div><div class="kpi-val" id="bsKpiPc">—</div><div class="kpi-note" id="bsKpiPcNote">—</div></div>
         <div class="kpi"><div class="kpi-label">Intra-State Max Deviation</div><div class="kpi-val" id="bsKpiDev">—</div><div class="kpi-note" id="bsKpiDevNote">Strict ±10% intra-state parity enforced</div></div>
         <div class="kpi"><div class="kpi-label">Post-Freeze Reservations</div><div class="kpi-val" id="bsKpiRes">—</div><div class="kpi-note" id="bsKpiResNote">SC / ST / 33% Women · 0 Adj. SC PCs</div></div>
         <div class="kpi"><div class="kpi-label">Vote Worth Trajectory (1971→2051)</div><div class="kpi-val" id="bsKpiWorth">—</div><div class="kpi-note" id="bsKpiWorthNote">—</div></div>
@@ -472,11 +547,11 @@
         </aside>
       </section>
 
-      <!-- Per-State Constitutional Rulebook & Impartiality Audit (Parity with Primary Model) -->
+      <!-- Per-State Constitutional Rulebook & Impartiality Audit -->
       <section class="section-block" id="bsRulesSection" style="margin-top:16px;">
         <div class="section-head">
           <div>
-            <div class="eyebrow">State Constitutional Rulebook · Enacted +50% Fixed-Quota Anti-Gerrymandering Mode</div>
+            <div class="eyebrow">State Constitutional Rulebook · Enacted Current × 1.5 Anti-Gerrymandering Mode</div>
             <h2>Active Boundary Rules &amp; Safeguards Applied in <span id="bsRulesStateName">This State</span></h2>
           </div>
         </div>
@@ -487,7 +562,7 @@
         <div class="card">
           <div class="eyebrow">Objective 4-Metric Frontier Proof · Blocking Pocket-District Abuse</div>
           <h2>Remote Sparse-Region (ESRE) Audit</h2>
-          <p class="muted" style="font-size:12.5px;">An under-populated frontier district receives an exception only when all four physical proofs pass simultaneously (density ≤ 25/km² or alpine/island terrain, worst-season travel ≥ 180 min, natural barrier ≥ 70%, outvoted risk ≥ 65%).</p>
+          <p class="muted" style="font-size:12.5px;">An under-populated frontier district receives an exception only when all four physical proofs pass simultaneously (density ≤ 25/km², worst-season travel ≥ 180 min, natural barrier ≥ 70%, outvoted risk ≥ 65%).</p>
           <div class="table-wrap tall">
             <table class="audit-table">
               <thead><tr><th>District</th><th>Pop.</th><th>Density</th><th>Worst Travel</th><th>Barrier</th><th>Decision</th></tr></thead>
@@ -511,10 +586,10 @@
 
     <!-- ==================== GLOBAL COMPARATIVE BENCHMARK (#global-comparison) ==================== -->
     <section id="global-comparison" class="card" style="margin-top:18px;">
-      <div class="eyebrow" style="color:#fbbf24;">16-Polity Comparative Constitutional Research · IPU Parline, OECD &amp; Electoral Commissions</div>
-      <h2>How the Rest of the World Handles Reapportionment, Federalism &amp; Representative Scale</h2>
+      <div class="eyebrow" style="color:#fbbf24;">16-Polity Comparative Constitutional Research · Watch Your Global Representation Status</div>
+      <h2>India's Global Representation Deficit: ~8× Less Parliamentary Representation per Person Than Peer Democracies</h2>
       <p class="muted" style="line-height:1.6;">
-        India's 80-year inter-state freeze (<code>1971–2051</code>) is <strong>unique in modern constitutional history</strong>. Every other major diverse federation—the <strong>United States</strong>, <strong>European Union</strong>, <strong>Germany</strong>, <strong>Australia</strong>, <strong>Canada</strong>, <strong>Switzerland</strong>, <strong>Brazil</strong>, <strong>Mexico</strong>, and <strong>Japan</strong>—reapportions its citizen lower house regularly (every 4–10 years) and protects smaller or slower-growing regions through a <strong>non-population Federal Upper House (Senate / Bundesrat / Council)</strong>, <strong>linguistic parity</strong>, and <strong>deep local municipal democracy</strong>—never by turning lower-house citizens into half-votes. Even <em>after</em> the December 2026 +50% hike to <code>824</code> MPs, an Indian MP carries <strong>2.2× to 16×</strong> the constituent burden of peer democracies (and <strong>28.4 lakh citizens per MP</strong> in Bihar by 2051).
+        India's 80-year inter-state freeze (<code>1971–2051</code>) is <strong>unique in modern constitutional history</strong>. Across our 16-polity global benchmark, the median peer democracy averages roughly <strong>2.2 lakh citizens per national MP</strong>—meaning even <em>after</em> the December 2026 +50% hike to <code>824</code> MPs (<code>17.3L/MP</code> national average; <code>22.0L–28.4L/MP</code> in Bihar &amp; UP), an Indian citizen still receives roughly <strong>~8× less parliamentary representation per person</strong> than citizens in peer democracies (and up to <strong>16× less</strong> than the UK or Germany). Every other diverse federation—the <strong>US</strong>, <strong>EU</strong>, <strong>Germany</strong>, <strong>Australia</strong>, <strong>Canada</strong>, <strong>Switzerland</strong>, and <strong>Japan</strong>—reapportions its citizen lower house every 4–10 years and protects smaller states in a <strong>non-population Federal Upper House</strong>.
       </p>
 
       <div class="global-bars-grid">
@@ -527,7 +602,7 @@
           <ul class="muted" style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;">
             <li><strong>Zero Other Democracies Freeze Seats for 80 Years:</strong> The US reapportions automatically every 10 years (Huntington–Hill since 1929); the UK redraws every 8 years within <code>±5%</code>; Japan's Supreme Court voids disparities above <code>2:1</code>; Canada, Australia, Germany, and the EU update seats every 4–10 years.</li>
             <li><strong>Protect States in the Upper House, Never by Diluting Citizen Ballots:</strong> The US Senate (2/state), Australian Senate (12/state), Swiss Council of States (2/canton), German Bundesrat, and EU Council give smaller/slower-growing states genuine constitutional vetoes so the Lower House can maintain equal suffrage.</li>
-            <li><strong>Massive Representative Starvation Drives Capture:</strong> Even after <code>543 → 824</code>, India's <code>17.3L/MP</code> national average (<code>22.0L–28.4L</code> in Bihar/UP) dwarfs the UK (<code>1.05L</code>), Germany (<code>1.34L</code>), Japan (<code>2.66L</code>), China's NPC (<code>4.74L</code> + <code>2.62M</code> local deputies), EU (<code>6.24L</code> + <code>1.1M</code> local reps), and US (<code>7.74L</code> + <code>520k</code> state/local officials).</li>
+            <li><strong>Massive Representative Starvation Exceeds Human Governance Capacity:</strong> Even after <code>543 → 824</code>, India's <code>17.3L/MP</code> average (<code>22.0L–28.4L</code> in Bihar/UP) dwarfs the UK (<code>1.05L</code>), Germany (<code>1.34L</code>), Japan (<code>2.66L</code>), China's NPC (<code>4.74L</code> + <code>2.62M</code> local deputies), EU (<code>6.24L</code> + <code>1.1M</code> local reps), and US (<code>7.74L</code> + <code>520k</code> state/local officials).</li>
           </ul>
         </div>
       </div>
@@ -557,7 +632,7 @@
       <div class="eyebrow" style="color:#7dd3fc;">Full Mathematical &amp; Constitutional Methodology · Published Separately From the Equal-Vote Academic Paper</div>
       <h2>How the 2026-Bill Anti-Gerrymandering Model Works (And How It Differs From Our Equal-Vote Model)</h2>
       <p class="muted" style="line-height:1.6;">
-        This companion page runs the <strong>exact same open-source deterministic delimitation engine</strong> as our primary equal-vote portal (<code>/india</code>)—with <strong>one deliberate statutory override</strong>: instead of computing nationwide equal-vote state seat counts (<code>Pop / 10L</code> per PC, <code>Pop / 2L</code> per AC), it locks each state's seat counts to the exact numbers enacted by the <strong>Constitution (132nd Amendment) Bill, 2026</strong> (<code>ceil(1.5 × Current)</code>), then solves every district, Assembly, and Parliamentary boundary strictly within that state's quota so no ruling party or closed-door commission can gerrymander internal lines.
+        This companion page executes the <strong>exact same open-source deterministic delimitation engine</strong> as our primary equal-vote portal (<code>/india</code>)—with <strong>one deliberate statutory override</strong>: instead of computing nationwide equal-vote state seat counts (<code>Pop / 10L</code> per PC, <code>Pop / 2L</code> per AC), it locks each state's seat counts to the exact numbers enacted by the <strong>Constitution (132nd Amendment) Bill, 2026</strong> (<code>ceil(1.5 × Current)</code>), then solves every district, Assembly, and Parliamentary boundary strictly within that state's quota so constituencies remain coherent units of lived governance rather than gerrymandered slices.
       </p>
 
       <div class="table-wrap">
@@ -661,7 +736,7 @@ uv run python scripts/enrich_bill2026_temporal_and_global.py</div>
   </main>
 
   <footer class="footer">
-    <div>India Open Delimitation · Companion 2026 Bill Audit &amp; Anti-Gerrymandering Shield (AGPL-3.0) · Separate From Equal-Vote Academic Paper</div>
+    <div>India Open Delimitation · People's Rules-Based Delimitation (1971 Seat Base × 1.5) &amp; 1971–2051 Audit (AGPL-3.0)</div>
     <div id="billHashFooter">All 36 States &amp; UTs Verified · Zero Manual Line-Drawing</div>
   </footer>
 </body>

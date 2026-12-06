@@ -213,6 +213,9 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
         assert r_home.status_code == 200
         assert 'id="bill2026HomeCallout"' in r_home.text
         assert 'id="homeBill2026BigLink"' in r_home.text
+        assert "No Manual Line-Drawing" in r_home.text
+        assert "Current Seats × 1.5" in r_home.text
+        assert "~8×" in r_home.text
         assert "basemaps.cartocdn.com" not in r_home.text
 
         for route in ("/bill-2026", "/bill-2026/state/uttar-pradesh", "/bill-2026/state/kerala", "/bill-2026/state/bihar"):
@@ -220,6 +223,9 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
             assert r.status_code == 200, f"Route {route} returned {r.status_code}"
             assert "132nd Amendment" in r.text
             assert "2051" in r.text
+            assert 'id="governancePrimarySection"' in r.text
+            assert 'id="govMap"' in r.text
+            assert 'class="anim-bar-attached"' in r.text
             assert 'id="timelineStudio"' in r.text
             assert 'id="global-comparison"' in r.text
             assert 'id="methodology"' in r.text
@@ -255,3 +261,129 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_web_js_balanced_syntax_and_dom_ids() -> None:
+    """Prevent JS delimiter syntax regressions and missing DOM IDs across web/*.js."""
+    import re
+
+    web = Path("web")
+    for js_file in sorted(web.glob("*.js")):
+        src = js_file.read_text(encoding="utf-8")
+        assert "basemaps.cartocdn.com" not in src, f"Unauthenticated CARTO tile URL in {js_file.name}"
+        stack: list[tuple[str, int, str]] = []
+        i, n, line = 0, len(src), 1
+        mode = "code"
+        while i < n:
+            ch = src[i]
+            nxt = src[i + 1] if i + 1 < n else ""
+            if ch == "\n":
+                line += 1
+            if mode == "line_c":
+                if ch == "\n":
+                    mode = "code"
+                i += 1
+                continue
+            if mode == "block_c":
+                if ch == "*" and nxt == "/":
+                    mode = "code"
+                    i += 2
+                    continue
+                i += 1
+                continue
+            if mode == "sq":
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == "'":
+                    mode = "code"
+                i += 1
+                continue
+            if mode == "dq":
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == '"':
+                    mode = "code"
+                i += 1
+                continue
+            if mode == "tmpl":
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == "$" and nxt == "{":
+                    stack.append(("{", line, "tmpl"))
+                    mode = "code"
+                    i += 2
+                    continue
+                if ch == "`":
+                    mode = "code"
+                i += 1
+                continue
+            if mode == "regex":
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == "[":
+                    i += 1
+                    while i < n and src[i] != "]":
+                        i += 2 if src[i] == "\\" else 1
+                    i += 1
+                    continue
+                if ch == "/":
+                    mode = "code"
+                i += 1
+                continue
+
+            if ch == "/" and nxt == "/":
+                mode = "line_c"
+                i += 2
+                continue
+            if ch == "/" and nxt == "*":
+                mode = "block_c"
+                i += 2
+                continue
+            if ch == "'":
+                mode = "sq"
+                i += 1
+                continue
+            if ch == '"':
+                mode = "dq"
+                i += 1
+                continue
+            if ch == "`":
+                mode = "tmpl"
+                i += 1
+                continue
+            if ch == "/":
+                j = i - 1
+                while j >= 0 and src[j] in " \t":
+                    j -= 1
+                word = ""
+                k = j
+                while k >= 0 and (src[k].isalnum() or src[k] in "_$"):
+                    word = src[k] + word
+                    k -= 1
+                if j < 0 or src[j] in "([{,;=:+!*?&|\n~" or word in ("return", "case", "throw", "in", "of", "typeof", "void", "delete", "new"):
+                    mode = "regex"
+                    i += 1
+                    continue
+            if ch in "([{":
+                stack.append((ch, line, "code"))
+            elif ch in ")]}":
+                assert stack, f"{js_file.name}:{line} unmatched {ch!r}"
+                top, tline, kind = stack.pop()
+                assert {"(": ")", "[": "]", "{": "}"}[top] == ch, f"{js_file.name}:{line} mismatched {top!r} (line {tline}) vs {ch!r}"
+                if kind == "tmpl":
+                    mode = "tmpl"
+            i += 1
+        assert mode == "code", f"{js_file.name} ended inside {mode}"
+        assert not stack, f"{js_file.name} unclosed delimiters: {stack[:3]}"
+
+    for html_name, js_name in (("index.html", "app.js"), ("bill-2026.html", "bill-2026.js")):
+        html = (web / html_name).read_text(encoding="utf-8")
+        js = (web / js_name).read_text(encoding="utf-8")
+        html_ids = set(re.findall(r'\bid="([^"]+)"', html))
+        js_ids = set(re.findall(r'(?:getElementById|\$)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', js))
+        dyn_ids = set(re.findall(r'\bid=\\?["\']([A-Za-z0-9_-]+)\\?["\']', js))
+        assert not (js_ids - html_ids - dyn_ids), f"Missing DOM IDs in {html_name}: {sorted(js_ids - html_ids - dyn_ids)}"

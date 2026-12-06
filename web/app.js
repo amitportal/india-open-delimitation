@@ -412,9 +412,6 @@ function buildBasemapLayer(key, stateKey = state.key) {
       };
       return {
         underlay: esriLightBase(),
-          attribution: "&copy; CARTO / ISRO NRSC Bhuvan NUIS",
-          maxZoom: 18,
-        }),
         layer: L.tileLayer.wms("https://bhuvan-vec1.nrsc.gov.in/bhuvan/nuis/wms", {
           layers: bhuvanByState[stateKey] || bhuvanByState.gujarat,
           format: "image/png",
