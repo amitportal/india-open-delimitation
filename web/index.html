@@ -71,8 +71,9 @@
       <a class="nav-link state-nav" data-section="downloads" href="#downloads">Download Maps</a>
       <a class="nav-link state-nav" data-section="rules" href="#rules">Rules</a>
       <a class="nav-link state-nav" data-section="audit" href="#audit">Fairness Audit</a>
+      <a class="nav-link" id="navMethodology" href="#indiaMethodology">Methodology</a>
       <a class="nav-link" id="navPublicHearing" href="#docket">Public Hearing</a>
-      <a class="nav-pill nav-pill-bill2026" href="/bill-2026">⚠️ 1971-Frozen Bill (Current×1.5) · Rules Map &amp; 1971–2051 Audit →</a>
+      <a class="nav-pill nav-pill-bill2026" href="/bill-2026">⚠️ 2026 Bill (1971×1.5) Maps &amp; Audit →</a>
       <a class="nav-pill" href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
       <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
     </div>
@@ -85,15 +86,19 @@
         <div>
           <div class="eyebrow">Open Democratic Delimitation · All 36 States &amp; Union Territories</div>
           <h1 class="hero-title">People Debate the Rules. Verified Geography Draws the Map.</h1>
-          <p class="muted" style="margin-bottom:0;">
+          <p class="muted" style="margin-bottom:8px;">
             In a constitutional democracy, voters must choose their representatives—representatives must never choose their voters.
-            Explore verifiable, rule-bound Assembly and Parliamentary maps across all <strong>36 Indian States and Union Territories (1.21 billion people)</strong>, test alternative constitutional rules live, compare proposed lines against current boundaries, and submit local grievances or feedback in <strong>any Indian language</strong> without giving any government, party machine, or majority bloc the power to rig a single border.
+            A constituency is not an arbitrary polygon carved in secret to protect incumbents—it is an <strong>optimal unit of collective governance on land</strong>. Just as complex economies rely on intact human and institutional networks (<em>personbytes</em> and <em>firmbytes</em> of distributed local knowhow), effective local democracy depends on keeping shared living geographies together: <strong>Gram Panchayats, river basins, mountain passes, district continuity (96%+ mean IoU), and 224,429 everyday public APMC mandis, hospitals, and secondary schools</strong>.
+          </p>
+          <p class="muted" style="margin-bottom:0;">
+            Random or partisan line-drawing under <strong>Article 329(a)</strong> shatters these civic links. Here, deterministic open-source software partitions all <strong>673,820 villages &amp; wards (1.21 billion people)</strong> across all <strong>36 Indian States &amp; Union Territories</strong> into <strong>1,213 Parliamentary</strong> and <strong>6,060 Assembly</strong> equal-vote constituencies strictly within <code>±10%</code> parity and <strong>0 adjacent SC PC pairs</strong>. Click any state to inspect its boundaries, test universal rules live, download Shapefiles, or submit local facts in <strong>any Indian language</strong>.
           </p>
         </div>
         <div class="hero-badges">
           <span class="badge badge-ok">36 / 36 States &amp; UTs Verified</span>
           <span class="badge badge-sc">Zero Manual Line-Drawing</span>
           <span class="badge badge-esre">8 Protected Remote Frontiers</span>
+          <a href="#indiaMethodology" class="btn-dl secondary">How Boundaries Are Computed ↓</a>
           <a href="#docket" class="btn-dl primary" id="heroJumpHearing">Submit Feedback in Your Language ↓</a>
         </div>
       </section>
@@ -234,6 +239,94 @@
             </ul>
           </div>
         </aside>
+      </section>
+
+      <!-- ==================== FULL METHODOLOGY & CONSTITUTIONAL GOVERNANCE ARCHITECTURE ==================== -->
+      <section id="indiaMethodology" class="section-block card method-arch-section">
+        <div class="section-head" style="margin-bottom:8px;">
+          <div>
+            <div class="eyebrow">Constitutional, Spatial &amp; Algorithmic Methodology · Zero Manual Line-Drawing · 100% Open Public Data</div>
+            <h2>How Constituencies Are Designed as Optimal Units of Collective Governance on Land</h2>
+            <p class="muted" style="margin-bottom:0;max-width:1120px;">
+              Every boundary across all <strong>36 States &amp; Union Territories (673,820 revenue villages and urban municipal wards)</strong> is computed deterministically from a public three-tier constitutional rulebook (<code>spec/rules-india-v1.yaml</code> + 36 state ecological profiles). Humans deliberate openly on prospective rules behind a veil of ignorance; audited open-source software (<code>AGPL-3.0</code>) executes the map impartially with zero discretionary exceptions.
+            </p>
+          </div>
+          <div class="hero-badges">
+            <a href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener" class="btn-dl primary">Read Full Paper (PDF) →</a>
+            <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener" class="btn-dl">Harvard Dataverse Archive →</a>
+          </div>
+        </div>
+
+        <div class="method-arch-grid">
+          <div class="method-card">
+            <div class="eyebrow">1. Three Nested Tiers of Democratic Authority</div>
+            <h3>Veil-of-Ignorance Rules Instead of Secret Line-Drawing</h3>
+            <ul>
+              <li><strong>Level 1 — All-India Constitutional Rules:</strong> Equal lower-house citizen parity (<code>2,00,000</code> target per AC, <code>10,00,000</code> per PC, strict <code>±10.0%</code> deviation cap, exact <code>5</code> whole ACs per PC), paired with a distinct non-population Federal Upper House to protect states without diluting citizen ballots.</li>
+              <li><strong>Level 2 — 36 State Ecological &amp; Administrative Profiles:</strong> Calibrates statewide barrier and administrative priorities (Himalayan ridges, Gangetic floodplains, Western Ghats, coastal islands, arid deserts) uniformly across every village in the state.</li>
+              <li><strong>Level 3 — Open Multilingual Public Hearing:</strong> Citizens submit verifiable local physical facts (new bridges, year-round ferries, monsoon closures, shared hospital/school/canal catchments) in <strong>13 Indian languages + English</strong>; coordinated filing floods are deduplicated idempotently and partisan requests are blocked.</li>
+            </ul>
+          </div>
+
+          <div class="method-card">
+            <div class="eyebrow">2. Constitutional Data Firewall &amp; Anti-Capture Guarantees</div>
+            <h3>Mathematically Blind to Parties, Votes &amp; Incumbents</h3>
+            <p>
+              <code>firewall.py</code> enforces a strict column allowlist and blocklist before any solver executes:
+            </p>
+            <ul>
+              <li><strong>Hard-Blocked Everywhere:</strong> Election returns, Form 20 booth tallies, party vote shares, voter rolls, incumbent addresses, religious columns, non-statutory caste fields, and self-reported riggable village surveys (e.g., Mission Antyodaya scores).</li>
+              <li><strong>Post-Freeze SC/ST Quarantine:</strong> <code>sc_pop</code> and <code>st_pop</code> are sealed out of boundary Stages 0–3 and unsealed strictly <em>after</em> polygons are cryptographically frozen (<code>frozen_assignments_sha256</code>).</li>
+              <li><strong>Morton Z-Order ID Invariance:</strong> Every village/ward is indexed solely by its projected spatial curve (<code>EPSG:7755</code>) so renaming or reshuffling Census/LGD IDs produces bit-for-bit identical maps.</li>
+            </ul>
+          </div>
+
+          <div class="method-card">
+            <div class="eyebrow">3. Stage 0 &amp; Stage 1 · Frontiers (ESRE) &amp; District Continuity</div>
+            <h3>Blocking Pocket Districts While Preserving LGD Districts</h3>
+            <ul>
+              <li><strong>Objective 4-Metric ESRE Frontier Gate:</strong> An under-populated frontier receives its own seat <em>only</em> when all four physical proofs pass simultaneously: density <code>≤ 25/km²</code> (frontier terrain), worst-season travel <code>≥ 180 min</code>, natural barrier share <code>≥ 70%</code>, and external outvoted risk <code>≥ 65%</code>. Exactly <strong>8 frontier seats</strong> certify nationwide (Lahaul &amp; Spiti, Ladakh, Arunachal, Sikkim, A&amp;N, Lakshadweep)—blocking fake executive pocket districts.</li>
+              <li><strong>Stage-1 GP-Intact District Continuity MIP (OR-Tools CP-SAT):</strong> Starts from current LGD districts (<code>782 → 719</code> after tiny-district consolidation), anchors every district HQ, enforces <code>≥ 55%</code> minimum area IoU (achieving <code>73.4%–100.0%</code> across all 36 states), and transfers only whole border Gram Panchayats or talukas when needed for <code>±10%</code> parity.</li>
+            </ul>
+          </div>
+
+          <div class="method-card">
+            <div class="eyebrow">4. Stage 2 · Living-Geography Hub–Hinterland &amp; Seventh Schedule</div>
+            <h3>Preserving Local Networks ("No Market-Town Donuts")</h3>
+            <p>
+              Constituencies are optimized as living governance units that keep local <em>personbytes</em> and <em>firmbytes</em> of civic &amp; economic coordination connected:
+            </p>
+            <ul>
+              <li><strong>Asymmetric Hub–Hinterland Catchments:</strong> Links rural villages to their everyday market town via <strong>224,429 public service hubs</strong> (<code>1,858</code> geocoded Agmarknet/Data.gov.in APMC mandis, <code>21,066</code> NIC HealthGIS hospitals, <code>201,505</code> UDISE+ secondary schools) so market towns are never severed from their rural hinterlands.</li>
+              <li><strong>Seventh Schedule Legislative Alignment:</strong> Weights shared irrigation canals (State List 17), grazing commons (Entries 15, 18), local markets/hospitals (Entries 6, 28), and district roads (Entry 13) at the <strong>Assembly (AC)</strong> tier, while weighting inter-district river basins (Union List 56), railways (Entry 22), and national highways/ports (Entries 23, 27) at the <strong>Parliament (PC)</strong> tier.</li>
+              <li><strong>Natural Barriers &amp; GP Integrity:</strong> Keeps rural Gram Panchayats whole (<code>468,462</code> LGD links) and aligns cuts with unbridged CWC rivers, GEM-15 mountain ridges, and MoEFCC protected wildlife cores.</li>
+            </ul>
+          </div>
+
+          <div class="method-card">
+            <div class="eyebrow">5. Stage 3 &amp; Stage 4 · Exact Nesting, Reservations &amp; Audits</div>
+            <h3>Zero Adjacent SC PCs, Counterfactual Cards &amp; ReCom Proofs</h3>
+            <ul>
+              <li><strong>Exact Whole-AC → PC Nesting:</strong> Every Assembly Constituency nests <strong>100% whole</strong> inside a single Parliamentary Constituency (<code>5</code> contiguous ACs per PC in standard states; <code>±9.59%</code> max PC deviation nationwide) while minimizing district splits.</li>
+              <li><strong>Post-Freeze Statutory Reservations:</strong> Strictly after boundary SHA-256 freeze, Stage 4 allocates Article 330/332 ST &amp; SC seats with a hard graph-coloring constraint guaranteeing <strong>0 adjacent SC Parliamentary pairs</strong> across all of India, plus Article 330A/332A <strong>one-third Women's rotation</strong>.</li>
+              <li><strong>Independent Verification:</strong> Every state passes exact population conservation, single-component planar contiguity, counterfactual <em>"Why This Boundary?"</em> border explanations (<code>ΔJ</code>), and ReCom Markov-chain neutral ensemble impartiality audits.</li>
+            </ul>
+          </div>
+
+          <div class="method-card">
+            <div class="eyebrow">6. 100% Open Public Data &amp; Post-2027 Census / TESSERA Readiness</div>
+            <h3>Auditable Today, Built for Census 2027 Tomorrow</h3>
+            <ul>
+              <li><strong>Tier A — Verified Open Sources Used Today:</strong> Esri India <code>IAB2024</code> boundaries &amp; ORGI Census 2011 PCA, LGD Gram Panchayats, BharAtlas CWC India-WRIS rivers/basins/canals, Google <code>GEM-15</code> 15m bare-earth stereo DEM, MoEFCC wildlife sanctuaries/ESZ/CRZ, GSI NGDR mineral belts, DAHD 20th Livestock Census (<code>470,162</code> villages), Data.gov.in APMC mandis, NIC HealthGIS, UDISE+, and OpenStreetMap bridges/ferries.</li>
+              <li><strong>Tier B — Post-2027 Census &amp; TESSERA v2.1 Roadmap:</strong> Ready to ingest Census 2027 Houselisting Blocks (HLBs) and 10m annual Sentinel-1/2 <strong>TESSERA v2.1</strong> embeddings across concentric <code>500m</code> living-condition and <code>2km</code> work-dependency habitation rings (14-class Governance-LULC taxonomy; <code>&lt;$100</code> compute nationwide).</li>
+            </ul>
+            <div class="method-pill-row">
+              <span class="badge badge-ok">AGPL-3.0 Open Source</span>
+              <span class="badge badge-sc">SHA-256 Deterministic</span>
+              <span class="badge badge-esre">62/62 Automated Invariant Tests</span>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
 

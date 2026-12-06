@@ -136,13 +136,54 @@
     #timelineStudio, #global-comparison, #methodology, #injusticeOverviewHeader {
       scroll-margin-top: 72px;
     }
-    /* Global Comparative Bars */
+    /* Global Comparative Bars with Vertical Peer-Median Dashed Line */
     .global-bars-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin: 12px 0 16px;
     }
+    .global-chart-wrap {
+      position: relative;
+      padding-top: 26px;
+    }
+    .global-median-overlay {
+      position: absolute;
+      top: 0;
+      bottom: 2px;
+      left: 176px;
+      right: 86px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .global-median-line {
+      position: absolute;
+      top: 20px;
+      bottom: 0;
+      width: 0;
+      border-left: 2px dashed #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+    }
+    .global-median-tag {
+      position: absolute;
+      top: 0;
+      transform: translateX(-10%);
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(120, 53, 15, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.72);
+      border-radius: 999px;
+      padding: 1px 8px;
+      letter-spacing: 0.01em;
+    }
     .global-bar-row {
+      position: relative;
+      z-index: 1;
       display: grid; grid-template-columns: 168px 1fr 78px; align-items: center; gap: 8px;
-      font-size: 12.2px; margin-bottom: 6px; color: #e2e8f0;
+      font-size: 12px; margin-bottom: 5px; color: #e2e8f0;
+    }
+    @media (max-width: 560px) {
+      .global-bar-row { grid-template-columns: 126px 1fr 62px; font-size: 11px; }
+      .global-median-overlay { left: 134px; right: 70px; }
     }
     .global-bar-track {
       height: 11px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden;
@@ -676,50 +717,56 @@
 
       <div class="method-grid">
         <div class="metric-box" style="padding:12px 14px;">
-          <div class="eyebrow">Step 0 · Constitutional Data Firewall &amp; Spatial Canonicalization</div>
+          <div class="eyebrow">Step 0 · Three-Level Rules, Constitutional Data Firewall &amp; Spatial Canonicalization</div>
           <p class="muted" style="margin:4px 0;">
-            All 673,820 Census villages and urban municipal wards are ingested strictly from open physical geography (Esri India IAB2024, LGD Gram Panchayats, CWC rivers, GEM-15 mountain ridges, protected forests, 224,429 APMC mandi / HealthGIS hospital / UDISE+ school hubs). Political, electoral, religious, and non-statutory caste columns are hard-blocked by <code>firewall.py</code>; <code>sc_pop</code> and <code>st_pop</code> are quarantined until after Stage-3 polygon freeze. Atom IDs are sorted by Morton Z-order spatial curves so permuting table order cannot change any boundary.
+            Every boundary is a pure deterministic output of public rules (<code>Level 1</code> national safeguards, <code>Level 2</code> 36 state ecological profiles, <code>Level 3</code> 13-language verified physical facts) with <strong>zero manual line-drawing</strong>. All <code>673,820</code> Census villages and urban municipal wards are compiled strictly from 100% open public geography (Esri India <code>IAB2024</code>, ORGI Census 2011 PCA, LGD <code>468,462</code> GP links, BharAtlas CWC India-WRIS rivers/basins/canals, Google <code>GEM-15</code> 15m bare-earth stereo DEM, MoEFCC wildlife sanctuaries/ESZ/CRZ, GSI NGDR mineral belts, DAHD 20th Livestock Census, and <code>224,429</code> physical public hubs).
+          </p>
+          <p class="muted" style="margin:4px 0 0;">
+            <strong>Hard-blocked everywhere by <code>firewall.py</code>:</strong> election results, Form 20 booth tallies, party vote shares, voter rolls, incumbent addresses, religion, non-statutory caste, and self-reported village surveys (Mission Antyodaya). <code>sc_pop</code> and <code>st_pop</code> are quarantined until after polygon freeze, and all atom IDs are ordered by Morton Z-curves (<code>EPSG:7755</code>) so renaming IDs cannot alter any border.
           </p>
         </div>
 
         <div class="metric-box" style="padding:12px 14px;">
-          <div class="eyebrow">Step 1 · Enacted Statutory Targets &amp; Stage-0 Frontier (ESRE) Gate</div>
+          <div class="eyebrow">Step 1 · Enacted Statutory Targets &amp; Stage-0 Objective 4-Metric ESRE Gate</div>
           <p class="muted" style="margin:4px 0;">
-            Each State/UT's exact enacted seat count is computed via the statutory <code>+50%</code> ceiling rule:
+            Each State/UT's exact enacted seat count is locked via the statutory <code>+50%</code> ceiling rule (the sole statutory override relative to our equal-vote model):
           </p>
           <div class="formula-box">K_PC(s) = ceil(1.5 × Current_PC(s))  →  824 PCs (792 States + 32 UTs, cap 850)
 K_AC(s) = ceil(1.5 × Current_AC(s))  →  6,188 Elected ACs (31 Legislatures, cap 650)
 Q_AC(s) = Pop_2011(s) / K_AC(s)      |  Q_PC(s) = Pop_2011(s) / K_PC(s)</div>
           <p class="muted" style="margin:4px 0 0;">
-            In the 5 Union Territories without Legislative Assemblies (Chandigarh, DNHDD, Andaman &amp; Nicobar, Ladakh, Lakshadweep), statutory MLAs remain <code>0</code> while contiguous sub-PC electoral divisions are mapped beneath their <code>2–3</code> PCs. Under-populated frontier exceptions require all 4 objective ESRE physical proofs.
+            In the 5 Union Territories without Legislative Assemblies (Chandigarh, DNHDD, Andaman &amp; Nicobar, Ladakh, Lakshadweep), statutory MLAs remain <code>0</code> while contiguous sub-PC electoral divisions are mapped beneath their <code>2–3</code> PCs. Under-populated frontier exceptions require all 4 objective ESRE physical proofs simultaneously (density <code>≤25/km²</code>, worst-season travel <code>≥180 min</code>, natural barrier <code>≥70%</code>, outvoted risk <code>≥65%</code>)—preventing executive pocket districts.
           </p>
         </div>
 
         <div class="metric-box" style="padding:12px 14px;">
           <div class="eyebrow">Step 2 · Stage-1 GP-Intact District Continuity MIP (OR-Tools CP-SAT)</div>
           <p class="muted" style="margin:4px 0;">
-            To prevent Assembly seats from tearing across district headquarters, Stage 1 assigns an integer seat count <code>a_d</code> to every district (<code>Σ a_d = K_AC(s)</code>) and solves a CP-SAT Mixed Integer Program that transfers only minimal border Gram Panchayats across shared road/bridge edges so every district's adjusted population lies within <code>[0.90·a_d·Q_AC(s), 1.10·a_d·Q_AC(s)]</code> while preserving planar contiguity and maximizing area overlap (achieving <strong>97.99% national mean district IoU</strong> across all 36 States &amp; UTs).
+            To prevent Assembly seats from tearing across district headquarters and local administration, Stage 1 starts from current LGD districts, anchors every district HQ, assigns an integer seat count <code>a_d</code> to every district (<code>Σ a_d = K_AC(s)</code>), and solves a CP-SAT Mixed Integer Program that transfers only minimal border Gram Panchayats or whole talukas across shared road/bridge edges so every district's adjusted population lies within <code>[0.90·a_d·Q_AC(s), 1.10·a_d·Q_AC(s)]</code> while preserving planar contiguity and <code>≥55%</code> minimum area overlap (achieving <strong>97.99% national mean district IoU</strong> across all 36 States &amp; UTs).
           </p>
         </div>
 
         <div class="metric-box" style="padding:12px 14px;">
-          <div class="eyebrow">Step 3 · Stage-2 Living-Geography Hub–Hinterland AC Partitioning</div>
+          <div class="eyebrow">Step 3 · Stage-2 Living-Geography Hub–Hinterland ("No Market-Town Donuts") &amp; Seventh Schedule</div>
           <p class="muted" style="margin:4px 0;">
-            Inside each adjusted district, Stage 2 partitions revenue villages and municipal wards into <code>a_d</code> planar-contiguous Assembly Constituencies strictly within <code>±10.0%</code> of <code>Q_AC(s)</code> (<code>max_ac_dev ≤ 10.00%</code> across all 36 states). The objective rewards keeping Gram Panchayats whole, co-locating villages with their everyday APMC agricultural mandi, public hospital, and secondary school catchment, aligning cuts with CWC rivers, GEM-15 mountain ridges, and forest cores, and maintaining compact geometry.
+            Inside each adjusted district, Stage 2 partitions villages and municipal wards into <code>a_d</code> planar-contiguous Assembly Constituencies strictly within <code>±10.0%</code> of <code>Q_AC(s)</code> (<code>max_ac_dev ≤ 10.00%</code> across all 36 states). Treating each constituency as an optimal unit of collective governance on land (preserving local <em>personbytes</em> &amp; <em>firmbytes</em>), the objective keeps Gram Panchayats whole, binds rural hinterlands to their everyday <strong>224,429 public hubs</strong> (<code>1,858</code> APMC mandis, <code>21,066</code> NIC HealthGIS hospitals, <code>201,505</code> UDISE+ secondary schools), weights Seventh Schedule State-List shared canals (Entry 17), pastures (Entries 15, 18), and district roads (Entry 13), and aligns cuts along unbridged CWC rivers, GEM-15 mountain ridges, and protected wildlife cores.
           </p>
         </div>
 
         <div class="metric-box" style="padding:12px 14px;">
-          <div class="eyebrow">Step 4 · Stage-3 Bounded-Ratio Exact Whole-AC → PC Nesting</div>
+          <div class="eyebrow">Step 4 · Stage-3 Bounded-Ratio Exact Whole-AC → PC Nesting &amp; Temporal/Global Audit</div>
           <p class="muted" style="margin:4px 0;">
-            Every Assembly Constituency nests <strong>100% whole</strong> inside a single Parliamentary Constituency (zero split ACs). Because <code>K_AC(s) / K_PC(s)</code> is generally non-integer under <code>ceil(1.5×)</code> (e.g., UP <code>605/120 = 5.04</code>, Bihar <code>365/60 = 6.08</code>, TN <code>351/59 = 5.95</code>, J&amp;K <code>135/8 = 16.88</code>), Stage 3 solves a planar-contiguous CP-SAT integer partition grouping <code>⌊K_AC/K_PC⌋</code> to <code>⌈K_AC/K_PC⌉</code> whole ACs per PC strictly within <code>±10.0%</code> of <code>Q_PC(s)</code> (<code>max_pc_dev ≤ 9.99%</code> nationwide) while minimizing district splits.
+            Every Assembly Constituency nests <strong>100% whole</strong> inside a single Parliamentary Constituency (zero split ACs), weighting Union-List river basins (Entry 56), railways (Entry 22), and national highways/ports (Entries 23, 27). Because <code>K_AC(s) / K_PC(s)</code> is generally non-integer under <code>ceil(1.5×)</code> (e.g., UP <code>605/120 = 5.04</code>, Bihar <code>365/60 = 6.08</code>, TN <code>351/59 = 5.95</code>, J&amp;K <code>135/8 = 16.88</code>), Stage 3 solves a planar-contiguous CP-SAT integer partition grouping <code>⌊K_AC/K_PC⌋</code> to <code>⌈K_AC/K_PC⌉</code> whole ACs per PC strictly within <code>±10.0%</code> of <code>Q_PC(s)</code> (<code>max_pc_dev ≤ 9.99%</code> nationwide) while minimizing district splits.
+          </p>
+          <p class="muted" style="margin:4px 0 0;">
+            The <strong>1971–2051 temporal audit</strong> pairs official ORGI decennial censuses (<code>1971</code>–<code>2011</code>) with MoHFW/NCP <code>2026</code> and cohort-component <code>2051</code> projections to compute exact Loosemore–Hanby disproportionality and Kerala-normalized vote weights; the <strong>16-polity global chart</strong> marks the exact peer-democracy median (<code>2.21L / MP</code>) as a vertical dashed reference.
           </p>
         </div>
 
         <div class="metric-box" style="padding:12px 14px;">
-          <div class="eyebrow">Step 5 · Stage-4 Post-Freeze Reservations, Audit &amp; Open Reproduction</div>
+          <div class="eyebrow">Step 5 · Stage-4 Post-Freeze Reservations, ReCom Audit, Census 2027 Readiness &amp; Reproduction</div>
           <p class="muted" style="margin:4px 0;">
-            Only <em>after</em> polygons are cryptographically sealed (<code>frozen_assignments_sha256</code>) does Stage 4 unseal <code>sc_pop</code>/<code>st_pop</code> to assign Article 330/332 ST &amp; SC quotas subject to a hard graph-coloring constraint guaranteeing <strong>0 adjacent SC Parliamentary pairs</strong> nationwide, plus Article 330A/332A <strong>33% Women's reservation</strong> (<code>303</code> PCs, <code>2,089</code> ACs) and ReCom neutral Markov-chain verification. Reproduce every map bit-for-bit from Harvard Dataverse (<code>doi:10.7910/DVN/2ONWIA</code>):
+            Only <em>after</em> polygons are cryptographically sealed (<code>frozen_assignments_sha256</code>) does Stage 4 unseal <code>sc_pop</code>/<code>st_pop</code> to assign Article 330/332 ST &amp; SC quotas subject to a hard graph-coloring constraint guaranteeing <strong>0 adjacent SC Parliamentary pairs</strong> nationwide, plus Article 330A/332A <strong>33% Women's reservation</strong> (<code>303</code> PCs, <code>2,089</code> ACs), counterfactual border explanations, and ReCom neutral Markov-chain verification. The schema is pre-wired for Census 2027 HLBs + 10m <strong>TESSERA v2.1</strong> (<code>500m</code>/<code>2km</code> habitation rings). Reproduce bit-for-bit from Harvard Dataverse (<code>doi:10.7910/DVN/2ONWIA</code>):
           </p>
           <div class="formula-box">uv run open-delimitation fetch --dataverse
 uv run python scripts/run_bill2026_all_36.py

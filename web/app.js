@@ -524,12 +524,12 @@ function renderIndiaView(shouldFitBounds = false) {
   });
 
   // Render India Leaflet choropleth
+  const cm = state.indiaColorMode;
   if (state.indiaMap) {
     if (state.indiaLayer) {
       state.indiaMap.removeLayer(state.indiaLayer);
       state.indiaLayer = null;
     }
-    const cm = state.indiaColorMode;
     state.indiaLayer = L.geoJSON(state.indiaStatesFc, {
       style: (feat) => {
         const p = feat.properties;
@@ -1438,7 +1438,6 @@ function inspectBoundary(p) {
 
 function renderSeatTable(filter = "") {
   if (!state.isDeepState) {
-    renderApproxStateView(false);
     return;
   }
   const fc = getTierFc("proposed");
@@ -1899,7 +1898,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   );
   document.getElementById("chkHollow").addEventListener("change", (e) => {
     state.hollow = e.target.checked;
-    state.isDeepState ? renderMap(false) : renderApproxStateView(false);
+    renderMap(false);
   });
   document.getElementById("fillOpacity").addEventListener("input", (e) => {
     state.fillOpacity = Number(e.target.value) / 100.0;
@@ -1908,7 +1907,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       state.hollow = false;
       document.getElementById("chkHollow").checked = false;
     }
-    state.isDeepState ? renderMap(false) : renderApproxStateView(false);
+    renderMap(false);
   });
   document.getElementById("blendMode").addEventListener("change", (e) => {
     state.blendMode = e.target.value;
@@ -2059,9 +2058,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (initLoc.view === "state" && initLoc.key) {
     await navigateToState(initLoc.key, initLoc.section, "replace");
   } else {
+    refreshDocket();
     await navigateToIndia("replace");
     renderIndiaView(true);
-    refreshDocket();
     if (initLoc.section === "docket") {
       setTimeout(() => document.getElementById("docket")?.scrollIntoView({ behavior: "smooth" }), 200);
     }

@@ -19,6 +19,7 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.45;
+  overflow-x: clip;
 }
 .hidden { display: none !important; }
 .topbar {
@@ -107,12 +108,16 @@ main { max-width: 1580px; margin: 0 auto; padding: 14px 18px 48px; }
 
 .studio-grid {
   display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(360px, 1fr); gap: 14px; margin-bottom: 18px;
+  align-items: start;
 }
 @media (max-width: 1120px) { .studio-grid { grid-template-columns: 1fr; } }
 
 .map-panel {
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
   display: flex; flex-direction: column;
+}
+@media (min-width: 1121px) {
+  .map-panel { position: sticky; top: 76px; }
 }
 .toolbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 11px;
@@ -171,6 +176,7 @@ h2 { margin: 0 0 7px; font-size: 17px; color: #fff; }
 
 .deep-cards-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 6px;
+  max-height: 290px; overflow-y: auto; padding-right: 4px;
 }
 @media (max-width: 1360px) { .deep-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .deep-card {
@@ -395,10 +401,13 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.1); }
   background: linear-gradient(135deg, rgba(220, 38, 38, 0.28), rgba(234, 88, 12, 0.22));
   color: #fecaca !important;
   border: 1.5px solid rgba(248, 113, 113, 0.72) !important;
-  padding: 7px 14px !important;
-  font-size: 13px !important;
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
   font-weight: 700 !important;
   box-shadow: 0 0 18px rgba(239, 68, 68, 0.18);
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 .nav-pill-bill2026:hover {
   background: linear-gradient(135deg, #dc2626, #ea580c) !important;
@@ -487,4 +496,58 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.1); }
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
+}
+
+/* Rich Constitutional Methodology & Governance-Unit Architecture Grid */
+.method-arch-section {
+  margin-top: 18px;
+}
+.method-arch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.method-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 15px;
+}
+.method-card h3 {
+  margin: 2px 0 6px;
+  font-size: 14.5px;
+  color: #f8fafc;
+}
+.method-card p, .method-card li {
+  font-size: 12.6px;
+  line-height: 1.56;
+  color: #cbd5e1;
+}
+.method-card ul {
+  margin: 6px 0 0;
+  padding-left: 17px;
+}
+.method-card li {
+  margin-bottom: 4px;
+}
+.method-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  background: #0b111b;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: #7dd3fc;
+  margin: 7px 0;
+  white-space: pre-wrap;
+}
+.method-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#indiaMethodology {
+  scroll-margin-top: 76px;
 }

@@ -213,6 +213,9 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
         assert r_home.status_code == 200
         assert 'id="bill2026HomeCallout"' in r_home.text
         assert 'id="homeBill2026BigLink"' in r_home.text
+        assert 'id="indiaMethodology"' in r_home.text
+        assert "personbytes" in r_home.text and "firmbytes" in r_home.text
+        assert "Seventh Schedule" in r_home.text
         assert "No Manual Line-Drawing" in r_home.text
         assert "Current Seats × 1.5" in r_home.text
         assert "~8×" in r_home.text
@@ -228,13 +231,16 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
             assert 'class="anim-bar-attached"' in r.text
             assert 'id="timelineStudio"' in r.text
             assert 'id="global-comparison"' in r.text
+            assert "global-median-line" in r.text
             assert 'id="methodology"' in r.text
+            assert "Seventh Schedule" in r.text
             assert 'data-vintage="1971"' in r.text
             assert 'src="/bill-2026.js"' in r.text
             assert "basemaps.cartocdn.com" not in r.text
 
         r_js = requests.get(f"{base}/bill-2026.js", timeout=5)
         assert r_js.status_code == 200
+        assert "globalMedianDashedLine" in r_js.text
         assert "basemaps.cartocdn.com" not in r_js.text
 
         r_app = requests.get(f"{base}/app.js", timeout=5)

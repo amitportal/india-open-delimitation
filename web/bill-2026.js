@@ -561,27 +561,25 @@ function renderGlobalComparison() {
   const barEl = document.getElementById("globalBarChart");
   if (barEl) {
     const maxPerMp = 2700000;
-    const order = [
-      "India (Pre-2026 Frozen 543)",
-      "India (Dec 2026 Bill: +50% / 2051 Freeze)",
-      "India (Open Delimitation Equal-Vote Ideal)",
-      "United States",
-      "Nigeria",
-      "European Union",
-      "Indonesia",
-      "China",
-      "Brazil",
-      "Japan",
-      "Mexico",
-      "Australia",
-      "Germany",
-      "Canada",
-      "United Kingdom",
-    ];
-    const items = order.map((nm) => list.find((x) => x.country === nm)).filter(Boolean);
-    barEl.innerHTML = items
+    // Compute exact median across all peer global polities (excluding India's 3 rows)
+    const peerVals = list
+      .filter((x) => x.highlight === "global" && Number(x.people_per_mp) > 0)
+      .map((x) => Number(x.people_per_mp))
+      .sort((a, b) => a - b);
+    const peerMedian = peerVals.length
+      ? peerVals.length % 2 === 1
+        ? peerVals[(peerVals.length - 1) / 2]
+        : (peerVals[peerVals.length / 2 - 1] + peerVals[peerVals.length / 2]) / 2
+      : 221234;
+    const medianPct = Math.min(96, Math.max(2, (peerMedian / maxPerMp) * 100));
+    const indiaBill = list.find((x) => x.highlight === "india_bill");
+    const ratioTxt = indiaBill ? `${(indiaBill.people_per_mp / peerMedian).toFixed(1)}×` : "~7.8×";
+
+    // Sort all 19 rows (3 India scenarios + all 16 global peers) descending so the median line visually splits the 16 peers (8 above / 8 below)
+    const items = [...list].sort((a, b) => Number(b.people_per_mp || 0) - Number(a.people_per_mp || 0));
+    const rowsHtml = items
       .map((it) => {
-        const pct = Math.min(100, Math.max(4, Math.round((it.people_per_mp / maxPerMp) * 100)));
+        const pct = Math.min(100, Math.max(1.6, (Number(it.people_per_mp || 0) / maxPerMp) * 100));
         const col =
           it.highlight === "india_old"
             ? "#dc2626"
@@ -596,11 +594,23 @@ function renderGlobalComparison() {
           .replace("India (Open Delimitation Equal-Vote Ideal)", "India Equal Ideal (1,213)");
         return `<div class="global-bar-row">
           <span style="font-weight:${it.highlight !== "global" ? "700" : "400"};">${shortName}</span>
-          <div class="global-bar-track"><div class="global-bar-fill" style="width:${pct}%;background:${col};"></div></div>
+          <div class="global-bar-track"><div class="global-bar-fill" style="width:${pct.toFixed(2)}%;background:${col};"></div></div>
           <strong style="text-align:right;">${fmtLakh(it.people_per_mp)}</strong>
         </div>`;
       })
       .join("");
+
+    barEl.innerHTML = `
+      <div class="global-chart-wrap" id="globalChartWrap">
+        <div class="global-median-overlay" aria-label="16-Polity Global Peer Median ${fmtLakh(peerMedian)} per MP">
+          <div class="global-median-tag" style="left:${medianPct.toFixed(2)}%;">
+            ┊ 16-Polity Median: ${fmtLakh(peerMedian)}/MP (India 2026 = ${ratioTxt} worse)
+          </div>
+          <div class="global-median-line" id="globalMedianDashedLine" style="left:${medianPct.toFixed(2)}%;"></div>
+        </div>
+        ${rowsHtml}
+      </div>
+    `;
   }
 
   const tbody = document.getElementById("globalTableBody");
