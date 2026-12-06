@@ -198,3 +198,40 @@ def test_dataverse_manifest_and_fetch_cli() -> None:
     r = subprocess.run([sys.executable, "-m", "open_delimitation.cli", "fetch", "--help"], capture_output=True, text=True)
     assert r.returncode == 0
     assert "--dataverse" in r.stdout and "--live" in r.stdout
+
+
+def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
+    """Verify the /bill-2026 enacted-bill anti-gerrymandering portal page, routes, and 36-state dataset."""
+    handler = create_app_handler(web_dir=Path("web"), docket_db=tmp_path / "docket.sqlite")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        for route in ("/bill-2026", "/bill-2026/state/uttar-pradesh", "/bill-2026/state/kerala", "/bill-2026/state/bihar"):
+            r = requests.get(f"{base}{route}", timeout=5)
+            assert r.status_code == 200, f"Route {route} returned {r.status_code}"
+            assert "132nd Amendment" in r.text
+            assert "2051" in r.text
+            assert 'src="/bill-2026.js"' in r.text
+
+        r_js = requests.get(f"{base}/bill-2026.js", timeout=5)
+        assert r_js.status_code == 200
+
+        r_sum = requests.get(f"{base}/data/bill2026/india/summary.json", timeout=5)
+        assert r_sum.status_code == 200
+        summary = r_sum.json()
+        assert summary["total_states_uts"] == 36
+        assert summary["solved_count"] == 36
+        assert summary["bill2026_total_pc"] == 824
+        assert summary["bill2026_total_ac_elected"] == 6188
+        assert summary["total_pc_adjacent_sc_pairs"] == 0
+        for row in summary["states"]:
+            assert row["solved"] is True
+            assert row["pc_adjacent_sc_pairs"] == 0
+            assert row["max_ac_dev_pct"] <= 10.05
+            assert row["max_pc_dev_pct"] <= 10.05
+    finally:
+        srv.shutdown()
+        srv.server_close()

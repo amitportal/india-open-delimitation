@@ -14,6 +14,9 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/bill-2026", "destination": "/bill-2026.html" },
+    { "source": "/bill-2026/state/:state", "destination": "/bill-2026.html" },
+    { "source": "/bill-2026/:section", "destination": "/bill-2026.html" },
     { "source": "/india", "destination": "/index.html" },
     { "source": "/state/:state", "destination": "/index.html" },
     { "source": "/state/:state/:section", "destination": "/index.html" },

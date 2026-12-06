@@ -387,6 +387,8 @@ def solve_district_adjustments(
     edges: list[dict[str, Any]],
     rules: RuleBundle,
     esre_districts: set[str],
+    *,
+    fixed_non_esre_ac_seats: int | None = None,
 ) -> DistrictPlan:
     """Solve Stage 1 overlap-constrained district boundary adjustment via OR-Tools CP-SAT."""
     ac_target = rules.ac_target
@@ -407,9 +409,12 @@ def solve_district_adjustments(
         district_seats_triv: dict[str, int] = {}
         k_ne_triv = 0
         if len(non_esre_districts) == 1:
-            k_ne_triv = max(1, int(round(non_esre_pop / float(ac_target))))
-            if rules.state_code == "04":  # Chandigarh 1.055M -> 5 seats = 211k each
-                k_ne_triv = 5
+            if fixed_non_esre_ac_seats is not None:
+                k_ne_triv = max(1, int(fixed_non_esre_ac_seats))
+            else:
+                k_ne_triv = max(1, int(round(non_esre_pop / float(ac_target))))
+                if rules.state_code == "04":  # Chandigarh 1.055M -> 5 seats = 211k each
+                    k_ne_triv = 5
             district_seats_triv[non_esre_districts[0]] = k_ne_triv
         for d in sorted(esre_districts):
             district_seats_triv[d] = 1
@@ -450,21 +455,24 @@ def solve_district_adjustments(
             solver_status="TRIVIAL_EXACT",
         )
 
-    # Number of non-ESRE ACs across the state: enforce exact r * K_pc nesting ratio
-    # whenever the resulting AC mean stays within 5% of nominal ac_target (Proposition 2).
-    k_pc = max(1, int(round(total_state_pop / float(rules.pc_target))))
-    ratio = max(1, int(round(rules.pc_target / float(ac_target))))
-    cand_k = ratio * k_pc
-    max_cand_dev = 0.05 if rules.state_code in ("24", "02", "33", "27") else 0.085
-    if cand_k >= len(non_esre_districts) and abs((non_esre_pop / float(cand_k)) - ac_target) / float(ac_target) <= max_cand_dev:
-        k_non_esre = cand_k
+    if fixed_non_esre_ac_seats is not None:
+        k_non_esre = max(len(non_esre_districts), int(fixed_non_esre_ac_seats))
     else:
-        k_non_esre = max(len(non_esre_districts), int(round(non_esre_pop / float(ac_target))))
+        # Number of non-ESRE ACs across the state: enforce exact r * K_pc nesting ratio
+        # whenever the resulting AC mean stays within 5% of nominal ac_target (Proposition 2).
+        k_pc = max(1, int(round(total_state_pop / float(rules.pc_target))))
+        ratio = max(1, int(round(rules.pc_target / float(ac_target))))
+        cand_k = ratio * k_pc
+        max_cand_dev = 0.05 if rules.state_code in ("24", "02", "33", "27") else 0.085
+        if cand_k >= len(non_esre_districts) and abs((non_esre_pop / float(cand_k)) - ac_target) / float(ac_target) <= max_cand_dev:
+            k_non_esre = cand_k
+        else:
+            k_non_esre = max(len(non_esre_districts), int(round(non_esre_pop / float(ac_target))))
     quota = non_esre_pop / float(k_non_esre)
     low_per_seat = int(quota * (10_000 - dist_tol_bps) / 10_000.0)
     high_per_seat = int(quota * (10_000 + dist_tol_bps) / 10_000.0)
 
-    preserve_legacy_4 = rules.state_code in ("24", "02", "33", "27")
+    preserve_legacy_4 = (fixed_non_esre_ac_seats is None) and (rules.state_code in ("24", "02", "33", "27"))
 
     # Original district stats
     orig_pop = defaultdict(int)
@@ -479,6 +487,13 @@ def solve_district_adjustments(
     use_active_hints_initial = len(non_esre_districts) >= 35
     # Try standard GP-grouped transfer chunks first; if infeasible on coarse subdistricts, retry once with finer GP chunks
     chunk_schedules = [(95_000, 65_000), (50_000, 32_000)]
+    if fixed_non_esre_ac_seats is not None:
+        fine_sub = max(8_000, int(0.45 * quota))
+        fine_chunk = max(5_000, int(0.28 * quota))
+        if fine_sub < 50_000:
+            chunk_schedules = [(fine_sub, fine_chunk), (max(4_000, fine_sub // 2), max(2_500, fine_chunk // 2))]
+        else:
+            chunk_schedules.append((fine_sub, fine_chunk))
 
     solver = None
     status = None
@@ -513,6 +528,13 @@ def solve_district_adjustments(
                     for d in non_esre_districts
                     if not (low_per_seat * ests[d] <= orig_pop[d] <= high_per_seat * ests[d])
                 }
+                if fixed_non_esre_ac_seats is not None and sum(ests.values()) != k_non_esre:
+                    delta_k = abs(sum(ests.values()) - k_non_esre)
+                    near_half = sorted(
+                        non_esre_districts,
+                        key=lambda d: -abs((orig_pop[d] / quota) - round(orig_pop[d] / quota)),
+                    )
+                    out_of_band.update(near_half[: max(6, delta_k * 3)])
                 if not preserve_legacy_4:
                     for d in non_esre_districts:
                         d_uids = {u["uid"] for u in units if u["orig_district"] == d}
@@ -563,10 +585,11 @@ def solve_district_adjustments(
                     model.AddExactlyOne(vars_u)
 
             k_var = {}
+            k_band = 5 if fixed_non_esre_ac_seats is not None else 2
             for d in non_esre_districts:
                 est = max(1, int(round(orig_pop[d] / quota)))
-                lo_k = max(1, est - 2)
-                hi_k = max(lo_k, est + 2)
+                lo_k = max(1, est - k_band)
+                hi_k = max(lo_k, est + k_band)
                 k_var[d] = model.NewIntVar(lo_k, hi_k, f"k_{d}")
             model.Add(sum(k_var[d] for d in non_esre_districts) == k_non_esre)
 
@@ -647,7 +670,9 @@ def solve_district_adjustments(
             model.Minimize(1000 * sum(obj_terms) + sum(dev_pen_terms))
 
             solver = cp_model.CpSolver()
-            solver.parameters.max_deterministic_time = 30.0
+            solver.parameters.max_deterministic_time = 15.0 if fixed_non_esre_ac_seats is not None else 30.0
+            if fixed_non_esre_ac_seats is not None:
+                solver.parameters.max_time_in_seconds = 20.0
             solver.parameters.num_search_workers = 1
             solver.parameters.random_seed = 42
             status = solver.Solve(model)

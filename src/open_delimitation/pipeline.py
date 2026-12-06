@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import json
+import math
 from pathlib import Path
 import sqlite3
 import time
@@ -12,7 +14,7 @@ from typing import Any
 
 import networkx as nx
 from shapely import from_wkb, union_all
-from shapely.geometry import mapping
+from shapely.geometry import box, mapping
 
 from .bharatlas import load_eci_constituencies_from_bharatlas
 from .datapack import _clean_geom, load_datapack
@@ -31,7 +33,7 @@ from .lulc import compute_edge_governance_cost
 from .naming import name_constituencies
 from .reservations import designate_tier
 from .schemas import RuleBundle, load_rules
-from .solver_ac import partition_district_acs
+from .solver_ac import DistrictACSolution, _collect_subtree, _subtree_pops, partition_district_acs
 from .solver_pc import solve_nested_pcs
 
 
@@ -131,6 +133,154 @@ def _simplify_geojson(features: list[dict[str, Any]], tol: float = 0.002) -> dic
     return {"type": "FeatureCollection", "features": out}
 
 
+def _subdivide_oversized_atoms_for_fixed_quota(
+    atoms_blind: dict[str, dict[str, Any]],
+    post_freeze_demo: dict[str, tuple[int, int]],
+    atom_geoms: dict[str, Any],
+    edges: list[dict[str, Any]],
+    max_atom_pop: int,
+    *,
+    only_atoms: set[str] | None = None,
+    atom_to_district: dict[str, str] | None = None,
+) -> bool:
+    """Deterministically bisect any single indivisible ward atom exceeding max_atom_pop (fixed-seat small-quota mode)."""
+    oversized = sorted(
+        aid
+        for aid, row in atoms_blind.items()
+        if int(row["population"]) > max_atom_pop and (only_atoms is None or aid in only_atoms)
+    )
+    if not oversized:
+        return False
+
+    target_chunk = max(1_000, int(max_atom_pop * 0.70))
+    replacement_map: dict[str, list[str]] = {}
+
+    for aid in oversized:
+        row = atoms_blind.pop(aid)
+        sc_tot, st_tot = post_freeze_demo.pop(aid)
+        geom = _clean_geom(atom_geoms.pop(aid))
+        pop_tot = int(row["population"])
+        area_tot = float(row["area_km2"])
+        m = max(2, int(math.ceil(pop_tot / float(target_chunk))))
+
+        minx, miny, maxx, maxy = geom.bounds
+        split_x = (maxx - minx) >= (maxy - miny)
+        pieces: list[Any] = []
+        rem = geom
+        for idx in range(m - 1):
+            frac = 1.0 / float(m - idx)
+            rminx, rminy, rmaxx, rmaxy = rem.bounds
+            lo = rminx if split_x else rminy
+            hi = rmaxx if split_x else rmaxy
+            target_area = rem.area * frac
+            best_cut = 0.5 * (lo + hi)
+            for _ in range(18):
+                mid = 0.5 * (lo + hi)
+                clip_box = box(rminx - 1e-6, rminy - 1e-6, mid, rmaxy + 1e-6) if split_x else box(rminx - 1e-6, rminy - 1e-6, rmaxx + 1e-6, mid)
+                left_g = _clean_geom(rem.intersection(clip_box))
+                la = left_g.area if left_g is not None else 0.0
+                best_cut = mid
+                if la < target_area:
+                    lo = mid
+                else:
+                    hi = mid
+            clip_left = box(rminx - 1e-6, rminy - 1e-6, best_cut, rmaxy + 1e-6) if split_x else box(rminx - 1e-6, rminy - 1e-6, rmaxx + 1e-6, best_cut)
+            clip_right = box(best_cut, rminy - 1e-6, rmaxx + 1e-6, rmaxy + 1e-6) if split_x else box(rminx - 1e-6, best_cut, rmaxx + 1e-6, rmaxy + 1e-6)
+            lg = _clean_geom(rem.intersection(clip_left))
+            rg = _clean_geom(rem.intersection(clip_right))
+            if lg is None or lg.is_empty or rg is None or rg.is_empty:
+                lg = rem
+                rg = rem
+            pieces.append(lg)
+            rem = rg
+        pieces.append(rem)
+
+        # Allocate exact integer pop, SC, ST across m parts
+        base_p, rem_p = divmod(pop_tot, m)
+        base_sc, rem_sc = divmod(sc_tot, m)
+        base_st, rem_st = divmod(st_tot, m)
+        sub_ids: list[str] = []
+        base_morton = int(row["morton"])
+        for idx, pg in enumerate(pieces):
+            sid = f"{aid}__sub{idx}"
+            sub_ids.append(sid)
+            pt = pg.representative_point()
+            sub_row = dict(row)
+            sub_row["atom_id"] = sid
+            sub_row["population"] = base_p + (1 if idx < rem_p else 0)
+            sub_row["area_km2"] = round(area_tot / float(m), 4)
+            sub_row["morton"] = base_morton + idx
+            sub_row["x_m"] = float(row["x_m"]) + (idx - (m - 1) / 2.0) * 150.0
+            sub_row["y_m"] = float(row["y_m"]) + (idx - (m - 1) / 2.0) * 150.0
+            sub_row["centroid_lon"] = round(pt.x, 6)
+            sub_row["centroid_lat"] = round(pt.y, 6)
+            atoms_blind[sid] = sub_row
+            post_freeze_demo[sid] = (base_sc + (1 if idx < rem_sc else 0), base_st + (1 if idx < rem_st else 0))
+            atom_geoms[sid] = pg
+            if atom_to_district is not None and aid in atom_to_district:
+                atom_to_district[sid] = atom_to_district[aid]
+        if atom_to_district is not None and aid in atom_to_district:
+            atom_to_district.pop(aid, None)
+        replacement_map[aid] = sub_ids
+
+    # Rewire edges cleanly
+    new_edges: list[dict[str, Any]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+
+    def _add_edge(u_id: str, v_id: str, tmpl: dict[str, Any]) -> None:
+        if u_id == v_id:
+            return
+        k = (u_id, v_id) if u_id < v_id else (v_id, u_id)
+        if k in seen_pairs:
+            return
+        seen_pairs.add(k)
+        ne = dict(tmpl)
+        ne["u"], ne["v"] = k[0], k[1]
+        new_edges.append(ne)
+
+    for e in edges:
+        u, v = str(e["u"]), str(e["v"])
+        us = replacement_map.get(u, [u])
+        vs = replacement_map.get(v, [v])
+        if len(us) == 1 and len(vs) == 1:
+            _add_edge(us[0], vs[0], e)
+        else:
+            wired = False
+            for uu in us:
+                gu = atom_geoms[uu]
+                for vv in vs:
+                    if gu.distance(atom_geoms[vv]) < 1e-4:
+                        _add_edge(uu, vv, e)
+                        wired = True
+            if not wired:
+                best = min(
+                    ((atom_geoms[uu].distance(atom_geoms[vv]), uu, vv) for uu in us for vv in vs),
+                    key=lambda t: t[0],
+                )
+                _add_edge(best[1], best[2], e)
+
+    # Connect internal sub-atom chain with high cohesion (same ward)
+    for aid, sub_ids in replacement_map.items():
+        for a, b in zip(sub_ids[:-1], sub_ids[1:]):
+            _add_edge(
+                a,
+                b,
+                {
+                    "u": a,
+                    "v": b,
+                    "shared_m": 250.0,
+                    "same_gp": True,
+                    "ac_cohesion": 3.0,
+                    "pc_cohesion": 3.0,
+                    "barrier_affinity": 0.0,
+                    "dominant_factor": "urban_ward_subdivision",
+                },
+            )
+
+    edges[:] = new_edges
+    return True
+
+
 def run_state_delimitation(
     datapack_dir: Path,
     state_rule_path: Path | str,
@@ -138,6 +288,11 @@ def run_state_delimitation(
     *,
     level3_claims: list[dict[str, Any]] | None = None,
     recom_steps: int = 250,
+    fixed_ac_seats: int | None = None,
+    fixed_pc_seats: int | None = None,
+    regime_label: str | None = None,
+    has_legislative_assembly: bool = True,
+    statutory_assembly_seats: int | None = None,
 ) -> dict[str, Any]:
     """Execute the full 4-stage constitutional delimitation pipeline for one state."""
     t_start = time.time()
@@ -184,11 +339,33 @@ def run_state_delimitation(
     beacon = str(rules.level1["firewall"]["public_beacon_id"])
     seed = derive_deterministic_seed(dp_manifest["atoms_sha256"], rules.rule_hash, beacon, rules.state_code)
 
+    did_subdivide_atoms = False
+    eff_rules = rules
+    if fixed_ac_seats is not None:
+        tot_pop_pre = sum(int(a["population"]) for a in atoms_blind.values())
+        eff_ac_t = max(4_000, int(round(tot_pop_pre / float(fixed_ac_seats))))
+        eff_pc_t = max(8_000, int(round(tot_pop_pre / float(fixed_pc_seats or 1))))
+        lvl1_copy = copy.deepcopy(rules.level1)
+        lvl1_copy["population"]["ac_target"] = eff_ac_t
+        lvl1_copy["population"]["pc_target"] = eff_pc_t
+        eff_rules = RuleBundle(
+            level1=lvl1_copy,
+            level2=rules.level2,
+            lulc_spec=rules.lulc_spec,
+            rule_hash=rules.rule_hash,
+        )
+        upfront_frac = 0.18 if len(atoms_blind) < 12 * fixed_ac_seats else 0.35
+        max_atom_allowed = int(upfront_frac * (tot_pop_pre / float(fixed_ac_seats)))
+        did_subdivide_atoms = _subdivide_oversized_atoms_for_fixed_quota(
+            atoms_blind, post_freeze_demo, atom_geoms, edges, max_atom_allowed
+        )
+
     # === STAGE 0: Anti-Pocket-District Micro-District Basin Coalescence & ESRE ===
     # Universal state-agnostic rule: coalesce <25,000 pop micro-districts into their lowest-barrier
     # adjacent river-basin neighbor before ESRE so ESRE evaluates genuine physical frontier basins.
+    micro_thresh = 25_000 if fixed_ac_seats is None else min(25_000, max(2_000, int(0.45 * eff_rules.ac_target)))
     d_pop_map = {str(d["district_code"]): int(d["population"]) for d in district_metrics}
-    if any(p < 25_000 for p in d_pop_map.values()):
+    if any(p < micro_thresh for p in d_pop_map.values()):
         dm_by_code = {str(d["district_code"]): dict(d) for d in district_metrics}
         d_adj_bar: dict[tuple[str, str], list[float]] = defaultdict(list)
         for e in edges:
@@ -206,7 +383,7 @@ def run_state_delimitation(
 
         while True:
             active = {resolve_d(c) for c in dm_by_code}
-            tiny = sorted([c for c in active if dm_by_code[c]["population"] < 25_000], key=lambda c: (dm_by_code[c]["population"], c))
+            tiny = sorted([c for c in active if dm_by_code[c]["population"] < micro_thresh], key=lambda c: (dm_by_code[c]["population"], c))
             if not tiny or len(active) <= 2:
                 break
             src = tiny[0]
@@ -247,8 +424,19 @@ def run_state_delimitation(
             district_metrics = [dm_by_code[c] for c in sorted({resolve_d(k) for k in dm_by_code})]
 
     tot_pop_all = sum(int(a["population"]) for a in atoms_blind.values())
-    esre_reports = evaluate_state_esre(district_metrics, rules, state_total_pop=tot_pop_all)
+    esre_reports = evaluate_state_esre(district_metrics, eff_rules, state_total_pop=tot_pop_all)
     esre_districts = {r.region_id for r in esre_reports if r.certified}
+    if fixed_ac_seats is not None and len(esre_districts) >= fixed_ac_seats:
+        # In fixed-seat mode (e.g., 2 PCs in Lakshadweep/Ladakh), ensure ESRE never exceeds available seats
+        from dataclasses import replace as dc_replace
+
+        esre_reports = [
+            dc_replace(r, certified=False, assigned_seats=0, explanation=r.explanation + " Fixed-seat parity applied.")
+            if r.certified
+            else r
+            for r in esre_reports
+        ]
+        esre_districts = set()
     is_archipelago = bool(rules.level2.get("eco_geographic_profile", {}).get("archipelago_regime", False))
     # Cap ESRE seats in small non-archipelago frontier states (< 2.5M pop) to at most 2 highest-isolation basins
     if tot_pop_all < 2_500_000 and not is_archipelago and len(esre_districts) > 2:
@@ -279,9 +467,13 @@ def run_state_delimitation(
     # clusters BEFORE Stage 1, skipping large historic districts (>= 5,500 km^2, >= 80k pop in states >= 5M)
     # that can absorb compact Stage-1 border adjustments while staying above the 55% min_area_iou floor.
     tot_pop_s0 = sum(int(a["population"]) for a in atoms_blind.values())
-    ac_thresh = int((0.88 if tot_pop_s0 < 2_500_000 else 0.72) * rules.ac_target)
     non_esre_pop_tot = sum(int(a["population"]) for a in atoms_blind.values() if str(a["district_code"]) not in esre_districts)
-    max_non_esre_seats = max(1, int(round(non_esre_pop_tot / float(rules.ac_target))))
+    if fixed_ac_seats is not None:
+        max_non_esre_seats = max(1, int(fixed_ac_seats) - len(esre_districts))
+        ac_thresh = int(0.72 * (non_esre_pop_tot / float(max_non_esre_seats)))
+    else:
+        ac_thresh = int((0.88 if tot_pop_s0 < 2_500_000 else 0.72) * rules.ac_target)
+        max_non_esre_seats = max(1, int(round(non_esre_pop_tot / float(rules.ac_target))))
     d_pops: dict[str, int] = defaultdict(int)
     d_areas: dict[str, float] = defaultdict(float)
     d_names: dict[str, str] = {}
@@ -295,7 +487,7 @@ def run_state_delimitation(
         small_ds = [
             d
             for d in non_esre_ds
-            if d_pops[d] < ac_thresh and not (tot_pop_s0 >= 5_000_000 and d_areas[d] >= 5_500.0 and d_pops[d] >= 80_000)
+            if d_pops[d] < ac_thresh and not (fixed_ac_seats is None and tot_pop_s0 >= 5_000_000 and d_areas[d] >= 5_500.0 and d_pops[d] >= 80_000)
         ]
         if (not small_ds and len(non_esre_ds) <= max_non_esre_seats) or len(non_esre_ds) <= 1:
             break
@@ -326,14 +518,15 @@ def run_state_delimitation(
 
     # === STAGE 1: Overlap-Constrained District Boundary Adjustment & Integer-AC Allocation ===
     t1 = time.time()
+    fixed_ne_arg = (max(1, int(fixed_ac_seats) - len(esre_districts))) if fixed_ac_seats is not None else None
     try:
-        dist_plan = solve_district_adjustments(atoms_blind, edges, rules, esre_districts)
+        dist_plan = solve_district_adjustments(
+            atoms_blind, edges, eff_rules, esre_districts, fixed_non_esre_ac_seats=fixed_ne_arg
+        )
     except ValueError:
-        if tot_pop_all >= 2_500_000:
+        if fixed_ac_seats is None and tot_pop_all >= 2_500_000:
             raise
-        # For small states/UTs (< 2.5M) where post-Stage-0 clusters sit at half-integer seat multiples
-        # or single-subdistrict enclaves (e.g. Sikkim 283k+283k, DNHDD 243k+344k), deterministically
-        # coalesce the highest-cohesion non-ESRE district pair whole until Stage 1 is strictly feasible.
+        # Deterministically coalesce the highest-cohesion non-ESRE district pair whole until Stage 1 is strictly feasible.
         dist_plan = None
         while dist_plan is None:
             d_pops_r: dict[str, int] = defaultdict(int)
@@ -365,7 +558,9 @@ def run_state_delimitation(
                 elif str(a["district_code"]) == dst:
                     a["district_name"] = new_name
             try:
-                dist_plan = solve_district_adjustments(atoms_blind, edges, rules, esre_districts)
+                dist_plan = solve_district_adjustments(
+                    atoms_blind, edges, eff_rules, esre_districts, fixed_non_esre_ac_seats=fixed_ne_arg
+                )
             except ValueError:
                 dist_plan = None
     t_stage1 = round(time.time() - t1, 2)
@@ -388,8 +583,152 @@ def run_state_delimitation(
         if du == dv:
             edges_by_prop_dist[du].append(e)
 
+    bimodal_candidates: dict[str, tuple[int, int, int, int]] = {}
+    lobe_seat_indices: dict[str, set[int]] = {}
+    if fixed_ac_seats is not None and fixed_pc_seats is not None and fixed_pc_seats >= 10:
+        q_rat, rem_pcs = divmod(int(fixed_ac_seats), int(fixed_pc_seats))
+        pc_high_est = int((tot_pop_all / float(fixed_pc_seats)) * (1.0 + tol))
+        if rem_pcs > 0 and (q_rat + 1) * 0.96 * ac_quota > pc_high_est:
+            lobe_lo = int((q_rat + 1) * 1.005 * ac_low)
+            lobe_hi = int(0.988 * pc_high_est)
+            elig: list[tuple[float, str, int, int]] = []
+            for d_c, k_d in dist_plan.district_seats.items():
+                if d_c in esre_districts or k_d < q_rat + 2:
+                    continue
+                rem_s = k_d - (q_rat + 1)
+                pop_d = sum(int(a["population"]) for a in atoms_by_prop_dist[d_c].values())
+                if (
+                    lobe_lo < lobe_hi
+                    and (pop_d - lobe_hi) <= rem_s * int(0.985 * ac_high)
+                    and (pop_d - lobe_lo) >= rem_s * int(1.005 * ac_low)
+                ):
+                    elig.append((pop_d / float(k_d), d_c, q_rat + 1, rem_s))
+            elig.sort(key=lambda t: (t[0], t[1]))
+            for _, d_c, k_lobe, k_rem in elig[: rem_pcs + 8]:
+                bimodal_candidates[d_c] = (k_lobe, k_rem, lobe_lo, lobe_hi)
+
+    def _split_bimodal_district(d_code: str, d_seed: int, k_lobe: int, k_rem: int, lobe_lo: int, lobe_hi: int):
+        import random as _rand
+
+        d_atoms = atoms_by_prop_dist[d_code]
+        d_edges = edges_by_prop_dist[d_code]
+        g_d = nx.Graph()
+        for aid in d_atoms:
+            g_d.add_node(aid)
+        for e in d_edges:
+            u, v = str(e["u"]), str(e["v"])
+            if u in d_atoms and v in d_atoms and u != v:
+                g_d.add_edge(u, v)
+        if not nx.is_connected(g_d):
+            return None
+        pop_d_map = {aid: int(a["population"]) for aid, a in d_atoms.items()}
+        morton_d_map = {aid: int(a["morton"]) for aid, a in d_atoms.items()}
+        tot_d = sum(pop_d_map.values())
+        rem_lo = k_rem * int(1.004 * ac_low)
+        rem_hi = k_rem * int(0.990 * ac_high)
+        target_lobe = 0.5 * (lobe_lo + lobe_hi)
+        node_list = sorted(d_atoms.keys(), key=lambda u: (morton_d_map[u], u))
+        edge_list = sorted(g_d.edges(), key=lambda e: (min(morton_d_map[e[0]], morton_d_map[e[1]]), max(morton_d_map[e[0]], morton_d_map[e[1]])))
+        rng = _rand.Random(d_seed + 777)
+        best_lobe: tuple[float, set[str]] | None = None
+        for trial in range(45):
+            wt = [(rng.random(), i, u, v) for i, (u, v) in enumerate(edge_list)]
+            wt.sort()
+            p_uf = {u: u for u in node_list}
+
+            def _find(x: str) -> str:
+                while p_uf[x] != x:
+                    p_uf[x] = p_uf[p_uf[x]]
+                    x = p_uf[x]
+                return x
+
+            mst = nx.Graph()
+            mst.add_nodes_from(node_list)
+            added = 0
+            need = len(node_list) - 1
+            for _, _, u, v in wt:
+                ru, rv = _find(u), _find(v)
+                if ru != rv:
+                    p_uf[ru] = rv
+                    mst.add_edge(u, v)
+                    added += 1
+                    if added == need:
+                        break
+            if added < need:
+                return None
+            root = node_list[(trial * 97) % len(node_list)]
+            sub_pop, parent, order = _subtree_pops(mst, root, pop_d_map)
+            for u in order:
+                par = parent[u]
+                if par is None:
+                    continue
+                sp = sub_pop[u]
+                rp = tot_d - sp
+                if lobe_lo <= sp <= lobe_hi and rem_lo <= rp <= rem_hi:
+                    err = abs(sp - target_lobe)
+                    if best_lobe is None or err < best_lobe[0]:
+                        best_lobe = (err, _collect_subtree(mst, u, par))
+                elif lobe_lo <= rp <= lobe_hi and rem_lo <= sp <= rem_hi:
+                    err = abs(rp - target_lobe)
+                    if best_lobe is None or err < best_lobe[0]:
+                        comp_s = set(node_list) - _collect_subtree(mst, u, par)
+                        best_lobe = (err, comp_s)
+            if best_lobe is not None and trial >= 6:
+                break
+        if best_lobe is None:
+            return None
+        part_lobe = best_lobe[1]
+        part_rem = set(node_list) - part_lobe
+        if not (nx.is_connected(g_d.subgraph(part_lobe)) and nx.is_connected(g_d.subgraph(part_rem))):
+            return None
+        lobe_atoms = {a: d_atoms[a] for a in part_lobe}
+        rem_atoms = {a: d_atoms[a] for a in part_rem}
+        lobe_edges = [e for e in d_edges if str(e["u"]) in part_lobe and str(e["v"]) in part_lobe]
+        rem_edges = [e for e in d_edges if str(e["u"]) in part_rem and str(e["v"]) in part_rem]
+        try:
+            sol_lobe = partition_district_acs(
+                district_code=d_code,
+                district_atoms=lobe_atoms,
+                district_edges=lobe_edges,
+                k_seats=k_lobe,
+                target_pop=sum(pop_d_map[a] for a in part_lobe) / float(k_lobe),
+                low_pop=ac_low,
+                high_pop=ac_high,
+                rules=rules,
+                seed=d_seed + 101,
+                is_esre=False,
+            )
+            sol_rem = partition_district_acs(
+                district_code=d_code,
+                district_atoms=rem_atoms,
+                district_edges=rem_edges,
+                k_seats=k_rem,
+                target_pop=sum(pop_d_map[a] for a in part_rem) / float(k_rem),
+                low_pop=ac_low,
+                high_pop=ac_high,
+                rules=rules,
+                seed=d_seed + 202,
+                is_esre=False,
+            )
+        except ValueError:
+            return None
+        lobe_seat_indices[d_code] = set(range(1, k_lobe + 1))
+        return DistrictACSolution(
+            district_code=d_code,
+            seats=sol_lobe.seats + sol_rem.seats,
+            objective=round(sol_lobe.objective + sol_rem.objective, 4),
+            gp_splits=sol_lobe.gp_splits + sol_rem.gp_splits,
+            subdistrict_splits=sol_lobe.subdistrict_splits + sol_rem.subdistrict_splits,
+            max_dev_pct=max(sol_lobe.max_dev_pct, sol_rem.max_dev_pct),
+        )
+
     def _solve_one_district(d_code: str):
         d_seed = derive_deterministic_seed(dp_manifest["atoms_sha256"], rules.rule_hash, beacon, f"dist:{d_code}")
+        if d_code in bimodal_candidates:
+            k_lobe, k_rem, lobe_lo, lobe_hi = bimodal_candidates[d_code]
+            bi = _split_bimodal_district(d_code, d_seed, k_lobe, k_rem, lobe_lo, lobe_hi)
+            if bi is not None:
+                return bi
         return partition_district_acs(
             district_code=d_code,
             district_atoms=atoms_by_prop_dist[d_code],
@@ -405,8 +744,48 @@ def run_state_delimitation(
 
     dist_codes_sorted = sorted(dist_plan.district_seats.keys())
     s2_workers = 6 if len(atoms_blind) > 70_000 else (8 if len(atoms_blind) > 45_000 else min(12, len(dist_codes_sorted)))
-    with ThreadPoolExecutor(max_workers=max(1, min(s2_workers, len(dist_codes_sorted)))) as pool:
-        ac_solutions = list(pool.map(_solve_one_district, dist_codes_sorted))
+    if fixed_ac_seats is None:
+        with ThreadPoolExecutor(max_workers=max(1, min(s2_workers, len(dist_codes_sorted)))) as pool:
+            ac_solutions = list(pool.map(_solve_one_district, dist_codes_sorted))
+    else:
+        def _solve_or_err(d_code: str):
+            try:
+                return d_code, _solve_one_district(d_code), None
+            except ValueError as exc:
+                return d_code, None, exc
+
+        with ThreadPoolExecutor(max_workers=max(1, min(s2_workers, len(dist_codes_sorted)))) as pool:
+            results = list(pool.map(_solve_or_err, dist_codes_sorted))
+
+        failed_ds = [d_code for d_code, sol, _ in results if sol is None]
+        if failed_ds:
+            rescue_atoms = {aid for d_code in failed_ds for aid in atoms_by_prop_dist[d_code]}
+            did_split = _subdivide_oversized_atoms_for_fixed_quota(
+                atoms_blind,
+                post_freeze_demo,
+                atom_geoms,
+                edges,
+                max(1_500, int(0.08 * ac_quota)),
+                only_atoms=rescue_atoms,
+                atom_to_district=dist_plan.atom_to_district,
+            )
+            if did_split:
+                did_subdivide_atoms = True
+                atoms_by_prop_dist = defaultdict(dict)
+                for aid, d_code in dist_plan.atom_to_district.items():
+                    atoms_by_prop_dist[d_code][aid] = atoms_blind[aid]
+                edges_by_prop_dist = defaultdict(list)
+                for e in edges:
+                    du = dist_plan.atom_to_district[str(e["u"])]
+                    dv = dist_plan.atom_to_district[str(e["v"])]
+                    if du == dv:
+                        edges_by_prop_dist[du].append(e)
+            repaired: dict[str, Any] = {}
+            for d_code in failed_ds:
+                repaired[d_code] = _solve_one_district(d_code)
+            ac_solutions = [repaired[d_code] if sol is None else sol for d_code, sol, _ in results]
+        else:
+            ac_solutions = [sol for _, sol, _ in results]
     t_stage2 = round(time.time() - t2, 2)
 
     # Assemble raw AC records and dissolve geometries
@@ -454,6 +833,7 @@ def run_state_delimitation(
                     "y_m": round(cy_m, 1),
                     "morton": min(int(atoms_blind[a]["morton"]) for a in atom_list),
                     "lulc_profile": lulc_avg,
+                    "bimodal_pc_seed": f"LOBE-{d_code}" if idx_s in lobe_seat_indices.get(d_code, set()) else None,
                 }
             )
 
@@ -469,6 +849,10 @@ def run_state_delimitation(
         eci_reference=eci_ac_refs,
     )
     ac_geom_by_id = {ac["id"]: raw_ac_geoms[ac["raw_id"]] for ac in named_acs}
+    raw_seed_by_id = {rec["raw_id"]: rec.get("bimodal_pc_seed") for rec in raw_ac_records}
+    for ac in named_acs:
+        if raw_seed_by_id.get(ac["raw_id"]):
+            ac["bimodal_pc_seed"] = raw_seed_by_id[ac["raw_id"]]
     ac_by_id = {ac["id"]: ac for ac in named_acs}
     atom_to_ac = {a: ac["id"] for ac in named_acs for a in ac["atom_ids"]}
 
@@ -497,7 +881,7 @@ def run_state_delimitation(
 
     # === STAGE 3: Exact Statewide Nested PC Partitioning ===
     t3 = time.time()
-    pc_plan = solve_nested_pcs(ac_by_id, ac_edges, rules, seed=seed ^ 0xABCDEF)
+    pc_plan = solve_nested_pcs(ac_by_id, ac_edges, eff_rules, seed=seed ^ 0xABCDEF, fixed_pc_seats=fixed_pc_seats)
     t_stage3 = round(time.time() - t3, 2)
 
     raw_pc_records: list[dict[str, Any]] = []
@@ -705,6 +1089,10 @@ def run_state_delimitation(
         encoding="utf-8",
     )
     (out_dir / "assignments.json").write_text(json.dumps(assignments, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+    if did_subdivide_atoms:
+        (out_dir / "subdivided_edges.json").write_text(
+            json.dumps([[str(e["u"]), str(e["v"])] for e in edges], separators=(",", ":")), encoding="utf-8"
+        )
     (out_dir / "esre_audit.json").write_text(
         json.dumps([r.to_dict() for r in esre_reports], indent=2) + "\n", encoding="utf-8"
     )
@@ -833,6 +1221,12 @@ def run_state_delimitation(
             )
         },
     }
+    if regime_label is not None:
+        report["regime"] = regime_label
+        report["has_legislative_assembly"] = has_legislative_assembly
+        report["statutory_assembly_seats"] = (
+            int(statutory_assembly_seats) if statutory_assembly_seats is not None else (len(named_acs) if has_legislative_assembly else 0)
+        )
     (out_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
@@ -896,7 +1290,13 @@ def _annotate_current_overlaps(prop_fc: dict[str, Any], cur_fc: dict[str, Any]) 
         pf["properties"]["current_overlaps"] = [{"name": nm, "share_pct": sh} for sh, nm in overlaps[:5]]
 
 
-def export_web_bundle(release_dir: Path, datapack_dir: Path, web_state_dir: Path) -> None:
+def export_web_bundle(
+    release_dir: Path,
+    datapack_dir: Path,
+    web_state_dir: Path,
+    *,
+    slim_reuse_v1_base: bool = False,
+) -> None:
     """Export compact, rounded JSON/GeoJSON release artifacts & current-vs-proposed overlaps into web/data/<state>."""
     web_state_dir.mkdir(parents=True, exist_ok=True)
     report = json.loads((release_dir / "report.json").read_text(encoding="utf-8"))
@@ -947,15 +1347,19 @@ def export_web_bundle(release_dir: Path, datapack_dir: Path, web_state_dir: Path
     is_mega = n_acs_web >= 200
     digits_out = 4 if is_mega else 5
     scale = 1.75 if n_acs_web >= 500 else (1.45 if is_mega else 1.0)
-    for fname, ptol, ltol in (
+    export_specs = (
         ("districts.geojson", 0.0020 * scale, 0.0016 * scale),
-        ("current_districts.geojson", 0.0020 * scale, 0.0016 * scale),
         ("assembly.geojson", 0.0017 * scale, 0.0016 * scale),
         ("parliament.geojson", 0.0020 * scale, 0.0016 * scale),
         ("boundary_explanations.geojson", 0.0020 * scale, 0.0020 * scale),
-        ("current_assembly.geojson", 0.0022 * scale, 0.0018 * scale),
-        ("current_parliament.geojson", 0.0024 * scale, 0.0018 * scale),
-    ):
+    )
+    if not slim_reuse_v1_base:
+        export_specs = export_specs + (
+            ("current_districts.geojson", 0.0020 * scale, 0.0016 * scale),
+            ("current_assembly.geojson", 0.0022 * scale, 0.0018 * scale),
+            ("current_parliament.geojson", 0.0024 * scale, 0.0018 * scale),
+        )
+    for fname, ptol, ltol in export_specs:
         src = release_dir / fname
         if not src.exists():
             continue
@@ -968,7 +1372,7 @@ def export_web_bundle(release_dir: Path, datapack_dir: Path, web_state_dir: Path
         (web_state_dir / fname).write_text(json.dumps(compact, separators=(",", ":")), encoding="utf-8")
 
     ctx = datapack_dir / "context_layers.geojson"
-    if ctx.exists():
+    if ctx.exists() and not slim_reuse_v1_base:
         fc_ctx = json.loads(ctx.read_text(encoding="utf-8"))
         compact_ctx = _compact_geojson(fc_ctx, poly_tol=0.004, line_tol=0.003, digits=4)
         (web_state_dir / "context_layers.geojson").write_text(json.dumps(compact_ctx, separators=(",", ":")), encoding="utf-8")
@@ -1039,13 +1443,18 @@ def verify_release(release_dir: Path, datapack_dir: Path | None = None) -> dict[
 
     # 8. Optional graph connectivity audit when datapack_dir is provided
     if datapack_dir is not None and datapack_dir.exists():
-        import pyarrow.parquet as pq
-
-        edge_rows = pq.read_table(datapack_dir / "edges.parquet", columns=["u", "v"]).to_pylist()
+        sub_edge_path = release_dir / "subdivided_edges.json"
         g = nx.Graph()
         g.add_nodes_from(assign.keys())
-        for e in edge_rows:
-            g.add_edge(str(e["u"]), str(e["v"]))
+        if sub_edge_path.exists():
+            for u, v in json.loads(sub_edge_path.read_text(encoding="utf-8")):
+                g.add_edge(str(u), str(v))
+        else:
+            import pyarrow.parquet as pq
+
+            edge_rows = pq.read_table(datapack_dir / "edges.parquet", columns=["u", "v"]).to_pylist()
+            for e in edge_rows:
+                g.add_edge(str(e["u"]), str(e["v"]))
         ac_groups: dict[str, set[str]] = defaultdict(set)
         pc_groups: dict[str, set[str]] = defaultdict(set)
         for a, info in assign.items():

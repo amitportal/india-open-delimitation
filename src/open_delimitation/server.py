@@ -59,6 +59,7 @@ STATE_ORDER = (
     "lakshadweep",
 )
 SPA_ROUTE_RE = re.compile(r"^/(india|simulate|downloads|rules|audit|docket|state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?)/?$")
+BILL2026_ROUTE_RE = re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+|/[a-z0-9_-]+)?/?$")
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")
 
 
@@ -273,6 +274,19 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                         }
                     )
                 self._send_json({"docket": items, "hf_docket_url": f"https://huggingface.co/datasets/{HF_DOCKET_REPO}"})
+                return
+
+            if path == "/api/bill2026/states":
+                summary_p = web_dir / "data" / "bill2026" / "india" / "summary.json"
+                if summary_p.exists():
+                    self._send_json(json.loads(summary_p.read_text(encoding="utf-8")))
+                else:
+                    self._send_json({"states": []})
+                return
+
+            # 2026 Bill (+50% / 2051 Freeze) standalone page routes -> serve bill-2026.html with 200 OK
+            if BILL2026_ROUTE_RE.match(path):
+                self._send_file(web_dir / "bill-2026.html")
                 return
 
             # SPA client-side History API routes -> serve index.html with 200 OK

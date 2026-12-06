@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+import math
 import random
 from typing import Any
 
@@ -294,6 +295,421 @@ def _partition_exact_five_ac_pcs(
     return best_plan
 
 
+def _split_bounded_ratio_tree(
+    g: nx.Graph,
+    nodes: set[str],
+    k_sub: int,
+    lo_r: int,
+    hi_r: int,
+    low_pop: int,
+    high_pop: int,
+    pop_map: dict[str, int],
+    morton_map: dict[str, int],
+    rng: random.Random,
+    max_trials: int = 120,
+    strict_pop: bool = True,
+) -> tuple[set[str], int, set[str], int] | None:
+    """Find a connected tree cut splitting nodes into m and (k_sub-m) PCs with each PC having [lo_r, hi_r] ACs."""
+    sub = g.subgraph(nodes)
+    node_list = sorted(nodes, key=lambda u: (morton_map[u], u))
+    n_tot = len(node_list)
+    total_pop = sum(pop_map[u] for u in nodes)
+    target_mean = total_pop / float(k_sub)
+    sorted_sub_edges = sorted(
+        sub.edges(data=True),
+        key=lambda e: (min(morton_map[e[0]], morton_map[e[1]]), max(morton_map[e[0]], morton_map[e[1]])),
+    )
+
+    best_relaxed: tuple[float, set[str], int, set[str], int] | None = None
+    for trial in range(max_trials):
+        noise_scale = 0.35 if trial < 15 else (1.2 if trial < 50 else 5.0)
+        wt_edges = []
+        for u, v, d in sorted_sub_edges:
+            coh = float(d.get("pc_cohesion", 1.0))
+            same_d = -1.1 if d.get("same_gp", False) else 0.0
+            base_w = 0.0 if trial >= 65 else (same_d - 0.25 * min(coh, 8.0))
+            w = base_w + rng.uniform(0.0, noise_scale)
+            wt_edges.append((w, min(morton_map[u], morton_map[v]), max(morton_map[u], morton_map[v]), u, v))
+        wt_edges.sort()
+
+        parent_uf = {u: u for u in node_list}
+
+        def find(x: str) -> str:
+            while parent_uf[x] != x:
+                parent_uf[x] = parent_uf[parent_uf[x]]
+                x = parent_uf[x]
+            return x
+
+        mst = nx.Graph()
+        mst.add_nodes_from(node_list)
+        added = 0
+        need = len(node_list) - 1
+        for _, _, _, u, v in wt_edges:
+            ru, rv = find(u), find(v)
+            if ru != rv:
+                parent_uf[ru] = rv
+                mst.add_edge(u, v)
+                added += 1
+                if added == need:
+                    break
+        if added < need:
+            return None
+
+        root = node_list[trial % len(node_list)]
+        sub_cnt, sub_pop, parent, order = _subtree_counts_and_pops(mst, root, pop_map)
+
+        best_valid: tuple[float, str, int] | None = None
+        for u in order:
+            p = parent[u]
+            if p is None:
+                continue
+            cnt = sub_cnt[u]
+            rem_cnt = n_tot - cnt
+            # Feasible m such that m*lo_r <= cnt <= m*hi_r and (k_sub-m)*lo_r <= rem_cnt <= (k_sub-m)*hi_r
+            m_min = max(1, (cnt + hi_r - 1) // hi_r, k_sub - (rem_cnt // lo_r))
+            m_max = min(k_sub - 1, cnt // lo_r, k_sub - ((rem_cnt + hi_r - 1) // hi_r))
+            if m_min > m_max:
+                continue
+            sp = sub_pop[u]
+            rem = total_pop - sp
+            for m in range(m_min, m_max + 1):
+                pop_ok = (m * low_pop <= sp <= m * high_pop) and ((k_sub - m) * low_pop <= rem <= (k_sub - m) * high_pop)
+                err = abs(sp - m * target_mean) / (m * target_mean) + abs(rem - (k_sub - m) * target_mean) / (
+                    (k_sub - m) * target_mean
+                )
+                bal = abs(m - k_sub / 2.0) * 0.015
+                if pop_ok:
+                    sc = err + bal
+                    if best_valid is None or sc < best_valid[0]:
+                        best_valid = (sc, u, m)
+                elif not strict_pop:
+                    viol = (
+                        max(0, m * low_pop - sp)
+                        + max(0, sp - m * high_pop)
+                        + max(0, (k_sub - m) * low_pop - rem)
+                        + max(0, rem - (k_sub - m) * high_pop)
+                    ) / float(low_pop)
+                    if best_relaxed is None or viol < best_relaxed[0]:
+                        pa = _collect_subtree(mst, u, p)
+                        best_relaxed = (viol, pa, m, nodes - pa, k_sub - m)
+
+        if best_valid is not None:
+            _, u_cut, m_cut = best_valid
+            pa = _collect_subtree(mst, u_cut, parent[u_cut])
+            return pa, m_cut, nodes - pa, k_sub - m_cut
+
+    if not strict_pop and best_relaxed is not None:
+        _, pa, ma, pb, mb = best_relaxed
+        return pa, ma, pb, mb
+    return None
+
+
+def _recursive_bounded_ratio(
+    g: nx.Graph,
+    nodes: set[str],
+    k_sub: int,
+    lo_r: int,
+    hi_r: int,
+    low_pop: int,
+    high_pop: int,
+    pop_map: dict[str, int],
+    morton_map: dict[str, int],
+    rng: random.Random,
+    call_budget: list[int],
+    strict_pop: bool = True,
+) -> list[set[str]] | None:
+    if k_sub == 1:
+        tot = sum(pop_map[u] for u in nodes)
+        if lo_r <= len(nodes) <= hi_r and nx.is_connected(g.subgraph(nodes)):
+            if (not strict_pop) or (low_pop <= tot <= high_pop):
+                return [set(nodes)]
+        return None
+    if call_budget[0] <= 0:
+        return None
+    attempts = 3 if k_sub >= 4 else 2
+    for _ in range(attempts):
+        if call_budget[0] <= 0:
+            return None
+        call_budget[0] -= 1
+        sp = _split_bounded_ratio_tree(
+            g, nodes, k_sub, lo_r, hi_r, low_pop, high_pop, pop_map, morton_map, rng, max_trials=30, strict_pop=strict_pop
+        )
+        if sp is None:
+            continue
+        pa, ma, pb, mb = sp
+        left = _recursive_bounded_ratio(g, pa, ma, lo_r, hi_r, low_pop, high_pop, pop_map, morton_map, rng, call_budget, strict_pop)
+        if left is None:
+            continue
+        right = _recursive_bounded_ratio(g, pb, mb, lo_r, hi_r, low_pop, high_pop, pop_map, morton_map, rng, call_budget, strict_pop)
+        if right is None:
+            continue
+        return left + right
+    return None
+
+
+def _partition_bounded_ratio_pcs(
+    g: nx.Graph,
+    all_nodes: set[str],
+    k_pc: int,
+    pc_quota: float,
+    low_pop: int,
+    high_pop: int,
+    pop_map: dict[str, int],
+    morton_map: dict[str, int],
+    ac_props: dict[str, dict[str, Any]],
+    rules: RuleBundle,
+    seed: int,
+) -> list[set[str]] | None:
+    """Fast deterministic bounded-AC-ratio partitioner + 2-PC ReCom optimizer for arbitrary N_ac -> K_pc."""
+    lo_r = max(1, len(all_nodes) // k_pc)
+    hi_r = max(lo_r, int(math.ceil(len(all_nodes) / float(k_pc))))
+    # Allow ±1 AC slack around [lo_r, hi_r] during 2-PC ReCom repair so population parity always converges
+    rec_lo = max(1, lo_r - 1)
+    rec_hi = hi_r + 1
+
+    best_plan: list[set[str]] | None = None
+    best_score = float("inf")
+
+    def eval_plan(pcs: list[set[str]]) -> float:
+        ow = {a: i for i, s in enumerate(pcs) for a in s}
+        d_map: dict[str, set[int]] = defaultdict(set)
+        for a, i in ow.items():
+            d_map[str(ac_props[a]["district_code"])].add(i)
+        d_splits = sum(len(v) - 1 for v in d_map.values() if len(v) > 1)
+        sev_coh = sum(float(d.get("pc_cohesion", 1.0)) for u, v, d in g.edges(data=True) if ow[u] != ow[v])
+        pop_v = sum(((sum(pop_map[a] for a in s) - pc_quota) / pc_quota) ** 2 for s in pcs)
+        return 4.0 * d_splits + 0.05 * sev_coh + 12.0 * pop_v
+
+    # Check if Stage 2 pre-allocated contiguous hi_r-AC bimodal lobes for tight remainder states (e.g., UP 605 -> 120)
+    chosen_seed_groups: list[set[str]] | None = None
+    rem_nodes_after_seeds: set[str] | None = None
+    if lo_r != hi_r:
+        rem_needed = len(all_nodes) - k_pc * lo_r
+        by_seed: dict[str, set[str]] = defaultdict(set)
+        for aid in all_nodes:
+            sk = ac_props[aid].get("bimodal_pc_seed")
+            if sk:
+                by_seed[str(sk)].add(aid)
+        valid_seeds = [
+            grp
+            for grp in by_seed.values()
+            if len(grp) == hi_r
+            and nx.is_connected(g.subgraph(grp))
+            and low_pop <= sum(pop_map[a] for a in grp) <= high_pop
+        ]
+        valid_seeds.sort(key=lambda grp: (sum(pop_map[a] for a in grp), min(morton_map[a] for a in grp)))
+        if len(valid_seeds) >= rem_needed:
+            picked: list[set[str]] = []
+            rem_pool = set(all_nodes)
+            for grp in valid_seeds:
+                if len(picked) == rem_needed:
+                    break
+                cand_rem = rem_pool - grp
+                if cand_rem and nx.is_connected(g.subgraph(cand_rem)):
+                    picked.append(set(grp))
+                    rem_pool = cand_rem
+            if len(picked) == rem_needed:
+                chosen_seed_groups = picked
+                rem_nodes_after_seeds = rem_pool
+
+    for r_idx in range(6):
+        rng = random.Random(seed + r_idx * 104729)
+        pcs = None
+        if chosen_seed_groups is not None and rem_nodes_after_seeds is not None:
+            k_rem_pc = k_pc - len(chosen_seed_groups)
+            rem_pcs = _recursive_bounded_ratio(
+                g, rem_nodes_after_seeds, k_rem_pc, lo_r, lo_r, low_pop, high_pop, pop_map, morton_map, rng, [k_pc * 5], strict_pop=False
+            )
+            if rem_pcs is not None:
+                pcs = [set(s) for s in chosen_seed_groups] + [set(s) for s in rem_pcs]
+        if pcs is None and lo_r == hi_r:
+            pcs = _recursive_bounded_ratio(
+                g, all_nodes, k_pc, lo_r, hi_r, low_pop, high_pop, pop_map, morton_map, rng, [k_pc * 3], strict_pop=True
+            )
+        if pcs is None:
+            pcs = _recursive_bounded_ratio(
+                g, all_nodes, k_pc, lo_r, hi_r, low_pop, high_pop, pop_map, morton_map, rng, [k_pc * 4], strict_pop=False
+            )
+        if pcs is None:
+            continue
+
+        pcs = [set(s) for s in pcs]
+        owner = {a: i for i, s in enumerate(pcs) for a in s}
+        spop = [sum(pop_map[a] for a in s) for s in pcs]
+
+        def viol_of(p: int) -> int:
+            return max(0, low_pop - p) + max(0, p - high_pop)
+
+        def pair_obj(s_a: set[str], s_b: set[str]) -> tuple[int, float]:
+            pa_p = sum(pop_map[a] for a in s_a)
+            pb_p = sum(pop_map[a] for a in s_b)
+            v = viol_of(pa_p) + viol_of(pb_p)
+            da = len({str(ac_props[a]["district_code"]) for a in s_a})
+            db = len({str(ac_props[a]["district_code"]) for a in s_b})
+            cut_coh = sum(float(g[u][v_n]["pc_cohesion"]) for u in s_a for v_n in g.neighbors(u) if v_n in s_b)
+            dev = abs(pa_p - pc_quota) / pc_quota + abs(pb_p - pc_quota) / pc_quota
+            return (v, 5.0 * (da + db) + 0.25 * cut_coh + 2.0 * dev)
+
+        max_rounds = 75 if k_pc >= 80 else 28
+        for _round in range(max_rounds):
+            s_adj: dict[int, set[int]] = {i: set() for i in range(k_pc)}
+            for u, v in g.edges():
+                ou, ov = owner[u], owner[v]
+                if ou != ov:
+                    s_adj[ou].add(ov)
+                    s_adj[ov].add(ou)
+
+            # Fast 1-for-1 AC boundary swap + single-AC move to repair any under/over-populated PC
+            changed = False
+            viol_pcs = sorted([i for i in range(k_pc) if viol_of(spop[i]) > 0], key=lambda i: -viol_of(spop[i]))
+            for i in viol_pcs:
+                for j in sorted(s_adj[i]):
+                    old_v = viol_of(spop[i]) + viol_of(spop[j])
+                    old_d = abs(spop[i] - pc_quota) + abs(spop[j] - pc_quota)
+                    # Try single AC move i -> j or j -> i
+                    best_act = None
+                    for src, dst in ((i, j), (j, i)):
+                        if len(pcs[src]) <= 1:
+                            continue
+                        for u in sorted(pcs[src], key=lambda x: morton_map[x]):
+                            if not any(owner[nb] == dst for nb in g.neighbors(u)):
+                                continue
+                            ns, nd = spop[src] - pop_map[u], spop[dst] + pop_map[u]
+                            nv = viol_of(ns) + viol_of(nd)
+                            ndiff = abs(ns - pc_quota) + abs(nd - pc_quota)
+                            if (nv < old_v or (nv == old_v and ndiff + 500 < old_d)) and nx.is_connected(g.subgraph(pcs[src] - {u})):
+                                cand = (nv - old_v, ndiff - old_d, "move", src, dst, u, None)
+                                if best_act is None or cand[:2] < best_act[:2]:
+                                    best_act = cand
+                    # Try 1-for-1 AC swap between i and j (replaces lighter AC with heavier AC without changing AC count!)
+                    f_i = [u for u in pcs[i] if any(owner[nb] == j for nb in g.neighbors(u))]
+                    f_j = [w for w in pcs[j] if any(owner[nb] == i for nb in g.neighbors(w))]
+                    for u in f_i:
+                        for w in f_j:
+                            ni = spop[i] - pop_map[u] + pop_map[w]
+                            nj = spop[j] - pop_map[w] + pop_map[u]
+                            nv = viol_of(ni) + viol_of(nj)
+                            ndiff = abs(ni - pc_quota) + abs(nj - pc_quota)
+                            if nv < old_v or (nv == old_v and ndiff + 500 < old_d):
+                                sa = (pcs[i] - {u}) | {w}
+                                sb = (pcs[j] - {w}) | {u}
+                                if nx.is_connected(g.subgraph(sa)) and nx.is_connected(g.subgraph(sb)):
+                                    cand = (nv - old_v, ndiff - old_d, "swap", i, j, u, w)
+                                    if best_act is None or cand[:2] < best_act[:2]:
+                                        best_act = cand
+                    if best_act is not None:
+                        _, _, kind, a_i, b_j, u, w = best_act
+                        if kind == "move":
+                            pcs[a_i].remove(u)
+                            pcs[b_j].add(u)
+                            owner[u] = b_j
+                            spop[a_i] -= pop_map[u]
+                            spop[b_j] += pop_map[u]
+                        else:
+                            pcs[a_i] = (pcs[a_i] - {u}) | {w}
+                            pcs[b_j] = (pcs[b_j] - {w}) | {u}
+                            owner[u] = b_j
+                            owner[w] = a_i
+                            dp = pop_map[u] - pop_map[w]
+                            spop[a_i] -= dp
+                            spop[b_j] += dp
+                        changed = True
+                        break
+
+            # 2-PC spanning-tree ReCom across violating pairs (and polish pairs once feasible)
+            pairs = (
+                sorted({(min(i, j), max(i, j)) for i in viol_pcs for j in s_adj[i]})
+                if viol_pcs
+                else sorted((i, j) for i in range(k_pc) for j in s_adj[i] if i < j)
+            )
+            rng.shuffle(pairs)
+            for i, j in pairs[:120]:
+                cur_key = pair_obj(pcs[i], pcs[j])
+                comb = pcs[i] | pcs[j]
+                sp = _split_bounded_ratio_tree(
+                    g, comb, 2, rec_lo, rec_hi, low_pop, high_pop, pop_map, morton_map, rng, max_trials=24, strict_pop=(cur_key[0] == 0)
+                )
+                if sp is None:
+                    continue
+                na, _, nb, _ = sp
+                new_key = pair_obj(na, nb)
+                if new_key < cur_key:
+                    pcs[i] = set(na)
+                    pcs[j] = set(nb)
+                    spop[i] = sum(pop_map[a] for a in na)
+                    spop[j] = sum(pop_map[a] for a in nb)
+                    for a in na:
+                        owner[a] = i
+                    for a in nb:
+                        owner[a] = j
+                    changed = True
+
+            # Shortest-path heavy-AC cascade from violating over-pop PC to under-pop (or lowest-pop) PC
+            if any(viol_of(p) > 0 for p in spop):
+                from collections import deque as _dq
+
+                over_pcs = sorted([x for x in range(k_pc) if spop[x] > high_pop], key=lambda x: -spop[x])
+                under_pcs = sorted([x for x in range(k_pc) if spop[x] < low_pop], key=lambda x: spop[x])
+                src_pc = over_pcs[0] if over_pcs else max(range(k_pc), key=lambda x: spop[x])
+                dst_pc = under_pcs[0] if under_pcs else min(range(k_pc), key=lambda x: spop[x])
+                q = _dq([[src_pc]])
+                seen = {src_pc}
+                path = None
+                while q:
+                    cur = q.popleft()
+                    if cur[-1] == dst_pc:
+                        path = cur
+                        break
+                    for nb in sorted(s_adj[cur[-1]]):
+                        if nb not in seen:
+                            seen.add(nb)
+                            q.append(cur + [nb])
+                if path and len(path) >= 2:
+                    for a_p, b_p in zip(path[:-1], path[1:]):
+                        f_a = [u for u in pcs[a_p] if len(pcs[a_p]) > 1 and any(owner[nb] == b_p for nb in g.neighbors(u)) and nx.is_connected(g.subgraph(pcs[a_p] - {u}))]
+                        f_b = [w for w in pcs[b_p] if any(owner[nb] == a_p for nb in g.neighbors(w))]
+                        best_sw = None
+                        for u in f_a:
+                            for w in f_b:
+                                if pop_map[u] > pop_map[w]:
+                                    sa = (pcs[a_p] - {u}) | {w}
+                                    sb = (pcs[b_p] - {w}) | {u}
+                                    if nx.is_connected(g.subgraph(sa)) and nx.is_connected(g.subgraph(sb)):
+                                        cand = (pop_map[u] - pop_map[w], u, w)
+                                        if best_sw is None or cand[0] > best_sw[0]:
+                                            best_sw = cand
+                        if best_sw is not None:
+                            _, u, w = best_sw
+                            pcs[a_p] = (pcs[a_p] - {u}) | {w}
+                            pcs[b_p] = (pcs[b_p] - {w}) | {u}
+                            owner[u] = b_p
+                            owner[w] = a_p
+                            dp = pop_map[u] - pop_map[w]
+                            spop[a_p] -= dp
+                            spop[b_p] += dp
+                            changed = True
+                        elif f_a and len(pcs[a_p]) > rec_lo and spop[a_p] > high_pop:
+                            u = max(f_a, key=lambda x: pop_map[x])
+                            pcs[a_p].remove(u)
+                            pcs[b_p].add(u)
+                            owner[u] = b_p
+                            spop[a_p] -= pop_map[u]
+                            spop[b_p] += pop_map[u]
+                            changed = True
+
+            if not changed and all(viol_of(p) == 0 for p in spop):
+                break
+
+        if all(viol_of(p) == 0 and nx.is_connected(g.subgraph(s)) for p, s in zip(spop, pcs)):
+            sc = eval_plan(pcs)
+            if sc < best_score:
+                best_score = sc
+                best_plan = pcs
+            if r_idx >= 1:
+                break
+    return best_plan
+
+
 @dataclass
 class PCPlan:
     pcs: list[list[str]]  # list of sorted AC ID lists
@@ -431,10 +847,12 @@ def solve_nested_pcs(
     ac_edges: list[dict[str, Any]],
     rules: RuleBundle,
     seed: int,
+    *,
+    fixed_pc_seats: int | None = None,
 ) -> PCPlan:
     """Solve Stage 3 statewide contiguous nesting of whole ACs into PCs."""
     total_pop = sum(int(a["population"]) for a in ac_props.values())
-    k_pc = max(1, int(round(total_pop / float(rules.pc_target))))
+    k_pc = max(1, int(fixed_pc_seats)) if fixed_pc_seats is not None else max(1, int(round(total_pop / float(rules.pc_target))))
     pc_quota = total_pop / float(k_pc)
     tol = rules.max_deviation_bps / 10_000.0
     low_pop = int(pc_quota * (1.0 - tol))
@@ -486,12 +904,33 @@ def solve_nested_pcs(
             solver_method="single_pc",
         )
 
+    if len(all_nodes) == k_pc:
+        ordered_single = [[a] for a in sorted(all_nodes, key=lambda a: (morton_map[a], a))]
+        max_dev_s = max(abs(pop_map[s[0]] - pc_quota) / pc_quota * 100.0 for s in ordered_single)
+        return PCPlan(
+            pcs=ordered_single,
+            pc_quota=pc_quota,
+            max_dev_pct=round(max_dev_s, 2),
+            district_splits=0,
+            retained_pc_cohesion=0.0,
+            total_pc_cohesion=round(sum(float(d["pc_cohesion"]) for _, _, d in g.edges(data=True)), 2),
+            solver_method="one_ac_per_pc",
+        )
+
     # 1. Generate warm-start feasible partition
     best_warm: list[set[str]] | None = None
     best_warm_score = float("inf")
     method = "spanning_tree_plus_swap_polish"
 
-    if k_pc >= 10 and k_pc != 60 and len(all_nodes) == 5 * k_pc:
+    if fixed_pc_seats is not None and k_pc >= 10:
+        bounded = _partition_bounded_ratio_pcs(
+            g, all_nodes, k_pc, pc_quota, low_pop, high_pop, pop_map, morton_map, ac_props, rules, seed
+        )
+        if bounded is not None:
+            best_warm = _refine_pc_swaps(bounded, g, ac_props, pc_quota, low_pop, high_pop, rules)
+            method = "bounded_ratio_spanning_tree_plus_2pc_recom"
+
+    if best_warm is None and k_pc >= 10 and k_pc != 60 and len(all_nodes) == 5 * k_pc:
         exact5 = _partition_exact_five_ac_pcs(
             g, all_nodes, k_pc, pc_quota, low_pop, high_pop, pop_map, morton_map, ac_props, rules, seed
         )

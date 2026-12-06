@@ -643,6 +643,14 @@ class handler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/bill2026/states":
+            summary_p = WEB_DATA / "bill2026" / "india" / "summary.json"
+            if summary_p.exists():
+                self._send_json(json.loads(summary_p.read_text(encoding="utf-8")))
+            else:
+                self._send_json({"states": []})
+            return
+
         if path == "/api/states":
             states = []
             for st in STATE_ORDER:

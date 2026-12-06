@@ -819,9 +819,10 @@ def partition_district_acs(
 
     super_members: dict[str, list[str]] = {}
     atom_to_super: dict[str, str] = {}
+    gp_max_pop = 45_000 if target_pop >= 160_000 else max(2_500, int(0.225 * target_pop))
     for key, members in sorted(gp_groups.items()):
         sub_pop = sum(pop_map[m] for m in members)
-        if len(members) == 1 or (sub_pop <= 45_000 and nx.is_connected(g.subgraph(members))):
+        if len(members) == 1 or (sub_pop <= gp_max_pop and nx.is_connected(g.subgraph(members))):
             sid = f"S:{key}"
             super_members[sid] = members
             for m in members:

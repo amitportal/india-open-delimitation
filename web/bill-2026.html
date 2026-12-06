@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026 Enacted Bill (+50% / 2051 Freeze) Anti-Gerrymandering Map — India Open Delimitation</title>
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .protest-banner {
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.34), rgba(15, 23, 42, 0.94));
+      padding: 16px 18px;
+    }
+    .protest-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .protest-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (max-width: 960px) { .protest-grid { grid-template-columns: 1fr; } }
+    .protest-box {
+      background: rgba(11, 17, 27, 0.72); border: 1px solid rgba(248, 113, 113, 0.32);
+      border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.55; color: #e2e8f0;
+    }
+    .protest-box.shield {
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+    .protest-box h3 {
+      margin: 0 0 6px; font-size: 14.5px; color: #fca5a5;
+    }
+    .protest-box.shield h3 { color: #7dd3fc; }
+    .nav-pill.warn {
+      background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55);
+    }
+    .nav-pill.warn:hover, .nav-pill.warn.active {
+      background: #ef4444; color: #fff;
+    }
+    .nav-pill.ideal {
+      background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.48);
+    }
+    .nav-pill.ideal:hover { background: #22c55e; color: #052e16; }
+    .worth-pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .worth-low { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .worth-mid { background: rgba(234, 179, 8, 0.18); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.42); }
+    .worth-high { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.42); }
+    .worth-extreme { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.48); }
+    .state-injustice-bar {
+      margin-bottom: 12px; padding: 11px 14px; border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fee2e2; font-size: 13px; line-height: 1.5;
+    }
+    .method-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px;
+    }
+    .formula-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+      background: #0b111b; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      color: #7dd3fc; overflow-x: auto; margin: 8px 0;
+    }
+  </style>
+  <script defer src="/vendor/leaflet.js"></script>
+  <script defer src="/shp-export.js"></script>
+  <script defer src="/bill-2026.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand-wrap brand-link" id="brandBillHome" href="/bill-2026">
+      <div class="brand-mark" style="background:linear-gradient(135deg,#dc2626,#f97316);">2026</div>
+      <div>
+        <div class="brand-title">India Open Delimitation · 2026 Bill (+50% / 2051 Freeze) Anti-Gerrymandering Shield</div>
+        <div class="brand-sub" id="billBrandSub">824 Lok Sabha PCs · 6,188 Elected Vidhan Sabha ACs · Auditing Inter-State Injustice While Preventing Intra-State Gerrymandering</div>
+      </div>
+    </a>
+    <div class="header-controls">
+      <a class="nav-pill ideal" href="/india">⚖️ Equal-Vote Ideal Map (1,213 PCs)</a>
+      <button type="button" class="nav-pill warn active" id="btnBillAllIndia">⚠️ 2026 Bill Audit (36)</button>
+      <label class="pill-select">
+        <span>Inspect State / UT</span>
+        <select id="billStateSelect" aria-label="Select All India or State under 2026 Bill">
+          <option value="__india__">🇮🇳 All-India 2026 Bill Malapportionment Audit (36 States &amp; UTs)</option>
+        </select>
+      </label>
+      <a class="nav-link" href="#methodology">Methodology &amp; Documentation</a>
+      <a class="nav-pill" href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Equal-Vote Paper (PDF)</a>
+      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== CONSTITUTIONAL PROTEST & ANTI-GERRYMANDERING STATEMENT ==================== -->
+    <section class="protest-banner">
+      <div class="protest-header">
+        <div>
+          <div class="eyebrow" style="color:#fca5a5;">Author's Constitutional Protest &amp; Emergency Civic Benchmark · Constitution (132nd Amendment) Bill, 2026</div>
+          <h1 class="hero-title" style="margin-bottom:2px;">This 2051 Seat Freeze Keeps India in the Dark Ages — Published Solely to Stop Backroom Gerrymandering</h1>
+        </div>
+        <div class="hero-badges">
+          <span class="badge" style="background:rgba(239,68,68,0.22);color:#fca5a5;border:1px solid rgba(239,68,68,0.5);">0.0% Inter-State Equality Achieved</span>
+          <span class="badge badge-ok">36 / 36 States Open-Source Redrawn</span>
+          <span class="badge badge-sc">Zero Manual Line-Drawing</span>
+        </div>
+      </div>
+      <div class="protest-grid">
+        <div class="protest-box">
+          <h3>🚨 Why the Enacted 132nd Amendment (+50% Flat Hike &amp; 2051 Freeze) Is Profoundly Unjust</h3>
+          <p style="margin:0 0 8px;">
+            In December 2026, Parliament extended the Emergency-era <strong>1971 Census inter-state seat freeze until 2051</strong>—past the <strong>100th anniversary of the Indian Constitution</strong>—while inflating every state's seats by a uniform <strong>+50%</strong> (<code>543 → 824</code> Lok Sabha PCs; <code>4,123 → 6,188</code> elected Vidhan Sabha ACs).
+          </p>
+          <p style="margin:0;">
+            Elementary arithmetic exposes the illusion: multiplying both sides of an unequal fraction by <code>1.5</code> leaves the ratio unchanged (<code>1.5a / 1.5b = a / b</code>). It establishes <strong>zero nationwide inter-state equality</strong>. Under this law, a citizen in <strong>Bihar</strong>, <strong>Uttar Pradesh</strong>, or <strong>Rajasthan</strong> remains worth roughly <strong>half a vote</strong> compared to a citizen in <strong>Kerala</strong> or <strong>Tamil Nadu</strong>—and by 2051, nearly <strong>0.42×</strong>. Freezing fractional citizenship for 80 years (1971–2051) repeals Dr. B. R. Ambedkar's foundational promise of <em>"one person, one vote, and one vote, one value"</em> even on paper and keeps Indian democracy in the dark ages—instead of building an equal Lok Sabha paired with a directly elected non-population <strong>Federal Senate</strong> and horizontal linguistic equality.
+          </p>
+        </div>
+        <div class="protest-box shield">
+          <h3>🛡️ Why We Built and Published These Maps Anyway (Anti-Gerrymandering Shield)</h3>
+          <p style="margin:0 0 8px;">
+            <strong>I strongly oppose this unjust inter-state freeze.</strong> This page is <em>not</em> an endorsement of the 132nd Amendment (nor is it part of the equal-vote political science paper). I am publishing it for one urgent practical reason:
+          </p>
+          <p style="margin:0;">
+            Because the enacted law empowers a statutory Delimitation Commission—whose orders are shielded from ordinary judicial review under <strong>Article 329(a)</strong>—to redraw every internal boundary across all <strong>824 Parliamentary</strong> and <strong>6,188 Assembly</strong> constituencies on 2011 Census data, India faces an immediate danger of <strong>partisan gerrymandering, minority cracking, and incumbent-tailored mapmaking inside every state</strong>. By computing transparent, zero-human-touch, deterministic boundaries at each state's enacted quota (<code>StatePop / ProposedSeats</code>) with <code>±10%</code> intra-state parity and <strong>0 adjacent SC PC pairs</strong>, this open benchmark gives citizens, civil society, and courts a verifiable shield to at least stop gerrymandering inside every state while the struggle for equal national citizenship continues.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ALL-INDIA 2026 BILL AUDIT VIEW (/bill-2026) ==================== -->
+    <div id="billIndiaView" class="view-root">
+      <section class="kpi-strip">
+        <div class="kpi"><div class="kpi-label">Lok Sabha (Current → 2026 Bill +50%)</div><div class="kpi-val" id="bKpiPc">543 → 824</div><div class="kpi-note" id="bKpiPcNote">792 States + 32 UTs (cap 850) · 1971 ratios frozen till 2051</div></div>
+        <div class="kpi"><div class="kpi-label">State Assemblies (Current → +50%)</div><div class="kpi-val" id="bKpiAc">4,123 → 6,188</div><div class="kpi-note" id="bKpiAcNote">31 Legislatures (cap 650) + 5 UT sub-PC divisions</div></div>
+        <div class="kpi"><div class="kpi-label">Inter-State Equality Achieved</div><div class="kpi-val" style="color:#f87171;">0.0%</div><div class="kpi-note">1.5a / 1.5b = a / b · 1971 malapportionment preserved</div></div>
+        <div class="kpi"><div class="kpi-label" id="bKpiRatioLbl">Major-State Vote Worth Gap (2026)</div><div class="kpi-val" id="bKpiGap" style="color:#fbbf24;">—</div><div class="kpi-note" id="bKpiGapNote">Bihar / UP citizen vs. Kerala citizen ballot weight</div></div>
+        <div class="kpi"><div class="kpi-label">Intra-State Anti-Gerrymandering</div><div class="kpi-val" id="bKpiSolved">36 / 36 States</div><div class="kpi-note">±10% intra-state parity · Zero manual line-drawing</div></div>
+        <div class="kpi"><div class="kpi-label">Post-Freeze Anti-Cracking Audit</div><div class="kpi-val" id="bKpiAdjSc">0 Adj. SC PCs</div><div class="kpi-note">33% Women + SC/ST assigned strictly after boundary freeze</div></div>
+      </section>
+
+      <section class="studio-grid">
+        <div class="map-panel">
+          <div class="toolbar">
+            <div class="btn-group" id="billVintageBtns">
+              <button type="button" data-vintage="2011">Census 2011 (Redraw Base)</button>
+              <button type="button" data-vintage="2026" class="active">2026 Projected (Today)</button>
+              <button type="button" data-vintage="2051">2051 Projected (End of Freeze)</button>
+            </div>
+            <label class="pill-select small">
+              <span>Color Map By</span>
+              <select id="billColorMode">
+                <option value="vote_worth" selected>Citizen Vote Worth (1.00× = Equal Ballot)</option>
+                <option value="pop_per_pc">Residents per Lok Sabha MP</option>
+                <option value="malapportionment_gap">Seats Denied / Surplus vs. Fair 824 Share</option>
+                <option value="gap_vs_ideal">Gap vs. Equal-Vote Ideal (1,213 PCs)</option>
+              </select>
+            </label>
+            <label class="pill-select small">
+              <span>Basemap</span>
+              <select id="billBasemapSelect">
+                <option value="carto_dark_all" selected>CARTO Dark Matter</option>
+                <option value="google_hybrid">Google Hybrid</option>
+                <option value="carto_light_all">CARTO Positron</option>
+                <option value="osm">OpenStreetMap</option>
+              </select>
+            </label>
+            <button type="button" class="btn-dl primary" id="btnDlBillCsv">Download 36-State Audit (.csv)</button>
+          </div>
+          <div class="map-stage">
+            <div id="indiaMap"></div>
+          </div>
+          <div class="map-legend" id="billIndiaLegend"></div>
+        </div>
+
+        <aside class="inspector-panel">
+          <div class="card">
+            <div class="eyebrow" style="color:#fca5a5;">Inter-State Malapportionment Ledger · Click Any State to Open Anti-Gerrymandering Map</div>
+            <h2>36 States &amp; UTs: Enacted 2026 Bill (+50%) vs. Equal Citizenship</h2>
+            <p class="muted" style="margin-bottom:8px;">
+              <strong>Vote Worth</strong> compares a citizen's parliamentary leverage to the national average (<code>1.00×</code>). Values below <code>1.00×</code> (red) denote under-represented fractional citizenship locked until 2051. Click any row to inspect that state's open, zero-gerrymandering constituency boundaries.
+            </p>
+            <div class="search-row">
+              <input type="search" id="billSearch" placeholder="Filter state (e.g., Bihar, Uttar Pradesh, Kerala, Tamil Nadu)...">
+              <select id="billSortMode">
+                <option value="pop">Sort: Population (High→Low)</option>
+                <option value="worth_asc">Sort: Most Under-Represented First</option>
+                <option value="worth_desc">Sort: Most Over-Represented First</option>
+                <option value="gap_asc">Sort: Most Seats Denied First</option>
+              </select>
+            </div>
+            <div class="table-wrap tall" style="max-height:510px;">
+              <table class="seat-table">
+                <thead>
+                  <tr>
+                    <th>State / UT</th>
+                    <th>PC (+50%)</th>
+                    <th>AC (+50%)</th>
+                    <th>Pop / MP</th>
+                    <th>Vote Worth</th>
+                    <th>Fair 824 Gap</th>
+                  </tr>
+                </thead>
+                <tbody id="billTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+
+    <!-- ==================== STATE ANTI-GERRYMANDERING WORKBENCH (/bill-2026/state/:slug) ==================== -->
+    <div id="billStateView" class="view-root hidden">
+      <div class="breadcrumb-bar">
+        <div class="crumb-left">
+          <a href="/bill-2026" id="billCrumbBack" class="btn-dl ghost">← All-India 2026 Bill Audit (36 States)</a>
+          <span class="crumb-sep">/</span>
+          <strong id="billCrumbState">State</strong>
+          <span class="badge" style="background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.45);">Enacted +50% Seat Quota · Anti-Gerrymandering Redraw</span>
+        </div>
+        <div class="crumb-right">
+          <a id="billCompareIdealLink" href="/state/uttar-pradesh" class="btn-dl secondary">Compare with Ideal Equal-Vote Map →</a>
+          <span class="url-chip" id="billUrlChip">/bill-2026/state/uttar-pradesh</span>
+        </div>
+      </div>
+
+      <div id="stateInjusticeBar" class="state-injustice-bar"></div>
+
+      <section class="kpi-strip">
+        <div class="kpi"><div class="kpi-label">Census 2011 Population</div><div class="kpi-val" id="bsKpiPop">—</div><div class="kpi-note" id="bsKpiPopNote">Exact sum conserved across all tiers</div></div>
+        <div class="kpi"><div class="kpi-label">Assembly Seats (Current → +50% Bill)</div><div class="kpi-val" id="bsKpiAc">—</div><div class="kpi-note" id="bsKpiAcNote">—</div></div>
+        <div class="kpi"><div class="kpi-label">Parliament Seats (Current → +50% Bill)</div><div class="kpi-val" id="bsKpiPc">—</div><div class="kpi-note" id="bsKpiPcNote">—</div></div>
+        <div class="kpi"><div class="kpi-label">Intra-State Max Deviation</div><div class="kpi-val" id="bsKpiDev">—</div><div class="kpi-note" id="bsKpiDevNote">Strict ±10% intra-state parity enforced</div></div>
+        <div class="kpi"><div class="kpi-label">Post-Freeze Reservations</div><div class="kpi-val" id="bsKpiRes">—</div><div class="kpi-note" id="bsKpiResNote">SC / ST / 33% Women · 0 Adj. SC PCs</div></div>
+        <div class="kpi"><div class="kpi-label">Citizen Vote Worth (2026)</div><div class="kpi-val" id="bsKpiWorth">—</div><div class="kpi-note" id="bsKpiWorthNote">vs. national mean (1.00×) &amp; Kerala</div></div>
+      </section>
+
+      <section class="studio-grid">
+        <div class="map-panel">
+          <div class="toolbar">
+            <div class="btn-group" id="bsTierBtns">
+              <button type="button" data-tier="ac" class="active">Assembly (+50%)</button>
+              <button type="button" data-tier="pc">Parliament (+50%)</button>
+              <button type="button" data-tier="dist">Districts</button>
+            </div>
+            <label class="pill-select small">
+              <span>Color</span>
+              <select id="bsColorMode">
+                <option value="deviation" selected>Intra-State Parity (±10%)</option>
+                <option value="reservation">Post-Freeze SC/ST/Women</option>
+                <option value="distinct">Distinct Seat Colors</option>
+              </select>
+            </label>
+            <label class="pill-select small">
+              <span>Compare Current ECI</span>
+              <select id="bsCompareMode">
+                <option value="overlay" selected>Overlay Current Borders</option>
+                <option value="off">Proposed Only</option>
+              </select>
+            </label>
+            <label class="pill-select small">
+              <span>Basemap</span>
+              <select id="bsBasemapSelect">
+                <option value="google_hybrid" selected>Google Hybrid</option>
+                <option value="carto_dark_all">CARTO Dark Matter</option>
+                <option value="carto_light_all">CARTO Positron</option>
+                <option value="osm">OpenStreetMap</option>
+              </select>
+            </label>
+            <button type="button" class="btn-dl primary" id="btnBsDlShp">Download Shapefile (.shp.zip)</button>
+            <button type="button" class="btn-dl secondary" id="btnBsDlGeo">GeoJSON</button>
+          </div>
+          <div class="map-stage">
+            <div id="map"></div>
+          </div>
+          <div class="map-legend" id="bsLegend"></div>
+        </div>
+
+        <aside class="inspector-panel">
+          <div class="card">
+            <div class="eyebrow">Selected Constituency Inspector (Click Any Polygon on Map)</div>
+            <h2 id="bsInspTitle">Click any constituency to inspect</h2>
+            <p class="muted" id="bsInspSub">Inspect exact population, intra-state parity deviation, post-freeze SC/ST/Women's designation, current ECI overlaps, and counterfactual boundary explanation.</p>
+            <div class="metric-grid" id="bsInspMetrics"></div>
+            <div class="overlap-box" id="bsInspOverlaps"></div>
+            <div class="muted" id="bsInspExplain" style="margin-top:10px;line-height:1.55;"></div>
+          </div>
+          <div class="card">
+            <div class="eyebrow">Search Constituencies in This State</div>
+            <div class="search-row">
+              <input type="search" id="bsSeatSearch" placeholder="Find seat name, district, or SC/ST/Women status...">
+            </div>
+            <div class="table-wrap" style="max-height:290px;">
+              <table class="seat-table">
+                <thead>
+                  <tr><th>Seat</th><th>Pop.</th><th>Dev%</th><th>Status</th></tr>
+                </thead>
+                <tbody id="bsSeatTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+
+    <!-- ==================== DOCUMENTED METHODOLOGY & APPROACH (#methodology) ==================== -->
+    <section id="methodology" class="card" style="margin-top:18px;">
+      <div class="eyebrow" style="color:#7dd3fc;">Approach &amp; Methodology Documentation · Published Separately From the Equal-Vote Academic Paper</div>
+      <h2>How These 2026-Bill Anti-Gerrymandering Boundaries Are Computed</h2>
+      <p class="muted" style="line-height:1.6;">
+        This page documents and executes an <strong>emergency intra-state anti-gerrymandering protocol</strong> constrained to the exact state-by-state seat counts enacted by the <strong>Constitution (132nd Amendment) Bill, 2026</strong> and <strong>Delimitation (Second) Bill, 2026</strong>. It is explicitly separated from our peer-reviewed equal-vote political science paper (which demonstrates true one-person-one-vote parity across all 36 States &amp; UTs at <code>2,00,000</code> per AC / <code>10,00,000</code> per PC paired with a directly elected Federal Senate).
+      </p>
+
+      <div class="method-grid">
+        <div class="metric-box" style="padding:12px 14px;">
+          <div class="eyebrow">1. Enacted Statutory Seat Counts (+50% Ceiling Rule)</div>
+          <p class="muted" style="margin:4px 0;">
+            Every State and Union Territory receives a flat 50% expansion of its existing Lok Sabha and Legislative Assembly seat counts, rounding odd half-integers upward to whole seats:
+          </p>
+          <div class="formula-box">K_PC(s) = ceil(1.5 × Current_PC(s))  → 824 Lok Sabha PCs (792 States + 32 UTs, cap 850)
+K_AC(s) = ceil(1.5 × Current_AC(s))  → 6,188 Elected Vidhan Sabha ACs (31 Legislatures, cap 650)</div>
+          <p class="muted" style="margin:4px 0 0;">
+            For the 5 Union Territories without a Legislative Assembly (Chandigarh, DNHDD, Andaman &amp; Nicobar, Ladakh, Lakshadweep), statutory MLAs remain <code>0</code> while clean contiguous sub-PC electoral divisions are mapped beneath their <code>2–3</code> Parliamentary seats.
+          </p>
+        </div>
+
+        <div class="metric-box" style="padding:12px 14px;">
+          <div class="eyebrow">2. Intra-State Equal Quota vs. Inter-State Inequality</div>
+          <p class="muted" style="margin:4px 0;">
+            Inside each state <code>s</code>, every non-exempt Assembly and Parliamentary constituency is partitioned strictly within <code>±10.0%</code> of that state's enacted mean population on 2011 Census data:
+          </p>
+          <div class="formula-box">Q_AC(s) = Pop_2011(s) / K_AC(s)   [±10% intra-state parity]
+Q_PC(s) = Pop_2011(s) / K_PC(s)   [±10% intra-state parity, exact whole-AC nesting]</div>
+          <p class="muted" style="margin:4px 0 0;">
+            Because <code>Q_PC(Bihar) = 17.35L</code> and <code>Q_PC(UP) = 16.65L</code> while <code>Q_PC(Kerala) = 11.14L</code> and <code>Q_PC(Tamil Nadu) = 12.23L</code> (widening to <code>22.0L–28.4L</code> vs. <code>11.8L–13.1L</code> through 2026–2051), intra-state parity <strong>cannot</strong> cure the inter-state betrayal of equal citizenship—it only prevents ruling parties from rigging lines <em>inside</em> each state.
+          </p>
+        </div>
+
+        <div class="metric-box" style="padding:12px 14px;">
+          <div class="eyebrow">3. Four-Stage Deterministic Anti-Gerrymandering Engine</div>
+          <ul class="muted" style="margin:4px 0 0;padding-left:18px;line-height:1.55;">
+            <li><strong>Constitutional Data Firewall:</strong> Election returns, booth tallies, party vote shares, religion, and non-statutory caste columns are blocked at ingestion; <code>sc_pop</code> and <code>st_pop</code> are quarantined until boundaries are cryptographically frozen (SHA-256).</li>
+            <li><strong>Stages 0–1 (ESRE &amp; District Continuity):</strong> Objective 4-criterion physical frontier check + GP-intact CP-SAT district boundary adjustments preserving administrative continuity.</li>
+            <li><strong>Stages 2–3 (Living Geography &amp; Whole-AC Nesting):</strong> Partitioning 673,820 villages/wards along CWC rivers, GEM-15 mountain ridges, protected forest cores, and 224,429 APMC mandi/hospital/school catchments, then nesting whole ACs into contiguous PCs.</li>
+            <li><strong>Stage 4 (Post-Freeze ST / SC / 33% Women):</strong> Deterministic statutory reservations assigned strictly post-freeze with <strong>0 adjacent SC Parliamentary pairs</strong> nationwide and ReCom neutral ensemble verification.</li>
+          </ul>
+        </div>
+
+        <div class="metric-box" style="padding:12px 14px;">
+          <div class="eyebrow">4. 100% Open-Source Reproduction</div>
+          <p class="muted" style="margin:4px 0;">
+            Every boundary on this page is generated deterministically from the identical open Harvard Dataverse 36-state datapacks (<code>doi:10.7910/DVN/2ONWIA</code>) with zero manual overrides:
+          </p>
+          <div class="formula-box">uv run open-delimitation fetch --dataverse
+uv run python scripts/run_bill2026_all_36.py</div>
+          <p class="muted" style="margin:4px 0 0;">
+            Every state release publishes a SHA-256 frozen assignment hash, full Shapefile (<code>.shp.zip</code>), GeoJSON, counterfactual border explanations, and post-freeze reservation audit.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
