@@ -1,11 +1,17 @@
-/* India Open Delimitation — Enacted 2026 Bill (+50% / 2051 Freeze) Audit & Anti-Gerrymandering Shield */
+/* India Open Delimitation — Enacted 2026 Bill (+50% / 2051 Freeze) Audit,
+ * 1971-2051 Temporal Injustice Animation, 16-Country Global Benchmark & Anti-Gerrymandering Shield.
+ */
+
+const TIMELINE_YEARS = ["1971", "1981", "1991", "2001", "2011", "2026", "2051"];
 
 const bState = {
   view: "india", // "india" | "state"
   slug: null,
-  vintage: "2026", // "2011" | "2026" | "2051"
+  vintage: "2026", // "1971" | "1981" | "1991" | "2001" | "2011" | "2026" | "2051"
+  animTimer: null,
+  animSpeedMs: 1600,
   colorMode: "vote_worth",
-  basemap: "carto_dark_all",
+  basemap: "esri_dark",
   stateBasemap: "google_hybrid",
   tier: "ac",
   stateColorMode: "deviation",
@@ -23,6 +29,7 @@ const bState = {
 
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 const fmtLakh = (n) => `${(Number(n || 0) / 100000).toFixed(2)}L`;
+const fmtCrore = (n) => `${(Number(n || 0) / 10000000).toFixed(2)} Cr`;
 
 async function fetchJson(url) {
   const r = await fetch(url);
@@ -30,17 +37,53 @@ async function fetchJson(url) {
   return r.json();
 }
 
+/* 100% Zero-API-Key Basemaps (Never uses unauthenticated CARTO endpoints) */
 function makeBasemap(kind) {
   if (kind === "google_hybrid") {
-    return L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", { maxZoom: 19, attribution: "Google" });
+    return L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+      maxZoom: 20,
+      attribution: "Map data &copy; Google Hybrid",
+    });
   }
-  if (kind === "carto_light_all") {
-    return L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "CARTO" });
+  if (kind === "google_roadmap") {
+    return L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+      maxZoom: 20,
+      attribution: "Map data &copy; Google Roadmap",
+    });
+  }
+  if (kind === "esri_light") {
+    return L.layerGroup([
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 16,
+        attribution: "Tiles &copy; Esri Light Gray Canvas",
+      }),
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 16,
+      }),
+    ]);
+  }
+  if (kind === "esri_topo") {
+    return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      attribution: "Tiles &copy; Esri World Topo",
+    });
   }
   if (kind === "osm") {
-    return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "OSM" });
+    return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    });
   }
-  return L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "CARTO" });
+  // Default: Esri World Dark Gray Canvas + crisp Reference labels (zero API key)
+  return L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16,
+      attribution: "Tiles &copy; Esri Dark Gray Canvas",
+    }),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16,
+    }),
+  ]);
 }
 
 function worthColor(w) {
@@ -97,30 +140,52 @@ function hashColor(str) {
 }
 
 function getVintageFields(row, vintage) {
+  if (row.timeline && row.timeline[vintage]) {
+    const t = row.timeline[vintage];
+    return {
+      pop: t.pop,
+      activePc: t.active_pc,
+      popPerPc: t.pop_per_pc,
+      worth: t.vote_worth,
+      worthKerala: t.vote_worth_vs_kerala,
+      gap: t.pc_gap,
+      idealPc: t.equal_vote_pc,
+      growth71: t.growth_vs_1971_pct,
+    };
+  }
   if (vintage === "2011") {
     return {
       pop: row.pop_2011,
+      activePc: row.current_pc_seats,
       popPerPc: row.pop_per_pc_2011,
       worth: row.vote_worth_2011,
+      worthKerala: 1,
       gap: row.pc_malapportionment_gap_2011,
       idealPc: row.equal_vote_pc_2011,
+      growth71: 0,
     };
   }
   if (vintage === "2051") {
     return {
       pop: row.pop_2051_proj,
+      activePc: row.bill2026_pc_seats,
       popPerPc: row.pop_per_pc_2051,
       worth: row.vote_worth_2051,
+      worthKerala: row.vote_worth_vs_kerala_2051,
       gap: row.pc_malapportionment_gap_2051,
       idealPc: Math.round(row.pop_2051_proj / 1000000),
+      growth71: 0,
     };
   }
   return {
     pop: row.pop_2026,
+    activePc: row.bill2026_pc_seats,
     popPerPc: row.pop_per_pc_2026,
     worth: row.vote_worth_2026,
+    worthKerala: row.vote_worth_vs_kerala_2026,
     gap: row.pc_malapportionment_gap_2026,
     idealPc: row.equal_vote_pc_2026,
+    growth71: 0,
   };
 }
 
@@ -148,6 +213,126 @@ function populateStateDropdown() {
   }
   sel.appendChild(grp);
   sel.value = bState.view === "state" && bState.slug ? bState.slug : "__india__";
+}
+
+function setActiveVintage(yr) {
+  if (!TIMELINE_YEARS.includes(yr)) return;
+  bState.vintage = yr;
+  const idx = TIMELINE_YEARS.indexOf(yr);
+  const scrubber = document.getElementById("timelineScrubber");
+  if (scrubber) scrubber.value = String(idx);
+  document.querySelectorAll("#billVintageBtns button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.vintage === yr);
+  });
+  renderTimelineStudio();
+  renderIndiaKpis();
+  renderIndiaMap();
+  renderIndiaTable();
+}
+
+function stopTimelineAnimation() {
+  if (bState.animTimer) {
+    clearInterval(bState.animTimer);
+    bState.animTimer = null;
+  }
+  const btn = document.getElementById("btnAnimPlay");
+  if (btn) btn.textContent = "▶ Animate 1971 → 2051";
+}
+
+function toggleTimelineAnimation() {
+  if (bState.animTimer) {
+    stopTimelineAnimation();
+    return;
+  }
+  const btn = document.getElementById("btnAnimPlay");
+  if (btn) btn.textContent = "⏸ Pause Timeline";
+  // If currently at 2051 or 2026 on first click, start cleanly from 1971 so user watches the full 80-year progression
+  if (bState.vintage === "2051" || bState.vintage === "2026") {
+    setActiveVintage("1971");
+  }
+  bState.animTimer = setInterval(() => {
+    const curIdx = TIMELINE_YEARS.indexOf(bState.vintage);
+    const nextIdx = (curIdx + 1) % TIMELINE_YEARS.length;
+    setActiveVintage(TIMELINE_YEARS[nextIdx]);
+    if (nextIdx === TIMELINE_YEARS.length - 1) {
+      // Pause briefly at 2051 Centenary climax so user can inspect it
+      stopTimelineAnimation();
+    }
+  }, bState.animSpeedMs);
+}
+
+function renderTimelineStudio() {
+  const s = bState.summary;
+  if (!s || !s.national_timeline) return;
+  const m = s.national_timeline.find((x) => x.year === bState.vintage) || s.national_timeline[5];
+  if (!m) return;
+
+  const box = document.getElementById("injusticeCounterBox");
+  const yrsNum = document.getElementById("injusticeYearsNum");
+  const yrsTitle = document.getElementById("injusticeYearsTitle");
+  const yrsSub = document.getElementById("injusticeYearsSub");
+  if (box) box.classList.toggle("fair", m.years_frozen_since_1971 === 0);
+  if (yrsNum) yrsNum.textContent = `${m.years_frozen_since_1971} YRS`;
+  if (yrsTitle) {
+    yrsTitle.textContent =
+      m.years_frozen_since_1971 === 0
+        ? "Last Proportional Census Baseline"
+        : m.years_frozen_since_1971 >= 80
+        ? "80 Years Frozen — Past 2050 Centenary!"
+        : "Years of Frozen Injustice Since 1971";
+  }
+  if (yrsSub) yrsSub.textContent = `Active Year: ${m.year} · ${m.active_lok_sabha_seats} Lok Sabha PCs`;
+
+  const noteEl = document.getElementById("timelineMilestoneNote");
+  if (noteEl) noteEl.innerHTML = `<strong>${m.label}:</strong> ${m.note}`;
+
+  const popEl = document.getElementById("divPopVal");
+  const popSub = document.getElementById("divPopSub");
+  if (popEl) popEl.textContent = `${fmtCrore(m.india_pop)}`;
+  if (popSub) {
+    popSub.textContent = `House: ${m.active_lok_sabha_seats} PCs · Mean ${fmtLakh(m.national_pop_per_mp)} / MP (1971 base: 54.82 Cr, 10.10L / MP)`;
+  }
+
+  const worthEl = document.getElementById("divWorthVal");
+  if (worthEl) {
+    worthEl.textContent = `1 Bihar = ${m.bihar_vs_kerala_vote_worth.toFixed(2)}× Kerala`;
+    worthEl.style.color = m.bihar_vs_kerala_vote_worth < 0.7 ? "#fca5a5" : m.bihar_vs_kerala_vote_worth < 0.9 ? "#fde047" : "#86efac";
+  }
+  const barBihW = document.getElementById("barBihWorth");
+  const txtBihW = document.getElementById("txtBihWorth");
+  if (barBihW) {
+    barBihW.style.width = `${Math.min(100, Math.round(m.bihar_vs_kerala_vote_worth * 100))}%`;
+    barBihW.style.background = m.bihar_vs_kerala_vote_worth < 0.7 ? "#ef4444" : m.bihar_vs_kerala_vote_worth < 0.9 ? "#f59e0b" : "#22c55e";
+  }
+  if (txtBihW) txtBihW.textContent = `${m.bihar_vs_kerala_vote_worth.toFixed(2)}×`;
+
+  // MP constituent burden bars scaled to 30L max
+  const maxMp = 3000000;
+  const setBar = (barId, txtId, val) => {
+    const b = document.getElementById(barId);
+    const t = document.getElementById(txtId);
+    if (b) b.style.width = `${Math.min(100, Math.max(8, Math.round((val / maxMp) * 100)))}%`;
+    if (t) t.textContent = fmtLakh(val);
+  };
+  setBar("barBihMp", "txtBihMp", m.bihar_pop_per_mp);
+  setBar("barUpMp", "txtUpMp", m.up_pop_per_mp);
+  setBar("barNatMp", "txtNatMp", m.national_pop_per_mp);
+  setBar("barKerMp", "txtKerMp", m.kerala_pop_per_mp);
+
+  const lhEl = document.getElementById("divLhVal");
+  const lhSub = document.getElementById("divLhSub");
+  if (lhEl) {
+    lhEl.textContent = `${m.loosemore_hanby_pct.toFixed(2)}%`;
+    lhEl.style.color = m.loosemore_hanby_pct >= 8 ? "#f87171" : m.loosemore_hanby_pct >= 5 ? "#fbbf24" : "#86efac";
+  }
+  if (lhSub) {
+    lhSub.textContent = `At 543 PCs: ${m.loosemore_hanby_543_pct.toFixed(2)}% · At +50% (824 PCs): ${m.loosemore_hanby_824_pct.toFixed(2)}% (ceil rounding worsens LH)`;
+  }
+
+  const tag1 = document.getElementById("tableYearTag");
+  const tag2 = document.getElementById("thActiveYr");
+  if (tag1) tag1.textContent = m.year;
+  if (tag2) tag2.textContent = m.year;
 }
 
 function renderIndiaKpis() {
@@ -218,22 +403,26 @@ function renderIndiaMap() {
       if (bState.colorMode === "vote_worth") fill = worthColor(vf.worth);
       else if (bState.colorMode === "pop_per_pc") fill = popPerMpColor(vf.popPerPc);
       else if (bState.colorMode === "malapportionment_gap") fill = gapColor(vf.gap);
-      else fill = gapColor(p.bill2026_pc_seats - vf.idealPc);
-      return { color: "#0f172a", weight: 1.2, fillColor: fill, fillOpacity: 0.72 };
+      else fill = gapColor(vf.activePc - vf.idealPc);
+      return { color: "#0f172a", weight: 1.2, fillColor: fill, fillOpacity: 0.74 };
     },
     onEachFeature: (feat, layer) => {
       const p = feat.properties;
       const vf = getVintageFields(p, bState.vintage);
       const acLbl = p.has_legislative_assembly ? `${p.current_ac_seats} → ${p.bill2026_ac_seats}` : `0 (UT)`;
       layer.bindTooltip(
-        `<strong>${p.name}</strong><br>` +
-          `2026 Bill PCs: <b>${p.current_pc_seats} → ${p.bill2026_pc_seats}</b> | ACs: <b>${acLbl}</b><br>` +
-          `${bState.vintage} Pop/MP: <b>${fmtLakh(vf.popPerPc)}</b> | Vote Worth: <b>${vf.worth.toFixed(2)}×</b><br>` +
-          `Fair-824 Gap: <b>${vf.gap >= 0 ? "+" : ""}${vf.gap} PCs</b><br>` +
+        `<strong>${p.name}</strong> (${bState.vintage})<br>` +
+          `Pop: <b>${fmtCrore(vf.pop)}</b> (1971: ${fmtCrore(p.pop_1971 || 0)}, +${vf.growth71}%)<br>` +
+          `Active PCs: <b>${vf.activePc}</b> (2026 Bill: ${p.bill2026_pc_seats}) | ACs: <b>${acLbl}</b><br>` +
+          `Pop/MP: <b>${fmtLakh(vf.popPerPc)}</b> | Vote Worth: <b>${vf.worth.toFixed(2)}×</b><br>` +
+          `Fair-Share Gap: <b>${vf.gap >= 0 ? "+" : ""}${vf.gap} PCs</b><br>` +
           `<em>Click to open anti-gerrymandering map</em>`,
         { sticky: true }
       );
-      layer.on("click", () => navigateTo(`/bill-2026/state/${p.slug}`));
+      layer.on("click", () => {
+        stopTimelineAnimation();
+        navigateTo(`/bill-2026/state/${p.slug}`);
+      });
     },
   }).addTo(bState.indiaMap);
   renderIndiaLegend();
@@ -252,19 +441,21 @@ function renderIndiaTable() {
     if (sortMode === "worth_asc") return fa.worth - fb.worth;
     if (sortMode === "worth_desc") return fb.worth - fa.worth;
     if (sortMode === "gap_asc") return fa.gap - fb.gap;
+    if (sortMode === "growth_desc") return fb.growth71 - fa.growth71;
     return fb.pop - fa.pop;
   });
 
   tbody.innerHTML = rows
     .map((r) => {
       const f = getVintageFields(r, bState.vintage);
-      const acCell = r.has_legislative_assembly ? `${r.current_ac_seats}→<strong>${r.bill2026_ac_seats}</strong>` : `<span class="muted">UT (0)</span>`;
+      const pop71 = Number(r.pop_1971 || 0);
+      const popCompact = (n) => (n >= 1e7 ? `${(n / 1e7).toFixed(1)}Cr` : `${(n / 1e5).toFixed(1)}L`);
       const gapTxt = `${f.gap >= 0 ? "+" : ""}${f.gap}`;
       const gapColorStyle = f.gap < 0 ? "color:#fca5a5;font-weight:700;" : f.gap > 0 ? "color:#86efac;font-weight:700;" : "";
       return `<tr class="clickable-row" data-slug="${r.slug}">
         <td><strong>${r.name}</strong></td>
-        <td>${r.current_pc_seats}→<strong>${r.bill2026_pc_seats}</strong></td>
-        <td>${acCell}</td>
+        <td style="font-size:11.5px;">${popCompact(pop71)}→<strong>${popCompact(f.pop)}</strong></td>
+        <td><strong>${f.activePc}</strong> <span class="muted" style="font-size:10.5px;">(${r.bill2026_pc_seats})</span></td>
         <td>${fmtLakh(f.popPerPc)}</td>
         <td>${worthPillHtml(f.worth)}</td>
         <td style="${gapColorStyle}">${gapTxt}</td>
@@ -273,19 +464,98 @@ function renderIndiaTable() {
     .join("");
 
   tbody.querySelectorAll("tr[data-slug]").forEach((tr) => {
-    tr.addEventListener("click", () => navigateTo(`/bill-2026/state/${tr.dataset.slug}`));
+    tr.addEventListener("click", () => {
+      stopTimelineAnimation();
+      navigateTo(`/bill-2026/state/${tr.dataset.slug}`);
+    });
   });
+}
+
+function renderGlobalComparison() {
+  const list = bState.summary?.global_benchmarks || [];
+  if (!list.length) return;
+
+  const barEl = document.getElementById("globalBarChart");
+  if (barEl) {
+    const maxPerMp = 2700000;
+    const order = [
+      "India (Pre-2026 Frozen 543)",
+      "India (Dec 2026 Bill: +50% / 2051 Freeze)",
+      "India (Open Delimitation Equal-Vote Ideal)",
+      "United States",
+      "Nigeria",
+      "European Union",
+      "Indonesia",
+      "China",
+      "Brazil",
+      "Japan",
+      "Mexico",
+      "Australia",
+      "Germany",
+      "Canada",
+      "United Kingdom",
+    ];
+    const items = order.map((nm) => list.find((x) => x.country === nm)).filter(Boolean);
+    barEl.innerHTML = items
+      .map((it) => {
+        const pct = Math.min(100, Math.max(4, Math.round((it.people_per_mp / maxPerMp) * 100)));
+        const col =
+          it.highlight === "india_old"
+            ? "#dc2626"
+            : it.highlight === "india_bill"
+            ? "#f97316"
+            : it.highlight === "india_ideal"
+            ? "#22c55e"
+            : "#38bdf8";
+        const shortName = it.country
+          .replace("India (Pre-2026 Frozen 543)", "India Frozen (543)")
+          .replace("India (Dec 2026 Bill: +50% / 2051 Freeze)", "India 2026 Bill (824)")
+          .replace("India (Open Delimitation Equal-Vote Ideal)", "India Equal Ideal (1,213)");
+        return `<div class="global-bar-row">
+          <span style="font-weight:${it.highlight !== "global" ? "700" : "400"};">${shortName}</span>
+          <div class="global-bar-track"><div class="global-bar-fill" style="width:${pct}%;background:${col};"></div></div>
+          <strong style="text-align:right;">${fmtLakh(it.people_per_mp)}</strong>
+        </div>`;
+      })
+      .join("");
+  }
+
+  const tbody = document.getElementById("globalTableBody");
+  if (!tbody) return;
+  const q = (document.getElementById("globalSearch")?.value || "").trim().toLowerCase();
+  const filtered = list.filter((it) => !q || JSON.stringify(it).toLowerCase().includes(q));
+  tbody.innerHTML = filtered
+    .map((it) => {
+      const cls =
+        it.highlight === "india_old"
+          ? "row-india-old"
+          : it.highlight === "india_bill"
+          ? "row-india-bill"
+          : it.highlight === "india_ideal"
+          ? "row-india-ideal"
+          : "";
+      return `<tr class="${cls}">
+        <td><strong>${it.country}</strong><br><span class="muted" style="font-size:11px;">Pop: ${it.pop_m}M</span></td>
+        <td><strong>${fmt(it.lower_seats)} seats</strong><br><span style="color:#93c5fd;">${fmtLakh(it.people_per_mp)} / MP</span></td>
+        <td><strong>${it.reapportionment_cycle}</strong><br><span class="muted" style="font-size:11.5px;">${it.max_min_ratio}</span></td>
+        <td style="font-size:12px;">${it.upper_house}</td>
+        <td style="font-size:12px;">${it.boundary_body}<br><span class="muted" style="font-size:11px;">Local: ${it.local_reps}</span></td>
+        <td style="font-size:12px;">${it.lesson}</td>
+      </tr>`;
+    })
+    .join("");
 }
 
 function downloadBillAuditCsv() {
   if (!bState.summary) return;
   const cols = [
-    "slug", "name", "pop_2011", "pop_2026", "pop_2051_proj",
+    "slug", "name", "pop_1971", "pop_1981", "pop_1991", "pop_2001", "pop_2011", "pop_2026", "pop_2051_proj",
     "current_pc_seats", "bill2026_pc_seats", "equal_vote_pc_2011",
     "current_ac_seats", "bill2026_ac_seats", "equal_vote_ac_2011",
-    "pop_per_pc_2011", "pop_per_pc_2026", "pop_per_pc_2051",
-    "vote_worth_2011", "vote_worth_2026", "vote_worth_2051",
-    "vote_worth_vs_kerala_2026", "pc_malapportionment_gap_2011", "pc_malapportionment_gap_2026", "pc_malapportionment_gap_2051",
+    "pop_per_pc_1971", "pop_per_pc_2011", "pop_per_pc_2026", "pop_per_pc_2051",
+    "vote_worth_1971", "vote_worth_2011", "vote_worth_2026", "vote_worth_2051",
+    "vote_worth_vs_kerala_1971", "vote_worth_vs_kerala_2026", "vote_worth_vs_kerala_2051",
+    "pc_malapportionment_gap_2011", "pc_malapportionment_gap_2026", "pc_malapportionment_gap_2051",
     "max_ac_dev_pct", "max_pc_dev_pct", "pc_adjacent_sc_pairs",
   ];
   const lines = [cols.join(",")];
@@ -295,11 +565,12 @@ function downloadBillAuditCsv() {
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "india_bill2026_malapportionment_36_states.csv";
+  a.download = "india_bill2026_malapportionment_1971_2051_36_states.csv";
   a.click();
 }
 
 async function openStateView(slug) {
+  stopTimelineAnimation();
   bState.view = "state";
   bState.slug = slug;
   document.getElementById("billIndiaView").classList.add("hidden");
@@ -310,18 +581,23 @@ async function openStateView(slug) {
 
   const meta = bState.summary.states.find((s) => s.slug === slug);
   document.getElementById("billCrumbState").textContent = meta ? meta.name : slug;
+  document.getElementById("bsRulesStateName").textContent = meta ? meta.name : slug;
   document.getElementById("billUrlChip").textContent = `/bill-2026/state/${slug}`;
   document.getElementById("billCompareIdealLink").href = `/state/${slug}`;
 
-  const [report, ac, pc, dist, curAc, curPc] = await Promise.all([
+  const [report, ac, pc, dist, esre, distRep, ens, curAc, curPc, curDist] = await Promise.all([
     fetchJson(`/data/bill2026/${slug}/report.json`),
     fetchJson(`/data/bill2026/${slug}/assembly.geojson`),
     fetchJson(`/data/bill2026/${slug}/parliament.geojson`),
     fetchJson(`/data/bill2026/${slug}/districts.geojson`),
+    fetchJson(`/data/bill2026/${slug}/esre_audit.json`),
+    fetchJson(`/data/bill2026/${slug}/district_report.json`),
+    fetchJson(`/data/bill2026/${slug}/ensemble_audit.json`),
     fetchJson(`/data/${slug}/current_assembly.geojson`),
     fetchJson(`/data/${slug}/current_parliament.geojson`),
+    fetchJson(`/data/${slug}/current_districts.geojson`),
   ]);
-  bState.stateData = { report, ac, pc, dist, curAc, curPc, meta };
+  bState.stateData = { report, ac, pc, dist, esre, distRep, ens, curAc, curPc, curDist, meta };
 
   if (meta && report) {
     const kerala = bState.summary.states.find((s) => s.slug === "kerala");
@@ -330,15 +606,18 @@ async function openStateView(slug) {
       : meta.pc_malapportionment_gap_2026 > 0
       ? `allocated +${meta.pc_malapportionment_gap_2026} surplus Lok Sabha seats above its fair share of an 824-seat house`
       : `near its exact proportional share of an 824-seat house`;
+    const w71 = meta.timeline?.["1971"]?.vote_worth ?? 1.0;
     document.getElementById("stateInjusticeBar").innerHTML =
       `<strong>Inter-State Audit for ${meta.name}:</strong> Under the enacted Dec 2026 Bill (<code>Current + 50%</code>, frozen on 1971 ratios until 2051), ` +
       `${meta.name} gets <strong>${meta.bill2026_pc_seats} PCs</strong> (vs. <strong>${meta.equal_vote_pc_2011} PCs</strong> under our 2011 Equal-Vote benchmark and ` +
-      `<strong>${meta.equal_vote_pc_2026} PCs</strong> at 2026 population). It is ${gapTxt}. Each ${meta.name} resident's parliamentary ballot carries ` +
-      `<strong>${meta.vote_worth_2026.toFixed(2)}×</strong> the national mean weight (<strong>${meta.vote_worth_vs_kerala_2026.toFixed(2)}×</strong> of a Kerala voter in 2026` +
-      `${kerala ? `: ${fmtLakh(meta.pop_per_pc_2026)}/MP vs. ${fmtLakh(kerala.pop_per_pc_2026)}/MP` : ""}). ` +
-      `<em>The deterministic map below prevents backroom intra-state gerrymandering strictly within this enacted seat count.</em>`;
+      `<strong>${meta.equal_vote_pc_2026} PCs</strong> at 2026 population). It is ${gapTxt}. Since 1971, ${meta.name}'s population grew from ` +
+      `<strong>${fmtCrore(meta.pop_1971)}</strong> to <strong>${fmtCrore(meta.pop_2026)}</strong> (2026) and projected <strong>${fmtCrore(meta.pop_2051_proj)}</strong> (2051), ` +
+      `shifting its ballot weight from <strong>${w71.toFixed(2)}×</strong> (1971) → <strong>${meta.vote_worth_2026.toFixed(2)}×</strong> (2026) → <strong>${meta.vote_worth_2051.toFixed(2)}×</strong> (2051)` +
+      `${kerala ? ` (${meta.vote_worth_vs_kerala_2026.toFixed(2)}× of Kerala in 2026: ${fmtLakh(meta.pop_per_pc_2026)}/MP vs. ${fmtLakh(kerala.pop_per_pc_2026)}/MP)` : ""}. ` +
+      `<em>The deterministic map below stops backroom intra-state gerrymandering strictly within this enacted seat count.</em>`;
 
-    document.getElementById("bsKpiPop").textContent = fmt(report.population);
+    document.getElementById("bsKpiPop").textContent = `${fmtCrore(meta.pop_1971)} → ${fmtCrore(meta.pop_2011)}`;
+    document.getElementById("bsKpiPopNote").textContent = `2026: ${fmtCrore(meta.pop_2026)} · 2051: ${fmtCrore(meta.pop_2051_proj)}`;
     document.getElementById("bsKpiAc").textContent = meta.has_legislative_assembly
       ? `${meta.current_ac_seats} → ${meta.bill2026_ac_seats}`
       : `0 MLAs (${meta.bill2026_mapped_ac_units} UT divs)`;
@@ -349,12 +628,90 @@ async function openStateView(slug) {
     const rs = report.reservations_summary || {};
     document.getElementById("bsKpiRes").textContent = `PC: ${rs.pc_sc || 0} SC / ${rs.pc_st || 0} ST / ${rs.pc_women || 0} W`;
     document.getElementById("bsKpiResNote").textContent = `AC: ${rs.ac_sc || 0} SC / ${rs.ac_st || 0} ST / ${rs.ac_women || 0} W · Adj SC PCs: ${rs.pc_adjacent_sc_pairs || 0}`;
-    document.getElementById("bsKpiWorth").textContent = `${meta.vote_worth_2026.toFixed(2)}× (2026)`;
-    document.getElementById("bsKpiWorthNote").textContent = `2011: ${meta.vote_worth_2011.toFixed(2)}× · 2051: ${meta.vote_worth_2051.toFixed(2)}×`;
+    document.getElementById("bsKpiWorth").textContent = `${w71.toFixed(2)}× → ${meta.vote_worth_2051.toFixed(2)}×`;
+    document.getElementById("bsKpiWorthNote").textContent = `2011: ${meta.vote_worth_2011.toFixed(2)}× · 2026: ${meta.vote_worth_2026.toFixed(2)}×`;
+    const hf = document.getElementById("billHashFooter");
+    if (hf && report.frozen_assignments_sha256) {
+      hf.textContent = `${meta.name} Frozen SHA-256: ${report.frozen_assignments_sha256.slice(0, 24)}…`;
+    }
   }
 
   renderStateMap(true);
   renderSeatList();
+  renderStateRulesAndAudits();
+}
+
+function renderStateRulesAndAudits() {
+  const { report, esre, distRep, ens } = bState.stateData;
+  const rg = document.getElementById("bsRulesGrid");
+  if (rg) {
+    const cards = report?.citizen_rules || [];
+    rg.innerHTML = cards
+      .map(
+        (c) => `
+        <div class="rule-card">
+          <div class="rc-head"><span class="rc-id">${c.id}</span><span class="rc-lvl">${c.level}</span></div>
+          <div class="rc-line">${c.one_line_rule}</div>
+          <div class="rc-ben"><strong>Why it helps residents:</strong> ${c.citizen_benefit}</div>
+          <div class="rc-ben" style="margin-top:4px;color:#7dd3fc;"><strong>Anchor:</strong> ${c.constitutional_anchor}</div>
+        </div>`
+      )
+      .join("");
+  }
+
+  const esreBody = document.getElementById("bsEsreTableBody");
+  if (esreBody) {
+    const rows = Array.isArray(esre) ? esre : [];
+    esreBody.innerHTML = rows.length
+      ? rows
+          .map(
+            (r) => `
+            <tr>
+              <td><strong>${r.region_name}</strong></td>
+              <td>${fmt(r.population)}</td>
+              <td>${r.density_per_km2}/km²</td>
+              <td>${r.worst_season_travel_minutes} min</td>
+              <td>${(r.boundary_barrier_share * 100).toFixed(0)}%</td>
+              <td>${r.certified ? '<span class="badge badge-esre">CERTIFIED ESRE</span>' : '<span class="badge badge-ok">Standard ±10%</span>'}</td>
+            </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="6" class="muted">No frontier ESRE exceptions triggered; all seats meet strict ±10% parity.</td></tr>`;
+  }
+
+  const distBody = document.getElementById("bsDistTableBody");
+  if (distBody) {
+    const dr = distRep?.districts || [];
+    distBody.innerHTML = dr
+      .map(
+        (d) => `
+        <tr>
+          <td><strong>${d.district_name}</strong></td>
+          <td>${d.ac_seats}</td>
+          <td>${fmt(d.original_population)} → ${fmt(d.proposed_population)}</td>
+          <td>${(d.area_iou * 100).toFixed(1)}%</td>
+          <td>${(d.internal_perimeter_retained_share * 100).toFixed(1)}%</td>
+        </tr>`
+      )
+      .join("");
+  }
+
+  const eb = document.getElementById("bsEnsembleBox");
+  if (eb) {
+    if (ens && ens.metrics && Object.keys(ens.metrics).length) {
+      eb.innerHTML = Object.entries(ens.metrics)
+        .map(
+          ([k, m]) => `
+          <div class="metric-box">
+            <div class="ml">${k.replaceAll("_", " ")}</div>
+            <div class="mv">${m.observed} <span style="font-size:11px;color:#93a6c2;">(μ=${m.mean}, z=${m.z_score})</span></div>
+          </div>`
+        )
+        .join("");
+    } else {
+      eb.innerHTML = `<div class="metric-box"><div class="ml">Neutrality Check</div><div class="mv">Single/Exact Plan (Certified Neutral)</div></div>`;
+    }
+  }
 }
 
 function activeStateFc() {
@@ -363,7 +720,7 @@ function activeStateFc() {
   return bState.stateData.ac;
 }
 
-function inspectFeature(feat, layer) {
+function inspectFeature(feat) {
   const p = feat.properties || {};
   if (bState.layers.highlight && bState.map) bState.map.removeLayer(bState.layers.highlight);
   bState.layers.highlight = L.geoJSON(feat, { style: { color: "#ffffff", weight: 3.5, fillOpacity: 0.15 } }).addTo(bState.map);
@@ -427,7 +784,7 @@ function renderStateMap(fitBounds = false) {
       const title = p.display_name || p.name || p.district_name;
       const pop = p.population ?? p.proposed_population ?? 0;
       layer.bindTooltip(`<strong>${title}</strong><br>Pop: ${fmt(pop)}${p.designation_label ? ` · ${p.designation_label}` : ""}`, { sticky: true });
-      layer.on("click", () => inspectFeature(feat, layer));
+      layer.on("click", () => inspectFeature(feat));
     },
   }).addTo(bState.map);
 
@@ -508,9 +865,11 @@ function openIndiaView() {
   document.getElementById("btnBillAllIndia").classList.add("active");
   const sel = document.getElementById("billStateSelect");
   if (sel) sel.value = "__india__";
+  renderTimelineStudio();
   renderIndiaKpis();
   renderIndiaMap();
   renderIndiaTable();
+  renderGlobalComparison();
   setTimeout(() => bState.indiaMap && bState.indiaMap.invalidateSize(), 60);
 }
 
@@ -538,16 +897,32 @@ function bindEvents() {
     const v = e.target.value;
     navigateTo(v === "__india__" ? "/bill-2026" : `/bill-2026/state/${v}`);
   });
+
+  // Temporal animation controls (1971 -> 2051)
+  document.getElementById("btnAnimPlay").addEventListener("click", toggleTimelineAnimation);
+  document.getElementById("btnAnimReset").addEventListener("click", () => {
+    stopTimelineAnimation();
+    setActiveVintage("1971");
+  });
+  document.getElementById("animSpeedSelect").addEventListener("change", (e) => {
+    bState.animSpeedMs = Number(e.target.value) || 1600;
+    if (bState.animTimer) {
+      stopTimelineAnimation();
+      toggleTimelineAnimation();
+    }
+  });
+  document.getElementById("timelineScrubber").addEventListener("input", (e) => {
+    stopTimelineAnimation();
+    const yr = TIMELINE_YEARS[Number(e.target.value)] || "2026";
+    setActiveVintage(yr);
+  });
   document.getElementById("billVintageBtns").querySelectorAll("button").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.getElementById("billVintageBtns").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      bState.vintage = btn.dataset.vintage;
-      renderIndiaKpis();
-      renderIndiaMap();
-      renderIndiaTable();
+      stopTimelineAnimation();
+      setActiveVintage(btn.dataset.vintage);
     });
   });
+
   document.getElementById("billColorMode").addEventListener("change", (e) => {
     bState.colorMode = e.target.value;
     renderIndiaMap();
@@ -561,6 +936,7 @@ function bindEvents() {
   });
   document.getElementById("billSearch").addEventListener("input", renderIndiaTable);
   document.getElementById("billSortMode").addEventListener("change", renderIndiaTable);
+  document.getElementById("globalSearch").addEventListener("input", renderGlobalComparison);
   document.getElementById("btnDlBillCsv").addEventListener("click", downloadBillAuditCsv);
 
   document.getElementById("bsTierBtns").querySelectorAll("button").forEach((btn) => {
@@ -602,6 +978,23 @@ function bindEvents() {
     if (!fc || !window.IODShapefile) return;
     window.IODShapefile.downloadShapefileZip(fc, `${bState.slug}_bill2026_${bState.tier}`);
   });
+  document.getElementById("btnBsDlBundle").addEventListener("click", () => {
+    const { ac, pc, dist, curAc, curPc, curDist, meta } = bState.stateData;
+    if (!window.IODShapefile || !ac) return;
+    const layers = [
+      { fc: dist, baseName: `${bState.slug}_bill2026_districts` },
+      { fc: ac, baseName: `${bState.slug}_bill2026_assembly_ac` },
+      { fc: pc, baseName: `${bState.slug}_bill2026_parliament_pc` },
+    ];
+    if (curDist) layers.push({ fc: curDist, baseName: `${bState.slug}_current_lgd_districts` });
+    if (curAc) layers.push({ fc: curAc, baseName: `${bState.slug}_current_eci_assembly_ac` });
+    if (curPc) layers.push({ fc: curPc, baseName: `${bState.slug}_current_eci_parliament_pc` });
+    window.IODShapefile.downloadMultiLayerShpZip(
+      layers,
+      `${bState.slug}_bill2026_full_comparison_shapefiles`,
+      `India Open Delimitation — Enacted 2026 Bill (+50% / 2051 Freeze) Anti-Gerrymandering Bundle for ${meta?.name || bState.slug}`
+    );
+  });
   window.addEventListener("popstate", () => navigateTo(window.location.pathname, false));
 }
 
@@ -614,6 +1007,7 @@ async function init() {
   bState.summary = summary;
   bState.statesFc = statesFc;
   populateStateDropdown();
+  renderGlobalComparison();
   navigateTo(window.location.pathname, false);
 }
 

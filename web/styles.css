@@ -388,3 +388,82 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.1); }
 .hf-links-bar a:hover {
   text-decoration: underline;
 }
+
+
+/* Prominent 2026 Enacted Bill Companion Portal Callout on Main Page */
+.nav-pill-bill2026 {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.28), rgba(234, 88, 12, 0.22));
+  color: #fecaca !important;
+  border: 1.5px solid rgba(248, 113, 113, 0.72) !important;
+  padding: 7px 14px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.18);
+}
+.nav-pill-bill2026:hover {
+  background: linear-gradient(135deg, #dc2626, #ea580c) !important;
+  color: #ffffff !important;
+  border-color: #f87171 !important;
+}
+.bill2026-callout {
+  display: grid;
+  grid-template-columns: 1.55fr 0.95fr;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(248, 113, 113, 0.58);
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.32), rgba(15, 23, 42, 0.95));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+@media (max-width: 980px) {
+  .bill2026-callout {
+    grid-template-columns: 1fr;
+  }
+}
+.bill2026-callout-title {
+  margin: 4px 0 8px;
+  font-size: 19px;
+  line-height: 1.25;
+  color: #fef2f2;
+}
+.bill2026-callout-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+.bill2026-callout-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+.bill2026-big-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  color: #ffffff !important;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1px solid rgba(254, 202, 202, 0.45);
+  box-shadow: 0 6px 20px rgba(220, 38, 38, 0.36);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+.bill2026-big-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.5);
+}
+.bill2026-callout-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}

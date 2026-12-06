@@ -209,15 +209,31 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
     t.start()
     try:
         base = f"http://127.0.0.1:{port}"
+        r_home = requests.get(f"{base}/", timeout=5)
+        assert r_home.status_code == 200
+        assert 'id="bill2026HomeCallout"' in r_home.text
+        assert 'id="homeBill2026BigLink"' in r_home.text
+        assert "basemaps.cartocdn.com" not in r_home.text
+
         for route in ("/bill-2026", "/bill-2026/state/uttar-pradesh", "/bill-2026/state/kerala", "/bill-2026/state/bihar"):
             r = requests.get(f"{base}{route}", timeout=5)
             assert r.status_code == 200, f"Route {route} returned {r.status_code}"
             assert "132nd Amendment" in r.text
             assert "2051" in r.text
+            assert 'id="timelineStudio"' in r.text
+            assert 'id="global-comparison"' in r.text
+            assert 'id="methodology"' in r.text
+            assert 'data-vintage="1971"' in r.text
             assert 'src="/bill-2026.js"' in r.text
+            assert "basemaps.cartocdn.com" not in r.text
 
         r_js = requests.get(f"{base}/bill-2026.js", timeout=5)
         assert r_js.status_code == 200
+        assert "basemaps.cartocdn.com" not in r_js.text
+
+        r_app = requests.get(f"{base}/app.js", timeout=5)
+        assert r_app.status_code == 200
+        assert "basemaps.cartocdn.com" not in r_app.text
 
         r_sum = requests.get(f"{base}/data/bill2026/india/summary.json", timeout=5)
         assert r_sum.status_code == 200
@@ -227,11 +243,15 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
         assert summary["bill2026_total_pc"] == 824
         assert summary["bill2026_total_ac_elected"] == 6188
         assert summary["total_pc_adjacent_sc_pairs"] == 0
+        assert summary["india_pop_1971"] == 548159652
+        assert [m["year"] for m in summary["national_timeline"]] == ["1971", "1981", "1991", "2001", "2011", "2026", "2051"]
+        assert len(summary["global_benchmarks"]) >= 19
         for row in summary["states"]:
             assert row["solved"] is True
             assert row["pc_adjacent_sc_pairs"] == 0
             assert row["max_ac_dev_pct"] <= 10.05
             assert row["max_pc_dev_pct"] <= 10.05
+            assert set(row["timeline"].keys()) == {"1971", "1981", "1991", "2001", "2011", "2026", "2051"}
     finally:
         srv.shutdown()
         srv.server_close()

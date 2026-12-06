@@ -69,10 +69,10 @@ const state = {
   indiaBaseLayer: null,
   indiaLayer: null,
 
-  // Server config (CARTO proxy)
+  // Server config (optional proxy)
   apiConfig: {
     hasCartoKey: false,
-    cartoVoyagerTileUrl: "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+    cartoVoyagerTileUrl: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
   },
 
   // Active state data + Live Simulation state
@@ -307,8 +307,24 @@ async function navigateToState(slugKey, section = null, historyMode = "push") {
 /* ==================== BASEMAPS ==================== */
 
 function buildBasemapLayer(key, stateKey = state.key) {
-  const voyagerUrl =
-    state.apiConfig.cartoVoyagerTileUrl || "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
+  const esriDarkBase = () =>
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri Dark Gray Canvas",
+      maxZoom: 16,
+    });
+  const esriDarkRef = () =>
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16,
+    });
+  const esriLightBase = () =>
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri Light Gray Canvas",
+      maxZoom: 16,
+    });
+  const esriLightRef = () =>
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16,
+    });
   switch (key) {
     case "google_hybrid":
       return {
@@ -338,31 +354,19 @@ function buildBasemapLayer(key, stateKey = state.key) {
           maxZoom: 20,
         }),
       };
+    case "esri_dark_nolabels":
+    case "carto_dark_nolabels":
+      return { layer: esriDarkBase() };
+    case "esri_light":
+    case "carto_light_all":
+      return { layer: L.layerGroup([esriLightBase(), esriLightRef()]) };
+    case "esri_dark":
+    case "carto_dark_all":
+      return { layer: L.layerGroup([esriDarkBase(), esriDarkRef()]) };
     case "carto_voyager":
       return {
-        layer: L.tileLayer(voyagerUrl, {
-          attribution: "&copy; OpenStreetMap &copy; CARTO Voyager",
-          maxZoom: 19,
-        }),
-      };
-    case "carto_dark_nolabels":
-      return {
-        layer: L.tileLayer("https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO Dark Matter (No Labels)",
-          maxZoom: 19,
-        }),
-      };
-    case "carto_light_all":
-      return {
-        layer: L.tileLayer("https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO Positron",
-          maxZoom: 19,
-        }),
-      };
-    case "carto_dark_all":
-      return {
-        layer: L.tileLayer("https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO Dark Matter",
+        layer: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "Tiles &copy; Esri World Topo Map",
           maxZoom: 19,
         }),
       };
@@ -407,7 +411,7 @@ function buildBasemapLayer(key, stateKey = state.key) {
         arunachal: "nuis:AR_IT_UL10K",
       };
       return {
-        underlay: L.tileLayer("https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", {
+        underlay: esriLightBase(),
           attribution: "&copy; CARTO / ISRO NRSC Bhuvan NUIS",
           maxZoom: 18,
         }),
