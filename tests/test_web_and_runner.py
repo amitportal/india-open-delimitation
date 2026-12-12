@@ -386,10 +386,80 @@ def test_web_js_balanced_syntax_and_dom_ids() -> None:
         assert mode == "code", f"{js_file.name} ended inside {mode}"
         assert not stack, f"{js_file.name} unclosed delimiters: {stack[:3]}"
 
-    for html_name, js_name in (("index.html", "app.js"), ("bill-2026.html", "bill-2026.js")):
+    for html_name, js_name in (
+        ("index.html", "app.js"),
+        ("bill-2026.html", "bill-2026.js"),
+        ("what-is-a-constituency.html", "what-is-a-constituency.js"),
+    ):
         html = (web / html_name).read_text(encoding="utf-8")
         js = (web / js_name).read_text(encoding="utf-8")
         html_ids = set(re.findall(r'\bid="([^"]+)"', html))
         js_ids = set(re.findall(r'(?:getElementById|\$)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', js))
         dyn_ids = set(re.findall(r'\bid=\\?["\']([A-Za-z0-9_-]+)\\?["\']', js))
         assert not (js_ids - html_ids - dyn_ids), f"Missing DOM IDs in {html_name}: {sorted(js_ids - html_ids - dyn_ids)}"
+
+
+def test_what_is_a_constituency_visual_guide_and_cross_links(tmp_path: Path) -> None:
+    """Verify the 3Blue1Brown /what-is-a-constituency page routes, cross-links, and non-persisting firewall sandbox."""
+    handler = create_app_handler(web_dir=Path("web"), docket_db=tmp_path / "docket.sqlite")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        for route in ("/what-is-a-constituency", "/constituency", "/explainer", "/what-is-a-constituency.html"):
+            r = requests.get(f"{base}{route}", timeout=5)
+            assert r.status_code == 200, f"Route {route} returned {r.status_code}"
+            assert 'id="stageCanvas"' in r.text
+            assert 'src="/what-is-a-constituency.js"' in r.text
+            assert "Coase" in r.text and "Hidalgo" in r.text
+            assert 'href="/india"' in r.text
+            assert 'href="/bill-2026"' in r.text
+            assert "https://amitportal.github.io" in r.text
+            assert "basemaps.cartocdn.com" not in r.text
+
+        r_js = requests.get(f"{base}/what-is-a-constituency.js", timeout=5)
+        assert r_js.status_code == 200
+        assert "loadStateBundle" in r_js.text
+        assert "basemaps.cartocdn.com" not in r_js.text
+
+        # Bidirectional cross-links from existing two pages
+        for existing_route in ("/", "/bill-2026"):
+            r_ex = requests.get(f"{base}{existing_route}", timeout=5)
+            assert r_ex.status_code == 200
+            assert "/what-is-a-constituency" in r_ex.text
+            assert "https://amitportal.github.io" in r_ex.text
+
+        # Non-persisting sandbox testing on /api/docket must classify without polluting the persisted ledger
+        r_ok = requests.post(
+            f"{base}/api/docket",
+            json={
+                "state": "bihar",
+                "message": "सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है।",
+                "persist": False,
+            },
+            timeout=5,
+        )
+        assert r_ok.status_code == 201
+        assert r_ok.json()["accepted"] is True
+        assert r_ok.json()["language"] == "Hindi"
+
+        r_blk = requests.post(
+            f"{base}/api/docket",
+            json={
+                "state": "maharashtra",
+                "message": "Move wards so our ruling party sitting MLA wins.",
+                "persist": False,
+            },
+            timeout=5,
+        )
+        assert r_blk.status_code == 422
+        assert r_blk.json()["status"] == "blocked_anti_rigging"
+
+        r_log = requests.get(f"{base}/api/docket", timeout=5)
+        assert r_log.status_code == 200
+        assert len(r_log.json()["docket"]) == 0
+    finally:
+        srv.shutdown()
+        srv.server_close()

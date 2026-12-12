@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Is a Constituency? Interactive Visual Guide — India Open Delimitation</title>
+  <meta name="description" content="An interactive 8-act 3Blue1Brown-style visual proof of what makes an ideal governing unit, how open public rules and deterministic software build high-trust boundaries across all 36 Indian States & UTs, and how the Constitutional Data Firewall defeats both partisan gerrymandering and troll armies.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="What Is a Constituency? — Interactive 8-Act Visual Proof">
+  <meta property="og:description" content="Explore how Coase–Hidalgo civic link costs, nested carrying capacity, open cryptographic rules, and a 13-language anti-troll firewall produce verifiable, ungerrymandered maps across all 36 Indian States & UTs.">
+  <meta property="og:url" content="https://india-open-delimitation.vercel.app/what-is-a-constituency">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    :root {
+      --stage-bg: #050811;
+      --stage-panel: #080e1c;
+      --stage-bar: #060a14;
+      --cyan: #58C4DD;
+      --gold: #F4C430;
+      --emerald: #5CD68D;
+      --coral: #FF6B6B;
+      --violet: #A78BFA;
+    }
+
+    .nav-pill.explainer-active {
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.28), rgba(92, 214, 141, 0.22));
+      color: #e0f7ff;
+      border: 1px solid rgba(88, 196, 221, 0.72);
+    }
+    .nav-pill.ideal-link {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.48);
+    }
+    .nav-pill.ideal-link:hover { background: #22c55e; color: #052e16; }
+    .nav-pill.bill-link {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+    .nav-pill.bill-link:hover { background: #ef4444; color: #fff; }
+    .nav-pill.portfolio-link {
+      background: rgba(244, 196, 48, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(244, 196, 48, 0.5);
+    }
+    .nav-pill.portfolio-link:hover { background: #eab308; color: #0b111b; }
+
+    .explainer-hero {
+      background:
+        radial-gradient(ellipse 60% 80% at 85% 15%, rgba(88, 196, 221, 0.14), transparent 72%),
+        radial-gradient(ellipse 45% 70% at 10% 90%, rgba(244, 196, 48, 0.09), transparent 72%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .explainer-hero-copy { max-width: 920px; }
+    .explainer-hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: #fff;
+    }
+    .explainer-hero p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 13.8px;
+      line-height: 1.56;
+    }
+    .hero-cta-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #e2e8f0;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .cta-btn:hover { border-color: var(--cyan); color: #fff; transform: translateY(-1px); }
+    .cta-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      border-color: #38bdf8;
+      color: #041322;
+    }
+    .cta-btn.primary:hover { filter: brightness(1.08); color: #041322; }
+
+    /* 3Blue1Brown Interactive Theatre Shell */
+    .theatre-shell {
+      border-radius: 14px;
+      border: 1px solid rgba(88, 196, 221, 0.34);
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(2, 6, 18, 0.55);
+      margin-bottom: 22px;
+    }
+    .theatre-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #101929;
+    }
+    .theatre-head-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .theatre-head-left h2 {
+      margin: 0;
+      font-size: 16.5px;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+    .theatre-head-sub { font-size: 12.2px; color: var(--muted); }
+    .state-digest-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(92, 214, 141, 0.45);
+      background: rgba(92, 214, 141, 0.12);
+      color: #86efac;
+      white-space: nowrap;
+    }
+
+    .theatre-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(320px, 0.88fr);
+    }
+    @media (max-width: 1080px) {
+      .theatre-grid { grid-template-columns: 1fr; }
+    }
+
+    .theatre-stage-col {
+      display: flex;
+      flex-direction: column;
+      background: var(--stage-bg);
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    @media (max-width: 1080px) {
+      .theatre-stage-col { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: var(--stage-bg);
+      overflow: hidden;
+    }
+    @media (max-width: 680px) {
+      .stage-canvas-wrap { height: 420px; }
+    }
+    .stage-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .stage-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 20;
+      max-width: 260px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(8, 14, 28, 0.96);
+      border: 1px solid rgba(88, 196, 221, 0.65);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #f1f5f9;
+    }
+    .stage-tooltip strong { color: #58C4DD; display: block; margin-bottom: 2px; }
+    .stage-tooltip .tt-meta { color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.8px; }
+
+    .stage-narration {
+      padding: 13px 18px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: var(--stage-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .narration-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .act-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(88, 196, 221, 0.16);
+      border: 1px solid rgba(88, 196, 221, 0.42);
+      color: var(--cyan);
+    }
+    .formula-display {
+      font-family: "Cambria Math", "STIX Two Math", Georgia, ui-monospace, monospace;
+      font-size: 13px;
+      color: var(--gold);
+      background: rgba(244, 196, 48, 0.08);
+      border: 1px solid rgba(244, 196, 48, 0.25);
+      padding: 4px 10px;
+      border-radius: 7px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .narration-copy {
+      margin: 0;
+      font-size: 13.4px;
+      color: #dbe6f5;
+      line-height: 1.54;
+    }
+
+    .stage-controls {
+      padding: 11px 18px 14px;
+      background: var(--stage-bar);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .transport-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .ctrl-btn.primary {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #050811;
+    }
+    .ctrl-btn.primary:hover { filter: brightness(1.08); color: #050811; }
+    .scrubber {
+      flex: 1;
+      min-width: 120px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .kbd-hint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #64748b;
+    }
+    .act-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .act-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #0c1324;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.2px;
+      cursor: pointer;
+    }
+    .act-pill:hover { border-color: var(--cyan); color: #f8fafc; }
+    .act-pill.active {
+      background: rgba(88, 196, 221, 0.22);
+      border-color: var(--cyan);
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    /* Right Sandbox Panel */
+    .stage-sandbox {
+      padding: 14px 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 750px;
+      overflow-y: auto;
+    }
+    @media (max-width: 1080px) {
+      .stage-sandbox { max-height: none; }
+    }
+    .sandbox-panel {
+      padding: 12px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .sandbox-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .sandbox-hdr span:last-child { color: var(--gold); }
+    .sb-select, .sb-textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0b111b;
+      color: #f1f5f9;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    .sb-textarea { min-height: 58px; resize: vertical; line-height: 1.4; }
+    .sb-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 9px;
+    }
+    .sb-kv {
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(11, 17, 27, 0.78);
+    }
+    .sb-kv .k { display: block; font-size: 10.5px; color: var(--muted); }
+    .sb-kv .v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .sb-action-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 9px;
+    }
+    .sb-link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 11.4px;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+    }
+    .sb-link-btn:hover { background: #38bdf8; color: #051320; }
+    .sb-link-btn.warn {
+      border-color: rgba(248, 113, 113, 0.48);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+    }
+    .sb-link-btn.warn:hover { background: #ef4444; color: #fff; }
+
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+    .sb-pill {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0d1524;
+      color: #cbd5e1;
+      font-size: 11.3px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sb-pill:hover { border-color: var(--cyan); color: #fff; }
+    .sb-pill.active {
+      border-color: var(--cyan);
+      background: rgba(88, 196, 221, 0.2);
+      color: #7dd3fc;
+    }
+    .sb-pill.danger.active {
+      border-color: var(--coral);
+      background: rgba(255, 107, 107, 0.22);
+      color: #fecaca;
+    }
+    .sb-pill.gold.active {
+      border-color: var(--gold);
+      background: rgba(244, 196, 48, 0.2);
+      color: #fef08a;
+    }
+    .sb-range-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .sb-range-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+    .sb-range-meta strong { color: var(--emerald); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .sb-range-row input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+
+    .verdict-box {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 11.8px;
+      line-height: 1.46;
+      color: #e2e8f0;
+      background: rgba(11, 17, 27, 0.85);
+    }
+    .verdict-box.pass { border-color: var(--emerald); background: rgba(92, 214, 141, 0.12); }
+    .verdict-box.block { border-color: var(--coral); background: rgba(255, 107, 107, 0.14); }
+    .verdict-box.warn { border-color: var(--gold); background: rgba(244, 196, 48, 0.13); }
+
+    /* Companion Readable Essay Grid */
+    .essay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 960px) { .essay-grid { grid-template-columns: 1fr; } }
+    .essay-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .essay-card h2 { font-size: 18px; margin: 0 0 10px; color: #fff; }
+    .essay-card p { font-size: 13.8px; line-height: 1.62; color: #cbd5e1; margin: 0 0 10px; }
+    .essay-card p:last-of-type { margin-bottom: 12px; }
+    .jump-acts-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    /* 3-Card Ecosystem Launchpad */
+    .ecosystem-section { margin-bottom: 12px; }
+    .ecosystem-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    @media (max-width: 980px) { .ecosystem-grid { grid-template-columns: 1fr; } }
+    .eco-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(155deg, rgba(26, 38, 58, 0.86), rgba(11, 17, 27, 0.96));
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.14s ease, border-color 0.16s ease;
+    }
+    .eco-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .eco-card.eco-bill:hover { border-color: #f87171; }
+    .eco-card.eco-portfolio:hover { border-color: var(--gold); }
+    .eco-card h3 { margin: 4px 0 6px; font-size: 16px; color: #fff; }
+    .eco-card p { margin: 0; font-size: 13px; line-height: 1.54; color: #cbd5e1; }
+    .eco-cta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .eco-card.eco-bill .eco-cta { color: #fca5a5; }
+    .eco-card.eco-portfolio .eco-cta { color: #fde68a; }
+  </style>
+  <script defer src="/what-is-a-constituency.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand-wrap brand-link" href="/what-is-a-constituency">
+      <div class="brand-mark" style="background:linear-gradient(135deg,#0ea5e9,#22c55e);">IOD</div>
+      <div>
+        <div class="brand-title">India Open Delimitation · What Is a Constituency?</div>
+        <div class="brand-sub">Interactive 8-Act 3Blue1Brown Visual Proof · Open Public Rules, Living Governing Units &amp; Anti-Rigging Firewall</div>
+      </div>
+    </a>
+    <div class="header-controls">
+      <a class="nav-pill explainer-active" href="/what-is-a-constituency">▶ Visual Guide (8 Acts)</a>
+      <a class="nav-pill ideal-link" href="/india">⚖️ Equal-Vote 36-State Maps (1,213 / 1,430 PCs)</a>
+      <a class="nav-pill bill-link" href="/bill-2026">🗺️ 2026 Bill (1971×1.5) Maps &amp; Audit</a>
+      <a class="nav-pill portfolio-link" href="https://amitportal.github.io" target="_blank" rel="noopener">👤 Amit Kumar Portfolio ↗</a>
+      <a class="nav-link" href="/paper.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
+      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="explainer-hero">
+      <div class="explainer-hero-copy">
+        <div class="eyebrow">Interactive 3Blue1Brown Visual Essay · Companion to "What Is a Constituency?"</div>
+        <h1>What Is a Constituency — And How Can Citizens Draw Ideal Governing Units Through Open Public Rules That Neither Politicians Nor Troll Armies Can Rig?</h1>
+        <p>
+          Play the 8-act mathematical animation below, pick <strong>any of India's 36 States &amp; Union Territories</strong> to morph the live canvas to your state's real verified geography, slide an arbitrary backroom cut into a <strong>Coase–Hidalgo living catchment</strong>, or attack the live <strong>13-language Constitutional Data Firewall</strong> with partisan rigging and 10,000× bot floods.
+        </p>
+      </div>
+      <div class="hero-cta-cluster">
+        <button type="button" class="cta-btn primary" id="btnHeroPlay">▶ Play Visual Proof</button>
+        <button type="button" class="cta-btn" id="btnCopyShareLink">🔗 Copy Link to This Act</button>
+        <a class="cta-btn" href="/india">Open 36-State GIS Studio →</a>
+        <a class="cta-btn" href="/bill-2026">2026 Bill Audit →</a>
+      </div>
+    </section>
+
+    <section class="theatre-shell" id="constituencyTheatre" aria-label="Interactive 8-act visual proof">
+      <div class="theatre-head">
+        <div class="theatre-head-left">
+          <h2 id="stageTitle">India Open Delimitation — From Open Public Rules to Verifiable Maps</h2>
+          <span class="theatre-head-sub" id="stageSubtitle">Loading all 36 States &amp; Union Territories verified datasets…</span>
+        </div>
+        <div class="state-digest-chip" id="activeStateBadge">Himachal Pradesh · SHA-256 loading…</div>
+      </div>
+
+      <div class="theatre-grid">
+        <div class="theatre-stage-col">
+          <div class="stage-canvas-wrap">
+            <canvas class="stage-canvas" id="stageCanvas" aria-label="3Blue1Brown style interactive mathematical visual proof"></canvas>
+            <div class="stage-tooltip hidden" id="stageTooltip" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="stage-narration">
+            <div class="narration-head">
+              <span class="act-badge" id="actBadge">Act I / 8 · Open Cryptographic Trust vs. Closed Rooms</span>
+              <div class="formula-display" id="actFormula">SHA-256(Public Rules + Open Geography + Deterministic Code) ⇒ Same Map Everywhere</div>
+            </div>
+            <p class="narration-copy" id="actNarration">
+              Like open cryptographic protocols protecting bank logins and digital signatures, trust comes from keeping rules and code completely public so any citizen, university, or court reproduces the exact same map.
+            </p>
+          </div>
+
+          <div class="stage-controls">
+            <div class="transport-row">
+              <button type="button" class="ctrl-btn primary" id="btnPlay" aria-pressed="true">Pause</button>
+              <button type="button" class="ctrl-btn" id="btnPrev" aria-label="Previous act">◀ Prev</button>
+              <button type="button" class="ctrl-btn" id="btnNext" aria-label="Next act">Next ▶</button>
+              <input type="range" class="scrubber" id="actScrubber" min="0" max="100" value="0" aria-label="Act progress scrubber">
+              <button type="button" class="ctrl-btn" id="btnSpeed" aria-label="Playback speed">1× Speed</button>
+              <span class="kbd-hint">Keys: Space · ←/→ · 1–8</span>
+            </div>
+            <div class="act-pills" id="actPills" role="tablist" aria-label="Choose visual proof act"></div>
+          </div>
+        </div>
+
+        <aside class="stage-sandbox" id="stageSandbox" aria-label="Interactive experimentation controls">
+          <!-- Panel 1: Live 36-State Map Morphing -->
+          <div class="sandbox-panel">
+            <div class="sandbox-hdr">
+              <span>1 · Live 36-State Map Morph</span>
+              <span>Acts I, V–VIII</span>
+            </div>
+            <select class="sb-select" id="expStateSelect" aria-label="Select any of India's 36 States or Union Territories"></select>
+            <div class="sb-kv-grid" id="expStateMetrics"></div>
+            <div class="sb-action-links">
+              <a class="sb-link-btn" id="linkOpenEqualVoteState" href="/state/himachal">Equal-Vote GIS Map →</a>
+              <a class="sb-link-btn warn" id="linkOpenBillState" href="/bill-2026/state/himachal">2026 Bill (1.5×) Map →</a>
+            </div>
+          </div>
+
+          <!-- Panel 2: Act II Coase-Hidalgo Living Catchment Lab -->
+          <div class="sandbox-panel">
+            <div class="sandbox-hdr">
+              <span>2 · Civic Link Cost Lab</span>
+              <span>Act II</span>
+            </div>
+            <div class="sb-range-row">
+              <div class="sb-range-meta">
+                <span>Boundary Rule Morph</span>
+                <strong id="catchmentMorphVal">Auto-Play · Coase–Hidalgo</strong>
+              </div>
+              <input type="range" id="catchmentMorphRange" min="0" max="100" value="75" aria-label="Morph between arbitrary cut and living catchment">
+            </div>
+            <div class="pill-wrap">
+              <button type="button" class="sb-pill active" id="btnLayerRivers">Rivers &amp; Canals</button>
+              <button type="button" class="sb-pill active" id="btnLayerPanchayats">Gram Panchayats</button>
+              <button type="button" class="sb-pill active" id="btnLayerHubs">Mandis · Clinics · Schools</button>
+            </div>
+          </div>
+
+          <!-- Panel 3: Act IV 13-Language Public Hearing & Anti-Troll Firewall -->
+          <div class="sandbox-panel">
+            <div class="sandbox-hdr">
+              <span>3 · Live 13-Language Firewall</span>
+              <span>Act IV · Live API</span>
+            </div>
+            <div class="pill-wrap" id="fwPresetRow" style="margin-bottom:8px;"></div>
+            <textarea class="sb-textarea" id="fwInput" aria-label="Type any local fact, rule proposal, or rigging attempt in 13 Indian languages or English"></textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+              <button type="button" class="ctrl-btn primary" id="btnRunFirewall" style="height:30px;">Test Anti-Rigging Firewall ▶</button>
+              <a href="/india#docket" style="font-size:11.2px;color:#7dd3fc;text-decoration:none;">Submit to Live Ledger ↗</a>
+            </div>
+            <div class="verdict-box pass" id="fwVerdictBox">
+              <strong>PHYSICAL_GEOGRAPHY_FACT</strong><br>Ready — click a preset or type in Hindi, Tamil, Bengali, Malayalam, or English.
+            </div>
+          </div>
+
+          <!-- Panel 4: Act V & VI Physical Safeguards -->
+          <div class="sandbox-panel">
+            <div class="sandbox-hdr">
+              <span>4 · 4-Gate Isolation &amp; Hub Safeguards</span>
+              <span>Acts V &amp; VI</span>
+            </div>
+            <div class="pill-wrap" id="esreDistrictPills" style="margin-bottom:8px;"></div>
+            <div class="pill-wrap">
+              <button type="button" class="sb-pill active" id="btnToggleHubs">Market-Town Hubs: ON</button>
+              <button type="button" class="sb-pill danger" id="btnTogglePocketAttack">Test Pocket-District Attack</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="essay-grid" id="companionEssay" aria-label="Companion visual essay">
+      <article class="essay-card">
+        <div class="eyebrow">Part 1 · Constituere — How Governing Units Emerge From Human Ecology</div>
+        <h2>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting</h2>
+        <p>
+          <em>Constituency</em> comes from the Latin <em>constituere</em> (<em>con-</em> "together" + <em>statuere</em> "to stand, to establish")—a body of people standing together to build a shared life. Long before ballots or maps, human ecology shaped primary circles within walking distance where face-to-face tacit knowledge (Michael Polanyi; <strong>César Hidalgo's</strong> <em>personbytes</em>) makes local coordination natural and direct.
+        </p>
+        <p>
+          When shared streams, weekly markets, clinics, or roads spill past that first circle, settlement-by-settlement bargaining runs into rising <strong>civic link costs</strong> (<strong>Ronald Coase</strong>). Keeping primary communities whole, neighbours externalize wider tasks upward tier by tier—avoiding both sliced watersheds and bloated mega-units that crush human carrying capacity.
+        </p>
+        <div class="jump-acts-row">
+          <button type="button" class="sb-pill" data-jump-act="0">▶ Act I: Cryptographic Trust</button>
+          <button type="button" class="sb-pill" data-jump-act="1">▶ Act II: Civic Link Cost</button>
+          <button type="button" class="sb-pill" data-jump-act="2">▶ Act III: Carrying Capacity</button>
+        </div>
+      </article>
+
+      <article class="essay-card">
+        <div class="eyebrow">Part 2 · Poisoned Valleys, the Standing-Army Dilemma &amp; Open Delimitation</div>
+        <h2>Disarming Map Capture With Universal Public Rules &amp; Verifiable Code</h2>
+        <p>
+          Inside a predefined state superstructure where apex power governs an entire land, contenders face a standing-army dilemma: even peaceful players race to game borders lest rivals shrink them first. Armies without guns—paid operatives and online trolls—try to inflate civic link costs artificially by turning shared valleys and groves into manufactured fears.
+        </p>
+        <p>
+          <strong>Open delimitation</strong> disarms that trap the way open cryptography creates trust among strangers: citizens debate <strong>universal public rules</strong> behind a veil of ignorance (never hand-drawn lines), a strict <strong>data firewall</strong> blocks votes and manufactured hatreds while collapsing coordinated troll floods into single verifiable physical facts, and deterministic open-source code lets anyone reproduce the exact same map.
+        </p>
+        <div class="jump-acts-row">
+          <button type="button" class="sb-pill" data-jump-act="3">▶ Act IV: Anti-Troll Firewall</button>
+          <button type="button" class="sb-pill" data-jump-act="4">▶ Act V: 4-Gate Isolation</button>
+          <button type="button" class="sb-pill" data-jump-act="6">▶ Act VII: Post-Freeze Seal</button>
+          <button type="button" class="sb-pill" data-jump-act="7">▶ Act VIII: All 36 States</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="ecosystem-section card" id="ecosystemCards" aria-label="Navigate to the full India Open Delimitation platform and author portfolio">
+      <div class="eyebrow">Explore the Complete Open Platform &amp; Research Ecosystem</div>
+      <h2>Inspect Live Village-Level Maps, Test Rules Yourself, or Explore Companion Visual Labs</h2>
+      <div class="ecosystem-grid">
+        <a class="eco-card" href="/india">
+          <div>
+            <div class="eyebrow" style="color:#86efac;">Platform Page 1 · Equal-Vote Constitutional Benchmark</div>
+            <h3>36-State Interactive GIS Workbench &amp; Live Rule Simulator</h3>
+            <p>
+              Inspect all 673,820 villages, towns, and municipal wards across all 36 Indian States &amp; UTs (1,213 PCs on Census 2011; 1,430 PCs at 2026 scale within ±10% parity), drag live rule weights in your browser, download GIS Shapefiles, and file 13-language public-hearing evidence.
+            </p>
+          </div>
+          <span class="eco-cta">Open Equal-Vote 36-State Portal (/india) →</span>
+        </a>
+
+        <a class="eco-card eco-bill" href="/bill-2026">
+          <div>
+            <div class="eyebrow" style="color:#fca5a5;">Platform Page 2 · Enacted 2026 Law Audit &amp; Anti-Rigging Shield</div>
+            <h3>2026 Bill (1971 × 1.5) Governance Maps &amp; 1971–2051 Animation</h3>
+            <p>
+              See how open rules keep every state ungerrymandered even under the enacted 824-PC / 6,188-AC ceiling (97.99% district continuity, 0 adjacent SC PC pairs), watch 80 years of vote-worth divergence (1971–2051), and compare India's ~8× scale deficit across 16 democracies.
+            </p>
+          </div>
+          <span class="eco-cta">Open 2026 Bill Maps &amp; Audit (/bill-2026) →</span>
+        </a>
+
+        <a class="eco-card eco-portfolio" href="https://amitportal.github.io" target="_blank" rel="noopener">
+          <div>
+            <div class="eyebrow" style="color:#fde68a;">Author Research Portfolio · Social Architecture &amp; Frugal Public AI</div>
+            <h3>Amit Kumar — Interactive Labs &amp; Open Democratic Infrastructure</h3>
+            <p>
+              Explore companion 3Blue1Brown interactive visual proofs on <strong>amitportal.github.io</strong>: the 3.28M-record Parliamentary Discourse Audit, Form20Former v2 booth-tally OCR, <code>india-erolls-unroll</code> electoral-roll forensics, and the 631,249-village CoRE Stack Atlas.
+            </p>
+          </div>
+          <span class="eco-cta">Visit amitportal.github.io ↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      India Open Delimitation (AGPL-3.0) ·
+      <a href="/india" style="color:#86efac;">Equal-Vote Maps</a> ·
+      <a href="/bill-2026" style="color:#fca5a5;">2026 Bill Audit</a> ·
+      <a href="https://amitportal.github.io" target="_blank" rel="noopener" style="color:#fde68a;">Amit Kumar (amitportal.github.io)</a> ·
+      <a href="https://osf.io/preprints/socarxiv/utwg3_v1" target="_blank" rel="noopener" style="color:#7dd3fc;">SocArXiv</a> ·
+      <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener" style="color:#7dd3fc;">Harvard Dataverse</a>
+    </div>
+    <div id="footerDigest">All 36 States &amp; Union Territories Verified · Zero Manual Line-Drawing</div>
+  </footer>
+</body>
+</html>

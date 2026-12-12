@@ -60,6 +60,7 @@ STATE_ORDER = (
 )
 SPA_ROUTE_RE = re.compile(r"^/(india|simulate|downloads|rules|audit|docket|state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?)/?$")
 BILL2026_ROUTE_RE = re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+|/[a-z0-9_-]+)?/?$")
+EXPLAINER_ROUTE_RE = re.compile(r"^/(what-is-a-constituency|constituency|explainer)/?$")
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")
 
 
@@ -284,6 +285,11 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     self._send_json({"states": []})
                 return
 
+            # 3Blue1Brown Visual Guide standalone page routes -> serve what-is-a-constituency.html with 200 OK
+            if EXPLAINER_ROUTE_RE.match(path):
+                self._send_file(web_dir / "what-is-a-constituency.html")
+                return
+
             # 2026 Bill (+50% / 2051 Freeze) standalone page routes -> serve bill-2026.html with 200 OK
             if BILL2026_ROUTE_RE.match(path):
                 self._send_file(web_dir / "bill-2026.html")
@@ -328,6 +334,7 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     locality_hint=str(payload.get("locality", "")),
                     source_url=str(payload.get("source_url", "")),
                 )
+                persist = bool(payload.get("persist", True))
                 state = res.get("state", "all-india")
                 stored = {
                     **payload,
@@ -338,27 +345,29 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     "summary_en": res.get("summary_en", ""),
                 }
                 if not res.get("accepted"):
-                    with sqlite3.connect(docket_db) as con:
-                        con.execute(
-                            "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
-                            (state, json.dumps(stored, ensure_ascii=False), res["status"], res["code"], res["reason"], res.get("fact_key")),
-                        )
+                    if persist:
+                        with sqlite3.connect(docket_db) as con:
+                            con.execute(
+                                "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
+                                (state, json.dumps(stored, ensure_ascii=False), res["status"], res["code"], res["reason"], res.get("fact_key")),
+                            )
                     self._send_json(res, status=422)
                     return
 
-                with sqlite3.connect(docket_db) as con:
-                    existing = con.execute(
-                        "SELECT COUNT(*) FROM claims WHERE state = ? AND fact_key = ? AND status NOT LIKE 'blocked%' AND status NOT LIKE 'rejected%'",
-                        (state, res["fact_key"]),
-                    ).fetchone()[0]
-                    if existing > 0:
-                        res["status"] = "deduplicated_existing_fact"
-                        res["duplicate_count"] = existing + 1
-                        res["reason"] = "Duplicate submission merged idempotently under the same canonical key (zero extra weight granted to coordinated floods)."
-                    con.execute(
-                        "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
-                        (state, json.dumps(stored, ensure_ascii=False), res["status"], "OK", res["reason"], res["fact_key"]),
-                    )
+                if persist:
+                    with sqlite3.connect(docket_db) as con:
+                        existing = con.execute(
+                            "SELECT COUNT(*) FROM claims WHERE state = ? AND fact_key = ? AND status NOT LIKE 'blocked%' AND status NOT LIKE 'rejected%'",
+                            (state, res["fact_key"]),
+                        ).fetchone()[0]
+                        if existing > 0:
+                            res["status"] = "deduplicated_existing_fact"
+                            res["duplicate_count"] = existing + 1
+                            res["reason"] = "Duplicate submission merged idempotently under the same canonical key (zero extra weight granted to coordinated floods)."
+                        con.execute(
+                            "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
+                            (state, json.dumps(stored, ensure_ascii=False), res["status"], "OK", res["reason"], res["fact_key"]),
+                        )
                 self._send_json(res, status=201)
                 return
 

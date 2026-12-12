@@ -14,6 +14,9 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/what-is-a-constituency", "destination": "/what-is-a-constituency.html" },
+    { "source": "/constituency", "destination": "/what-is-a-constituency.html" },
+    { "source": "/explainer", "destination": "/what-is-a-constituency.html" },
     { "source": "/bill-2026", "destination": "/bill-2026.html" },
     { "source": "/bill-2026/state/:state", "destination": "/bill-2026.html" },
     { "source": "/bill-2026/:section", "destination": "/bill-2026.html" },
