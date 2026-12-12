@@ -24,6 +24,7 @@ import math
 import os
 from pathlib import Path
 import re
+import time
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
@@ -35,6 +36,9 @@ WEB_DATA = ROOT / "web" / "data"
 HF_MODEL_REPO = "amitportal/india-delimitation-civic-slm"
 HF_DATASET_REPO = "amitportal/india-delimitation-civic-dataset"
 HF_DOCKET_REPO = "amitportal/india-delimitation-public-docket"
+# A distilled-classifier "partisan" guess blocks on its own only when it is at least this confident;
+# the deterministic multilingual firewall regex always blocks regardless of the model.
+ML_BLOCK_MIN_CONFIDENCE = 0.5
 TMP_DOCKET = Path("/tmp/iod_public_docket.jsonl")
 
 STATE_ORDER = (
@@ -313,10 +317,10 @@ def _resolve_places(text: str, state_hint: str = "", locality_hint: str = "") ->
     }
 
 
-def _infer_intent(text: str) -> tuple[str, float]:
+def _infer_intent(text: str) -> tuple[str, float, dict]:
     w = _get_weights()
     if not w:
-        return "boundary_or_rule_query", 0.5
+        return "boundary_or_rule_query", 0.5, {}
     vocab = w["vocab"]
     idf = w["idf"]
     classes = w["classes"]
@@ -337,7 +341,7 @@ def _infer_intent(text: str) -> tuple[str, float]:
                 if idx is not None:
                     tf[idx] += 1
     if not tf:
-        return "boundary_or_rule_query", 0.5
+        return "boundary_or_rule_query", 0.5, {}
     vec = {}
     norm_sq = 0.0
     for idx, cnt in tf.items():
@@ -361,7 +365,8 @@ def _infer_intent(text: str) -> tuple[str, float]:
     exps = [math.exp(s - max_s) for s in scores]
     tot = sum(exps)
     best_i = max(range(len(classes)), key=lambda i: exps[i])
-    return classes[best_i], round(exps[best_i] / tot, 4)
+    probs = {classes[i]: round(exps[i] / tot, 4) for i in range(len(classes))}
+    return classes[best_i], round(exps[best_i] / tot, 4), probs
 
 
 def _sim_hint(text: str) -> str:
@@ -396,7 +401,14 @@ def _parse_natural_submission(payload: dict) -> tuple[bool, dict]:
     lang = _detect_language(message)
     places = _resolve_places(message, str(payload.get("state", "")), str(payload.get("locality", "")))
     firewall_hit = bool(MULTILINGUAL_RIGGING_RE.search(message))
-    intent, conf = _infer_intent(message)
+    intent, conf, probs = _infer_intent(message)
+    review_flag = ""
+    # The deterministic firewall is authoritative. A low-confidence ML "partisan" guess alone must not
+    # silence a genuine physical fact or rule idea: route to the runner-up intent and flag for review.
+    if not firewall_hit and intent == "partisan_or_majoritarian_rigging" and conf < ML_BLOCK_MIN_CONFIDENCE and probs:
+        alt = max((k for k in probs if k != "partisan_or_majoritarian_rigging"), key=lambda k: probs[k])
+        intent, conf = alt, probs[alt]
+        review_flag = "ml_low_confidence_partisan_signal"
     if firewall_hit:
         intent = "partisan_or_majoritarian_rigging"
         conf = max(conf, 0.99)
@@ -449,6 +461,8 @@ def _parse_natural_submission(payload: dict) -> tuple[bool, dict]:
         "hf_model_url": f"https://huggingface.co/{HF_MODEL_REPO}",
         "hf_docket_url": f"https://huggingface.co/datasets/{HF_DOCKET_REPO}",
     }
+    if review_flag:
+        common["review_flag"] = review_flag
     if channel == "blocked_rigging_attempt":
         return False, {
             **common,
@@ -564,6 +578,30 @@ def _fetch_hf_docket_lines() -> list[dict]:
         except Exception:
             pass
     return list(reversed(items[-60:]))
+
+
+_LEDGER_CACHE: dict = {"items": None, "at": 0.0}
+
+
+def _cached_ledger(max_age_s: float = 60.0) -> list[dict]:
+    """Public ledger lines with a short in-memory cache (keeps POST latency low on Vercel)."""
+    now = time.time()
+    if _LEDGER_CACHE["items"] is None or now - float(_LEDGER_CACHE["at"]) > max_age_s:
+        _LEDGER_CACHE["items"] = _fetch_hf_docket_lines()
+        _LEDGER_CACHE["at"] = now
+    return list(_LEDGER_CACHE["items"] or [])
+
+
+def _count_existing_fact(state: str, fact_key: str) -> int:
+    """Count accepted ledger records sharing this idempotent merge key (blocked/rejected never count)."""
+    n = 0
+    for it in _cached_ledger():
+        st = str(it.get("status", ""))
+        if st.startswith("blocked") or st.startswith("rejected"):
+            continue
+        if it.get("fact_key") == fact_key and str(it.get("state", "all-india")) == state:
+            n += 1
+    return n
 
 
 def _append_public_ledger(entry: dict) -> bool:
@@ -735,6 +773,18 @@ class handler(BaseHTTPRequestHandler):
 
         if isinstance(payload, dict) and "message" in payload:
             ok, result = _parse_natural_submission(payload)
+            persist = bool(payload.get("persist", True))
+            if ok and result.get("fact_key"):
+                # Idempotent merge check (read-only for previews): same key => one record, zero extra weight.
+                existing = _count_existing_fact(result.get("state", "all-india"), result["fact_key"])
+                if existing > 0:
+                    result["status"] = "deduplicated_existing_fact"
+                    result["duplicate_count"] = existing + 1
+                    result["reason"] = (
+                        "Duplicate submission merged idempotently under the same canonical key "
+                        "(zero extra weight granted to coordinated floods)."
+                    )
+            result["preview"] = not persist
             ledger_entry = {
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "state": result.get("state", "all-india"),
@@ -750,8 +800,9 @@ class handler(BaseHTTPRequestHandler):
                 "fact_key": result.get("fact_key", ""),
                 "receipt_sha256": result.get("receipt_sha256", ""),
             }
-            if payload.get("persist", True) and result.get("receipt_sha256"):
+            if persist and result.get("receipt_sha256"):
                 result["persisted_to_hf_ledger"] = _append_public_ledger(ledger_entry)
+                _LEDGER_CACHE["items"] = None
             self._send_json(result, status=201 if ok else 422)
             return
 

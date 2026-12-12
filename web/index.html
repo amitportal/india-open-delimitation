@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/vendor/leaflet.css">
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/vendor/leaflet.js"></script>
+  <script defer src="/help.js"></script>
   <script defer src="/shp-export.js"></script>
   <script defer src="/simulator.js"></script>
   <script defer src="/app.js"></script>
@@ -21,6 +22,7 @@
       </div>
     </a>
     <div class="header-controls">
+      <button type="button" class="nav-help-btn" id="btnOpenHelp" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
       <button type="button" class="nav-btn" id="btnAllIndia">🇮🇳 All India (36)</button>
       <label class="pill-select">
         <span>State / UT</span>
@@ -73,6 +75,7 @@
       <a class="nav-link state-nav" data-section="audit" href="#audit">Fairness Audit</a>
       <a class="nav-link" id="navMethodology" href="#indiaMethodology">Methodology</a>
       <a class="nav-link" id="navPublicHearing" href="#docket">Public Hearing</a>
+      <a class="nav-pill" id="navHowItWorks" href="/how-it-works">How It Works &amp; What-If Lab</a>
       <a class="nav-pill" id="navVisualGuide" href="/what-is-a-constituency">▶ What Is a Constituency? (Visual Guide)</a>
       <a class="nav-pill nav-pill-bill2026" href="/bill-2026">⚠️ 2026 Bill (1971×1.5) Maps &amp; Audit →</a>
       <a class="nav-pill" href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
@@ -101,6 +104,7 @@
           <span class="badge badge-sc">Zero Manual Line-Drawing</span>
           <span class="badge badge-esre">8 Protected Remote Frontiers</span>
           <a href="/what-is-a-constituency" class="btn-dl secondary">▶ Interactive Visual Guide (8 Acts)</a>
+          <a href="/how-it-works" class="btn-dl secondary">How It Works &amp; What-If Lab (Plain Language)</a>
           <a href="#indiaMethodology" class="btn-dl secondary">How Boundaries Are Computed ↓</a>
           <a href="#docket" class="btn-dl primary" id="heroJumpHearing">Submit Feedback in Your Language ↓</a>
         </div>
@@ -137,7 +141,7 @@
         <div class="kpi"><div class="kpi-label">Lok Sabha (Current → Proposed)</div><div class="kpi-val" id="indKpiPc">—</div><div class="kpi-note" id="indKpiPcNote">Current 543 frozen on 1971 Census</div></div>
         <div class="kpi"><div class="kpi-label">State Assemblies (Current → Proposed)</div><div class="kpi-val" id="indKpiAc">—</div><div class="kpi-note" id="indKpiAcNote">Current 4,123 elected MLAs</div></div>
         <div class="kpi"><div class="kpi-label">National Verification Coverage</div><div class="kpi-val" id="indKpiSolved">36 / 36 States &amp; UTs</div><div class="kpi-note" id="indKpiSolvedNote">1.21B residents (100%) · 782 districts</div></div>
-        <div class="kpi"><div class="kpi-label">People per Parliamentary Seat</div><div class="kpi-val" id="indKpiPcQuota">—</div><div class="kpi-note" id="indKpiAcQuota">—</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="quota">People per Parliamentary Seat</div><div class="kpi-val" id="indKpiPcQuota">—</div><div class="kpi-note" id="indKpiAcQuota">—</div></div>
         <div class="kpi"><div class="kpi-label">Constitutional Safeguard</div><div class="kpi-val" id="indKpiRatio">5 ACs / PC</div><div class="kpi-note">Public rules · Open source · Auditable</div></div>
       </section>
 
@@ -148,15 +152,16 @@
               <button type="button" data-vintage="2011" class="active">Census 2011</button>
               <button type="button" data-vintage="2026">2026 Projected</button>
             </div>
+            <span class="help-anchor" data-help="vintage"></span>
 
-            <label class="range-inline" title="Target residents per Assembly Constituency">
-              <span>Assembly Target</span>
+            <label class="range-inline">
+              <span data-help="ac_target">Assembly Target</span>
               <input type="range" id="indAcTarget" min="120000" max="320000" step="10000" value="200000">
               <strong id="indAcTargetVal">2.00L</strong>
             </label>
 
             <label class="pill-select small">
-              <span>ACs / PC</span>
+              <span data-help="pc_ratio">ACs / PC</span>
               <select id="indPcRatio">
                 <option value="4">4 ACs / PC</option>
                 <option value="5" selected>5 ACs / PC (Default)</option>
@@ -166,7 +171,7 @@
             </label>
 
             <label class="pill-select small">
-              <span>Color</span>
+              <span data-help="seat_shift">Color</span>
               <select id="indColorMode">
                 <option value="pc_delta" selected>Parliamentary Seat Shift</option>
                 <option value="density">Population Density</option>
@@ -255,6 +260,7 @@
             </p>
           </div>
           <div class="hero-badges">
+            <a href="/how-it-works" class="btn-dl secondary">Plain-Language Explainer &amp; What-If Lab →</a>
             <a href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener" class="btn-dl primary">Read Full Paper (PDF) →</a>
             <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener" class="btn-dl">Harvard Dataverse Archive →</a>
           </div>
@@ -350,11 +356,11 @@
 
       <section class="kpi-strip" id="kpiStrip">
         <div class="kpi"><div class="kpi-label" id="kpiPopLbl">Census 2011 Population</div><div class="kpi-val" id="kpiPop">—</div><div class="kpi-note" id="kpiPopNote">Every resident counted across all tiers</div></div>
-        <div class="kpi"><div class="kpi-label">Districts (Current → Proposed)</div><div class="kpi-val" id="kpiDist">—</div><div class="kpi-note" id="kpiDistNote">—</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="district_tier">Districts (Current → Proposed)</div><div class="kpi-val" id="kpiDist">—</div><div class="kpi-note" id="kpiDistNote">—</div></div>
         <div class="kpi"><div class="kpi-label">Assembly Seats (Current → Proposed)</div><div class="kpi-val" id="kpiAc">—</div><div class="kpi-note" id="kpiAcNote">—</div></div>
         <div class="kpi"><div class="kpi-label">Parliament Seats (Current → Proposed)</div><div class="kpi-val" id="kpiPc">—</div><div class="kpi-note" id="kpiPcNote">—</div></div>
-        <div class="kpi"><div class="kpi-label">Statutory Reservations (Post-Freeze)</div><div class="kpi-val" id="kpiRes">—</div><div class="kpi-note" id="kpiResNote">—</div></div>
-        <div class="kpi"><div class="kpi-label">Impartiality Audit</div><div class="kpi-val" id="kpiEns">—</div><div class="kpi-note" id="kpiEnsNote">Neutral ensemble &amp; anti-cracking certified</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="reservation">Statutory Reservations (Post-Freeze)</div><div class="kpi-val" id="kpiRes">—</div><div class="kpi-note" id="kpiResNote">—</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="recom">Impartiality Audit</div><div class="kpi-val" id="kpiEns">—</div><div class="kpi-note" id="kpiEnsNote">Neutral ensemble &amp; anti-cracking certified</div></div>
       </section>
 
       <!-- Live Simulation Active Banner -->
@@ -376,9 +382,10 @@
               <button type="button" data-tier="pc">Parliament (PC)</button>
               <button type="button" data-tier="district">Districts</button>
             </div>
+            <span class="help-anchor" data-help="tier"></span>
 
             <label class="pill-select small" id="compareWrap">
-              <span>Compare</span>
+              <span data-help="compare_mode">Compare</span>
               <select id="compareMode">
                 <option value="overlay" selected>Overlay Current Borders</option>
                 <option value="swipe">Swipe Split (Current | Proposed)</option>
@@ -406,7 +413,7 @@
             </label>
 
             <label class="pill-select small" id="colorWrap">
-              <span>Color By</span>
+              <span data-help="color_by">Color By</span>
               <select id="colorMode">
                 <option value="deviation">Population Equality (±10%)</option>
                 <option value="reservation">Reservations (ST / SC / General)</option>
@@ -417,9 +424,9 @@
 
           <div class="toolbar sub-toolbar">
             <label class="toggle"><input type="checkbox" id="chkGoogleLabels"> Place Labels on Top</label>
-            <label class="toggle deep-only"><input type="checkbox" id="chkBoundaries" checked> "Why This Boundary?" Lines</label>
-            <label class="toggle deep-only"><input type="checkbox" id="chkRivers"> Rivers &amp; Watersheds</label>
-            <label class="toggle deep-only"><input type="checkbox" id="chkForests"> Protected Wildlife Areas</label>
+            <label class="toggle deep-only" data-help="why_lines"><input type="checkbox" id="chkBoundaries" checked> "Why This Boundary?" Lines</label>
+            <label class="toggle deep-only" data-help="rivers_layer"><input type="checkbox" id="chkRivers"> Rivers &amp; Watersheds</label>
+            <label class="toggle deep-only" data-help="forests_layer"><input type="checkbox" id="chkForests"> Protected Wildlife Areas</label>
             <label class="toggle"><input type="checkbox" id="chkHollow"> Outlines Only</label>
             <label class="range-inline">
               <span>Fill</span>
@@ -501,15 +508,23 @@
           </div>
         </div>
 
+        <div class="howto-strip" aria-label="How to use the simulator">
+          <span><span class="step-n">1</span>Change one rule below</span>
+          <span><span class="step-n">2</span>Press <b>Recompute Boundaries Live</b></span>
+          <span><span class="step-n">3</span>Compare colours &amp; the numbers that appear</span>
+          <span><span class="step-n">4</span><b>Return to Verified Plan</b> to undo</span>
+          <a href="/how-it-works#lab">Want to see one school, canal or migration change instead? Try the What-If Lab →</a>
+        </div>
+
         <div class="sim-grid">
           <div class="sim-group">
             <div class="dl-title">1. Equal Representation &amp; Rotation</div>
             <label class="sim-field">
-              <span>Assembly Target Population: <strong id="simAcTargetVal">2,00,000</strong></span>
+              <span data-help="ac_target">Assembly Target Population: <strong id="simAcTargetVal">2,00,000</strong></span>
               <input type="range" id="simAcTarget" min="120000" max="300000" step="10000" value="200000">
             </label>
             <label class="sim-field">
-              <span>Assembly Seats per Parliament Seat</span>
+              <span data-help="pc_ratio">Assembly Seats per Parliament Seat</span>
               <select id="simPcRatio">
                 <option value="4">4 ACs per PC</option>
                 <option value="5" selected>5 ACs per PC (Default)</option>
@@ -517,11 +532,11 @@
               </select>
             </label>
             <label class="sim-field">
-              <span>Max Population Deviation: <strong id="simMaxDevVal">±10%</strong></span>
+              <span data-help="deviation">Max Population Deviation: <strong id="simMaxDevVal">±10%</strong></span>
               <input type="range" id="simMaxDev" min="5" max="15" step="1" value="10">
             </label>
             <label class="sim-field">
-              <span>Women's One-Third Reservation Rotation</span>
+              <span data-help="women_rotation">Women's One-Third Reservation Rotation</span>
               <select id="simWomenCycle">
                 <option value="1" selected>Election Cycle 1 (First 1/3 Rotation)</option>
                 <option value="2">Election Cycle 2 (Second 1/3 Rotation)</option>
@@ -533,19 +548,19 @@
           <div class="sim-group">
             <div class="dl-title">2. Governance Priorities (Applied Uniformly)</div>
             <label class="sim-field">
-              <span>Population Equality Weight: <strong id="wPopVal">40</strong></span>
+              <span data-help="w_pop">Population Equality Weight: <strong id="wPopVal">40</strong></span>
               <input type="range" id="wPop" min="10" max="80" value="40">
             </label>
             <label class="sim-field">
-              <span>Keep Panchayats &amp; Talukas Whole: <strong id="wGpVal">25</strong></span>
+              <span data-help="w_gp">Keep Panchayats &amp; Talukas Whole: <strong id="wGpVal">25</strong></span>
               <input type="range" id="wGp" min="0" max="50" value="25">
             </label>
             <label class="sim-field">
-              <span>Follow Rivers, Ridges &amp; Forests: <strong id="wBarVal">20</strong></span>
+              <span data-help="w_bar">Follow Rivers, Ridges &amp; Forests: <strong id="wBarVal">20</strong></span>
               <input type="range" id="wBar" min="0" max="50" value="20">
             </label>
             <label class="sim-field">
-              <span>Shared Canals, Roads &amp; Civic Life: <strong id="wCohVal">15</strong></span>
+              <span data-help="w_coh">Shared Canals, Roads &amp; Civic Life: <strong id="wCohVal">15</strong></span>
               <input type="range" id="wCoh" min="0" max="40" value="15">
             </label>
           </div>
@@ -553,7 +568,7 @@
           <div class="sim-group">
             <div class="dl-title">3. Remote &amp; Sparse Frontier Protection</div>
             <label class="sim-field">
-              <span>Remote-Region Exception Policy</span>
+              <span data-help="esre">Remote-Region Exception Policy</span>
               <select id="simEsreMode">
                 <option value="standard" selected>Objective Physical Proof (4-Metric Gate)</option>
                 <option value="strict">Stricter Frontier Proof (Density ≤15, Travel ≥210m)</option>
@@ -561,15 +576,15 @@
               </select>
             </label>
             <label class="sim-field">
-              <span>Max Population Density: <strong id="simEsreDensVal">25 /km²</strong></span>
+              <span data-help="esre_density">Max Population Density: <strong id="simEsreDensVal">25 /km²</strong></span>
               <input type="range" id="simEsreDens" min="10" max="60" step="5" value="25">
             </label>
             <label class="sim-field">
-              <span>Min Worst-Season Travel Time: <strong id="simEsreTravVal">180 min</strong></span>
+              <span data-help="esre_travel">Min Worst-Season Travel Time: <strong id="simEsreTravVal">180 min</strong></span>
               <input type="range" id="simEsreTrav" min="120" max="240" step="15" value="180">
             </label>
             <label class="sim-field">
-              <span>Min Natural Barrier Share: <strong id="simEsreBarVal">70%</strong></span>
+              <span data-help="esre_barrier">Min Natural Barrier Share: <strong id="simEsreBarVal">70%</strong></span>
               <input type="range" id="simEsreBar" min="40" max="90" step="5" value="70">
             </label>
           </div>
@@ -639,11 +654,11 @@
       <section id="audit" class="section-block two-col deep-only">
         <div class="card">
           <div class="eyebrow">Objective Protection for Isolated Regions · Blocking Pocket-District Abuse</div>
-          <h2>Remote Sparse-Region Exception Audit</h2>
+          <h2 data-help="esre">Remote Sparse-Region Exception Audit</h2>
           <p class="muted">An under-populated region receives its own Assembly seat only when objective population sparsity, frontier terrain, worst-season travel isolation (≥180 min), natural boundary barriers (≥70%), and risk of electoral domination by outsiders (≥65%) are all proved together—preventing executives from carving fake pocket districts.</p>
           <div class="table-wrap tall">
             <table class="audit-table">
-              <thead><tr><th>District</th><th>Pop.</th><th>Density</th><th>Worst Travel</th><th>Barrier</th><th>Decision</th></tr></thead>
+              <thead><tr><th>District</th><th>Pop.</th><th data-help="esre_density">Density</th><th data-help="esre_travel">Worst Travel</th><th data-help="esre_barrier">Barrier</th><th>Decision</th></tr></thead>
               <tbody id="esreTableBody"></tbody>
             </table>
           </div>
@@ -651,11 +666,11 @@
 
         <div class="card">
           <div class="eyebrow">Geographic Continuity &amp; Anti-Cracking Impartiality Verification</div>
-          <h2>District Overlap &amp; Neutral Ensemble Audit</h2>
+          <h2 data-help="recom">District Overlap &amp; Neutral Ensemble Audit</h2>
           <div id="ensembleBox" class="ensemble-grid"></div>
           <div class="table-wrap tall">
             <table class="audit-table">
-              <thead><tr><th>District</th><th>Seats</th><th>Current → Proposed Pop</th><th>Area Overlap</th><th>Border Retained</th></tr></thead>
+              <thead><tr><th>District</th><th>Seats</th><th>Current → Proposed Pop</th><th data-help="iou">Area Overlap</th><th data-help="border_retained">Border Retained</th></tr></thead>
               <tbody id="distTableBody"></tbody>
             </table>
           </div>
@@ -673,6 +688,47 @@
           Our open civic language model parses your submission into structured local evidence, universal rule feedback, or a boundary question—while our <strong>Constitutional Anti-Rigging Firewall</strong> blocks partisan, incumbent, majoritarian, or vote-bank manipulation and deduplicates coordinated floods.
         </p>
 
+        <details class="hearing-guide" id="hearingGuide">
+          <summary><span>💬 What can I say here, what gets blocked, and how are duplicates counted?</span><span class="hg-open">Show guide</span></summary>
+          <div class="hg-grid">
+            <div class="hg-card ok">
+              <div class="hg-title">✅ Local facts about the land (changes the map's inputs)</div>
+              <ul>
+                <li><b>Bridge</b> — “A new all-weather bridge over the Kosi links Supaul and … since March.”</li>
+                <li><b>Ferry</b> — “A government ferry runs all year between … ghat and … jetty.”</li>
+                <li><b>Seasonal closure</b> — “The road to … is shut by landslides from July to October.”</li>
+                <li><b>Shared canal / grazing land</b> — “These 6 villages take water from the same canal.”</li>
+                <li><b>Shared hospital, school or mandi</b> — “Villagers of … go to the CHC and mandi at …, not …”</li>
+                <li><b>Split panchayat / enclave</b> — “Our GP's villages are shown in two different blocks.”</li>
+              </ul>
+            </div>
+            <div class="hg-card">
+              <div class="hg-title">📜 Rule ideas &amp; ❓ questions</div>
+              <ul>
+                <li><b>Rule ideas</b> apply to <em>every</em> village in the state, e.g. “Use ±5% instead of ±10%” or “Give monsoon travel time more weight in hill districts.” You can test them right away in the simulator.</li>
+                <li><b>Questions</b>, e.g. “Why is our town in a different seat from our block?” get an explanation of the rule that decided it.</li>
+              </ul>
+              <div class="hg-title" style="margin-top:8px;">⛔ Always blocked</div>
+              <ul>
+                <li>Naming a party, candidate, MLA/MP or “vote bank”.</li>
+                <li>Grouping or splitting people by religion or caste.</li>
+                <li>Asking to move a specific ward into a specific seat, or to create a district/seat for your area.</li>
+              </ul>
+            </div>
+            <div class="hg-card">
+              <div class="hg-title">🔁 When are two submissions “the same”?</div>
+              <p>Each accepted submission gets a <b>merge key</b>:</p>
+              <div class="hg-key">type of fact · state · up to 2 places named</div>
+              <ul>
+                <li><b>Same key = one record.</b> A bridge report in Hindi and the same report in English merge. 1,000 copies still count once.</li>
+                <li><b>Different</b> if the type differs (bridge vs ferry), the place differs (Supaul vs Saharsa) or the state differs. Rule ideas merge by topic (e.g. all “tighter equality” ideas in Bihar).</li>
+                <li><b>Tip:</b> always name the official village/district — in English letters in the Place box if you write in another script (place names are matched in English spelling today). If no place is recognised, your fact is filed under the whole state and may merge with other unnamed facts.</li>
+              </ul>
+              <p style="margin-top:6px;">Press <b>Preview</b> to see your key before submitting. <a href="/how-it-works#hearing">Full guide →</a></p>
+            </div>
+          </div>
+        </details>
+
         <div class="sample-chips" id="civicSampleChips" aria-label="Example multilingual citizen submissions">
           <button type="button" class="chip-btn" data-sample="hi_bridge">हिन्दी · Bridge Fact</button>
           <button type="button" class="chip-btn" data-sample="ta_hospital">தமிழ் · Hospital/School</button>
@@ -683,23 +739,24 @@
         </div>
 
         <form id="civicHearingForm" class="docket-form">
-          <label>Your Grievance, Local Observation, Question, or Rule Feedback (Any Indian Language or English)
+          <label><span data-help="hearing_message">Your Grievance, Local Observation, Question, or Rule Feedback (Any Indian Language or English)</span>
             <textarea id="civicMessage" rows="3" placeholder="Example: Our village and the neighbouring block now share a permanent river bridge and daily government hospital, or: Tighten population equality to ±5% statewide..." required></textarea>
           </label>
           <div class="form-row">
-            <label>State / UT (Optional — auto-detected if mentioned)
+            <label><span data-help="hearing_state">State / UT (Optional — auto-detected if mentioned)</span>
               <select id="civicStateSelect">
                 <option value="">Auto-detect from message</option>
               </select>
             </label>
-            <label>Village, Town, District, or Constituency (Optional)
+            <label><span data-help="hearing_locality">Village, Town, District, or Constituency (Recommended — English letters)</span>
               <input type="text" id="civicLocality" placeholder="e.g., Supaul, Palani, Chamoli, Kuttanad">
             </label>
           </div>
-          <label>Public Reference Link (Optional — news report, PWD/NHAI notice, government portal)
+          <label><span data-help="hearing_link">Public Reference Link (Optional — news report, PWD/NHAI notice, government portal)</span>
             <input type="url" id="civicSourceUrl" placeholder="https://...">
           </label>
           <div class="form-actions">
+            <button type="button" class="btn-dl" id="btnPreviewCivic" title="See how your text is understood and whether it would merge with an existing record — nothing is saved">👁 Preview (not submitted)</button>
             <button type="submit" class="btn-primary" id="btnSubmitCivic">Parse &amp; Submit to Public Hearing</button>
             <span id="docketStatus" class="status-pill"></span>
           </div>
@@ -723,7 +780,7 @@
         <div class="eyebrow">Transparent, Tamper-Evident Public Record · Zero Secret Deletions</div>
         <h2>Live Public Hearing Ledger</h2>
         <p class="muted" style="margin-bottom:10px;">
-          Every screened submission is logged openly with its language, matched geography, constitutional classification, and cryptographic receipt. Duplicate coordinated filings are merged into a single factual record so mobs and party machines cannot overwhelm honest local voices.
+          Every screened submission is logged openly with its language, matched geography, constitutional classification, and cryptographic receipt. Duplicate coordinated filings are merged into a single factual record so mobs and party machines cannot overwhelm honest local voices. Records below are grouped by their <span data-help="fact_key">merge key</span>.
         </p>
         <div id="docketList" class="docket-list">
           <p class="muted">Loading public hearing ledger...</p>

@@ -93,3 +93,49 @@ def test_anti_rigging_firewall_blocks_all_manipulation_attempts(rigging_text: st
     assert res["status"] == "blocked_anti_rigging"
     assert res["channel"] == "blocked_rigging_attempt"
     assert res["code"] == "ANTI_RIGGING_FIREWALL"
+
+
+@pytest.mark.parametrize(
+    "text,exp_intent",
+    [
+        # Genuine physical facts / rule ideas that the distilled head alone used to mis-flag as "partisan"
+        ("The road from Joshimath to Malari in Chamoli is shut by snow from December to March.", None),
+        ("Herders of these five villages in Kutch use the same Banni grassland for grazing.", None),
+        ("Make seats more equal, 5 percent, Kerala", None),
+    ],
+)
+def test_low_confidence_ml_partisan_guess_does_not_block_genuine_submissions(text: str, exp_intent: str | None) -> None:
+    res = parse_citizen_submission(text)
+    assert res["accepted"] is True
+    assert res["intent"] != "partisan_or_majoritarian_rigging"
+    assert res.get("review_flag") == "ml_low_confidence_partisan_signal"
+
+
+def test_confident_ml_partisan_guess_still_blocks_without_regex_hit() -> None:
+    # No deterministic-regex keyword, but the classifier is confident (> 0.5): must stay blocked.
+    res = parse_citizen_submission("Put all Muslim majority wards in one seat.")
+    assert res["accepted"] is False
+    assert res["code"] == "ANTI_RIGGING_FIREWALL"
+
+
+def test_api_and_package_parsers_agree_on_merge_keys() -> None:
+    """The zero-dependency Vercel API mirror must compute the same idempotent merge keys as the package."""
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("api_index_mirror", Path("api/index.py"))
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    samples = [
+        ("सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है।", "bihar", "Supaul"),
+        ("A new all-weather road bridge over the Kosi river in Supaul district is now open.", "", ""),
+        ("Tighten population equality to ±5% statewide in Kerala", "", ""),
+        ("The road from Joshimath to Malari in Chamoli is shut by snow from December to March.", "", ""),
+        ("Move these wards into our ruling party MLA's stronghold so our vote bank wins easily.", "", ""),
+    ]
+    for text, st, loc in samples:
+        pkg = parse_citizen_submission(text, state_hint=st, locality_hint=loc)
+        _, api = mod._parse_natural_submission({"message": text, "state": st, "locality": loc})
+        assert pkg["fact_key"] == api["fact_key"], text
+        assert pkg["accepted"] == api["accepted"], text

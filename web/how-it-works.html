@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How It Works — Inputs, Bonds, Seats &amp; What-If Lab · India Open Delimitation</title>
+  <meta name="description" content="Plain-language explainer: what goes into India Open Delimitation, what decides who shares a constituency, how district lines and markets shape seats, a What-If Lab (move a school, build a canal, migration), and how the Public Hearing counts submissions.">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/help.js"></script>
+  <script defer src="/whatif-engine.js"></script>
+  <script defer src="/how-it-works.js"></script>
+</head>
+<body class="hiw-page">
+  <header class="topbar">
+    <a class="brand-wrap brand-link" href="/india">
+      <div class="brand-mark">IOD</div>
+      <div>
+        <div class="brand-title">India Open Delimitation</div>
+        <div class="brand-sub">How It Works · Plain-language explainer &amp; What-If Lab</div>
+      </div>
+    </a>
+    <div class="header-controls">
+      <button type="button" class="nav-help-btn" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
+      <a class="nav-link" href="/india">← Main Portal (Maps)</a>
+      <a class="nav-link" href="#lab">What-If Lab</a>
+      <a class="nav-link" href="#hearing">Public Hearing Guide</a>
+      <a class="nav-pill" href="/what-is-a-constituency">▶ Visual Guide (8 Acts)</a>
+      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-strip card hiw-hero">
+      <div>
+        <div class="eyebrow">How It Works · For Citizens, Journalists, Panchayats &amp; Parties Alike</div>
+        <h1 class="hero-title">Who ends up in the same constituency — and why?</h1>
+        <p class="muted" style="margin-bottom:6px;max-width:980px;">
+          No person draws these lines. People agree on <strong>public rules</strong>; software applies them the same way to every village.
+          This page explains, step by step and in plain words, <strong>what the software looks at</strong>, <strong>what it is forbidden to look at</strong>,
+          <strong>how much each factor matters</strong>, and <strong>what would change</strong> if a school moved, a canal or bridge was built, or families migrated.
+        </p>
+        <p class="muted" style="margin:0;max-width:980px;">Hover or tap any <span class="help-dot" aria-hidden="true" style="pointer-events:none;">i</span> for a short explanation, or press <strong>? Help</strong> for guides and a glossary.</p>
+      </div>
+      <nav class="hiw-toc" aria-label="On this page">
+        <a href="#start"><span>1</span>The starting point</a>
+        <a href="#inputs"><span>2</span>What goes in</a>
+        <a href="#who"><span>3</span>Who ends up together</a>
+        <a href="#districts"><span>4</span>Seats, districts &amp; markets</a>
+        <a href="#lab"><span>5</span>What-If Lab</a>
+        <a href="#moving"><span>6</span>When people move</a>
+        <a href="#hearing"><span>7</span>Public Hearing</a>
+        <a href="#glossary"><span>8</span>Glossary</a>
+      </nav>
+    </section>
+
+    <!-- ============ 1. STARTING POINT ============ -->
+    <section id="start" class="section-block card hiw-section">
+      <div class="eyebrow">1 · The starting point</div>
+      <h2>From villages to seats in 8 steps</h2>
+      <p class="muted">Click a step to read what happens, what decides it, and what people can change.</p>
+      <div class="pipe-steps" id="pipeSteps" role="tablist" aria-label="Pipeline steps"></div>
+      <div class="pipe-detail" id="pipeDetail" role="tabpanel" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ 2. INPUTS ============ -->
+    <section id="inputs" class="section-block card hiw-section">
+      <div class="eyebrow">2 · What goes in — and what never does</div>
+      <h2>The software only sees land, people-counts, administration and public services</h2>
+      <div class="inputs-3col">
+        <div class="in-col ok">
+          <div class="in-head">✅ Used to draw the lines</div>
+          <ul>
+            <li><b>How many people live in each village or ward</b> (Census headcount)</li>
+            <li><b>Village &amp; ward boundaries</b> — the building blocks</li>
+            <li><b>Districts, talukas, Gram Panchayats</b> (LGD)</li>
+            <li><b>Rivers, canals, river basins</b> (CWC India-WRIS)</li>
+            <li><b>Hills, ridges, passes</b> (15 m terrain model)</li>
+            <li><b>Protected forests, coastal &amp; eco-sensitive zones</b></li>
+            <li><b>Roads, highways, railways, bridges, ferries</b></li>
+            <li><b>Public mandis, hospitals, senior-secondary schools</b></li>
+            <li><b>Grazing (livestock census), mining belts, Scheduled Areas</b></li>
+          </ul>
+        </div>
+        <div class="in-col lock">
+          <div class="in-head">🔒 Opened only after lines are frozen</div>
+          <ul>
+            <li><b>SC and ST population counts</b> — used only to decide <em>which</em> finished seats are reserved, never to draw them.</li>
+          </ul>
+          <p class="in-note">The finished map is fingerprinted (<span data-help="freeze">SHA-256 freeze</span>) before this data is unsealed, so nobody can shape a seat around who will get a reservation.</p>
+        </div>
+        <div class="in-col no">
+          <div class="in-head">⛔ Never allowed in</div>
+          <ul>
+            <li>Election results, booth-wise (Form 20) votes, party vote shares, turnout, margins</li>
+            <li>Voter rolls, candidates', MLAs' or MPs' addresses</li>
+            <li>Religion and non-statutory caste data</li>
+            <li>Self-reported village surveys that could be gamed</li>
+          </ul>
+          <p class="in-note">The <span data-help="firewall">data firewall</span> rejects any column with these words before the solver runs.</p>
+        </div>
+      </div>
+
+      <h3 class="hiw-h3">Each input's job — and roughly how much it matters</h3>
+      <div class="table-wrap hiw-table">
+        <table>
+          <thead><tr><th>Input</th><th>What it decides</th><th>Kind of rule</th><th>Weight in the score</th></tr></thead>
+          <tbody>
+            <tr><td>Population of each village / ward</td><td>How many seats a state and district get; every seat within ±10% of average</td><td><span class="kind hard">Must</span></td><td>Hard limit + 40 (imbalance)</td></tr>
+            <tr><td>Village / ward boundaries</td><td>The smallest pieces; never split</td><td><span class="kind hard">Must</span></td><td>—</td></tr>
+            <tr><td>Neighbours (shared border)</td><td>Every seat must be one connected piece</td><td><span class="kind hard">Must</span></td><td>—</td></tr>
+            <tr><td>District lines</td><td>An Assembly seat sits fully inside one district</td><td><span class="kind hard">Must</span></td><td>—</td></tr>
+            <tr><td>Gram Panchayats</td><td>Keep a GP's villages in the same seat</td><td><span class="kind pref">Prefer</span></td><td>18 per split</td></tr>
+            <tr><td>Talukas / tehsils</td><td>Keep a taluka in as few seats as possible</td><td><span class="kind pref">Prefer</span></td><td>6 per split</td></tr>
+            <tr><td>Shared mandi, hospital, school; canals; grazing; roads</td><td>The <span data-help="bond">bond</span> between neighbours — cutting it costs points</td><td><span class="kind pref">Prefer</span></td><td>10 × bonds cut</td></tr>
+            <tr><td>Unbridged rivers, ridges, passes, protected cores</td><td>A <span data-help="barrier">barrier</span> — a line along it earns points back</td><td><span class="kind pref">Prefer</span></td><td>−8 × barriers followed</td></tr>
+            <tr><td>Distances inside a seat</td><td>Compact seats, short trips to the centre</td><td><span class="kind pref">Prefer</span></td><td>5 × travel spread</td></tr>
+            <tr><td>Remote frontier tests</td><td>Whether a very remote area may keep an under-sized seat (<span data-help="esre">4 tests</span>)</td><td><span class="kind hard">Must (all 4)</span></td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hiw-note"><b>“Must”</b> rules can never be broken. <b>“Prefer”</b> rules are traded against each other using the published weights in <code>spec/rules-india-v1.yaml</code>; the map with the lowest total <span data-help="objective_j">score J</span> that obeys every “must” wins.</p>
+    </section>
+
+    <!-- ============ 3. WHO ENDS UP TOGETHER ============ -->
+    <section id="who" class="section-block card hiw-section">
+      <div class="eyebrow">3 · Who ends up in the same constituency?</div>
+      <h2>Every pair of neighbouring villages has a bond and maybe a barrier</h2>
+      <div class="who-explain">
+        <div>
+          <p class="muted">Think of the state as a big net. Every village is a knot, and every pair of neighbouring villages is tied by a string:</p>
+          <ul class="hiw-list">
+            <li><b>Thick string (strong bond)</b> when they share a panchayat, a mandi, a hospital, a school, canal water, grazing land or a quick road. Cutting it is expensive.</li>
+            <li><b>Weak string (barrier)</b> when a river without a bridge, a steep ridge, a pass or a protected forest already separates them. Cutting there is cheap — it even earns a small bonus.</li>
+          </ul>
+          <p class="muted">The software cuts the net into pieces of equal population (the “must” rule) while cutting as little thick string as possible. That is why people who share daily life usually land in the same seat — and why lines tend to follow rivers and ridges.</p>
+          <p class="muted"><b>Hub &amp; hinterland:</b> a village and the town where it sells crops and visits the hospital get an extra bond, so a market town is not cut off from the villages that depend on it (“no market-town donuts”).</p>
+        </div>
+        <div class="weights-card">
+          <div class="dl-title">The six published costs in the score <span data-help="objective_j"></span></div>
+          <div id="weightsChart" class="weights-chart"></div>
+          <p class="hiw-note" style="margin-top:6px;">Lower total is better. Shared things are also weighted by who governs them (<span data-help="seventh_schedule">Seventh Schedule</span>): canals, markets and hospitals count 3× for Assembly seats; railways and national highways count more for Parliament seats.</p>
+        </div>
+      </div>
+
+      <h3 class="hiw-h3" id="bondCalc">Bond Calculator — try two neighbouring villages</h3>
+      <p class="muted">This uses the exact same formula as the real pipeline (<code>compute_edge_governance_cost</code>). Pick a preset or tick what the two villages share.</p>
+      <div class="preset-row" id="bondPresets"></div>
+      <div class="bond-grid">
+        <form class="bond-inputs" id="bondForm" onsubmit="return false;">
+          <fieldset>
+            <legend>What they share</legend>
+            <label class="toggle"><input type="checkbox" name="same_gp"> Same Gram Panchayat <span data-help="gp"></span></label>
+            <label class="toggle"><input type="checkbox" name="same_subdistrict"> Same taluka / tehsil <span data-help="taluka"></span></label>
+            <label class="toggle"><input type="checkbox" name="shared_apmc_catchment"> Same nearest mandi (market)</label>
+            <label class="toggle"><input type="checkbox" name="shared_health_catchment"> Same nearest hospital / CHC</label>
+            <label class="toggle"><input type="checkbox" name="shared_school_catchment"> Same nearest senior-secondary school</label>
+            <label class="toggle"><input type="checkbox" name="hub_hinterland_link"> One is the market town of the other <span data-help="hub_hinterland"></span></label>
+            <label class="toggle"><input type="checkbox" name="shared_nh_corridor"> Both on a national highway</label>
+            <label class="toggle"><input type="checkbox" name="shared_rail_corridor"> Both on a railway line</label>
+            <label class="toggle"><input type="checkbox" name="same_wris_subbasin"> Same river sub-basin</label>
+          </fieldset>
+          <fieldset>
+            <legend>Farming &amp; land</legend>
+            <label class="sim-field"><span>Village A water</span>
+              <select name="irrA"><option value="0.78">Canal-irrigated</option><option value="0.58">River plain</option><option value="0.38" selected>Ordinary farmland</option><option value="0.15">Hills / dry</option><option value="0.05">Town</option></select>
+            </label>
+            <label class="sim-field"><span>Village B water</span>
+              <select name="irrB"><option value="0.78">Canal-irrigated</option><option value="0.58">River plain</option><option value="0.38" selected>Ordinary farmland</option><option value="0.15">Hills / dry</option><option value="0.05">Town</option></select>
+            </label>
+            <label class="sim-field"><span>Grazing land share (both): <strong id="bondPastVal">10%</strong></span><input type="range" name="pastoral" min="0" max="70" value="10"></label>
+            <label class="sim-field"><span>Community forest share (both): <strong id="bondForVal">5%</strong></span><input type="range" name="forest" min="0" max="80" value="5"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Between them</legend>
+            <label class="sim-field"><span>Road travel time: <strong id="bondRoadVal">10 min</strong></span><input type="range" name="road" min="5" max="240" value="10"></label>
+            <label class="sim-field"><span>River between them</span>
+              <select name="river"><option value="none" selected>No river</option><option value="bridged">River with a road bridge</option><option value="unbridged">Unbridged river</option><option value="wide">Wide unbridged river</option></select>
+            </label>
+            <label class="sim-field"><span>Height difference: <strong id="bondElevVal">0 m</strong></span><input type="range" name="elev" min="0" max="1000" step="25" value="0"></label>
+            <label class="toggle"><input type="checkbox" name="crosses_high_pass"> A high mountain pass</label>
+            <label class="toggle"><input type="checkbox" name="crosses_protected_core"> A protected wildlife core</label>
+            <label class="toggle"><input type="checkbox" name="crosses_wris_basin"> Different major river basins</label>
+          </fieldset>
+          <fieldset>
+            <legend>Verified Public Hearing facts</legend>
+            <label class="toggle"><input type="checkbox" name="f_shared_canal_command"> Shared canal command</label>
+            <label class="toggle"><input type="checkbox" name="f_shared_grazing_common"> Shared grazing common</label>
+            <label class="toggle"><input type="checkbox" name="f_shared_facility_catchment"> Shared hospital / school / market</label>
+            <label class="toggle"><input type="checkbox" name="f_bridge_crossing"> New bridge</label>
+            <label class="toggle"><input type="checkbox" name="f_seasonal_closure"> Seasonal closure</label>
+          </fieldset>
+        </form>
+        <div class="bond-out" id="bondOut" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ 4. SEATS, DISTRICTS & MARKETS ============ -->
+    <section id="districts" class="section-block card hiw-section">
+      <div class="eyebrow">4 · Seats, districts &amp; markets</div>
+      <h2>How a district line, a market town and seat arithmetic shape the ACs</h2>
+      <div class="shape-cards">
+        <div class="shape-card"><div class="sc-ico">🧱</div><b>District lines are walls.</b> An Assembly seat must sit fully inside one district, so the district's population decides how many ACs fit inside it, and the ACs are cut from that district only.</div>
+        <div class="shape-card"><div class="sc-ico">🧲</div><b>Markets and hospitals are magnets.</b> Villages that use the same mandi, hospital or school — and the town itself — are tied together, so seats tend to form around market towns.</div>
+        <div class="shape-card"><div class="sc-ico">🌊</div><b>Rivers and ridges are seams.</b> Where a river has no bridge or a ridge has no road, cutting is cheap, so lines tend to run there.</div>
+        <div class="shape-card"><div class="sc-ico">🏘️</div><b>Panchayats are bricks.</b> A GP's villages almost always move together because splitting one costs 18 points.</div>
+      </div>
+
+      <h3 class="hiw-h3">Seat arithmetic calculator</h3>
+      <div class="arith-grid">
+        <div class="arith-inputs">
+          <label class="sim-field"><span>State population: <strong id="arStateVal">10.00 crore</strong></span><input type="range" id="arState" min="10" max="2500" step="10" value="1000"></label>
+          <label class="sim-field"><span data-help="ac_target">Assembly target: <strong id="arTargetVal">2.00 lakh</strong></span><input type="range" id="arTarget" min="100000" max="400000" step="10000" value="200000"></label>
+          <label class="sim-field"><span>Your district's population: <strong id="arDistVal">9.60 lakh</strong></span><input type="range" id="arDist" min="1" max="80" step="0.1" value="9.6"></label>
+        </div>
+        <div class="arith-out" id="arithOut" aria-live="polite"></div>
+      </div>
+      <div class="band-chart-wrap">
+        <div class="dl-title">Which district sizes fit a whole number of seats? <span data-help="district_band"></span></div>
+        <svg id="bandChart" class="band-chart" viewBox="0 0 900 120" role="img" aria-label="Feasible district population bands"></svg>
+        <p class="hiw-note">Each green bar is the range of district population (in “seats' worth”) that fits that many seats within ±8.2%. Big districts always fit some whole number; small districts (1–5 seats) can fall in a gap — only then do border panchayats move between districts.</p>
+      </div>
+    </section>
+
+    <!-- ============ 5. WHAT-IF LAB ============ -->
+    <section id="lab" class="section-block card hiw-section lab-section">
+      <div class="eyebrow">5 · What-If Lab</div>
+      <h2>Change one thing on the ground — see what the rules do</h2>
+      <p class="muted" style="max-width:1100px;">
+        A small toy state: <b>80 villages in two districts</b> (Pashchim and Purva), a river, hills, two market towns, schools and hospitals — scaled down so each Assembly seat has ~27,500 people instead of 2 lakh.
+        It runs the <b>same rulebook</b> as the real maps: the exact bond formula, ±10% equality, ±8.2% district band, seats inside districts, and the six published costs.
+      </p>
+      <div class="howto-strip">
+        <span><span class="step-n">1</span>Pick a scenario</span>
+        <span><span class="step-n">2</span>Read <b>Must anything change?</b> (hard rules) and <b>Full re-run</b> (best score)</span>
+        <span><span class="step-n">3</span>Switch the map between <b>Today / What must change / Full re-run</b></span>
+        <span><span class="step-n">4</span>Click any village to see its links</span>
+      </div>
+      <div class="lab-grid">
+        <div class="lab-left">
+          <div class="scenario-list" id="scenarioList" role="listbox" aria-label="Scenarios"></div>
+          <div class="scenario-controls" id="scenarioControls"></div>
+          <details class="lab-weights" id="labWeights">
+            <summary>⚙ Change the rule weights (applies to every village)</summary>
+            <div id="labWeightFields"></div>
+            <button type="button" class="btn-dl" id="btnLabResetWeights">Reset to rulebook defaults</button>
+          </details>
+        </div>
+        <div class="lab-center">
+          <div class="lab-map-toolbar">
+            <div class="btn-group" id="labViewBtns" role="tablist" aria-label="Map view">
+              <button type="button" data-view="today">Today</button>
+              <button type="button" data-view="repair">What must change</button>
+              <button type="button" data-view="full" class="active">Full re-run</button>
+            </div>
+            <label class="pill-select small"><span>Colour</span>
+              <select id="labColor">
+                <option value="seat" selected>Assembly seat</option>
+                <option value="district">District</option>
+                <option value="school">School catchment</option>
+                <option value="mandi">Market catchment</option>
+                <option value="health">Hospital catchment</option>
+                <option value="irrigation">Irrigation</option>
+              </select>
+            </label>
+            <label class="toggle"><input type="checkbox" id="labShowBonds"> Bonds &amp; barriers</label>
+            <label class="toggle"><input type="checkbox" id="labShowPop"> Population</label>
+          </div>
+          <div class="lab-map-wrap">
+            <svg id="labMap" class="lab-map" viewBox="0 0 600 480" role="img" aria-label="Toy state map"></svg>
+            <div class="lab-busy hidden" id="labBusy">Computing…</div>
+          </div>
+          <div class="lab-legend" id="labLegend"></div>
+        </div>
+        <div class="lab-right">
+          <div class="lab-result" id="labResult" aria-live="polite"></div>
+          <div class="lab-inspect" id="labInspect"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. MIGRATION ============ -->
+    <section id="moving" class="section-block card hiw-section">
+      <div class="eyebrow">6 · When people move</div>
+      <h2>Migration changes headcounts — and seats follow people, not land</h2>
+      <div class="move-grid">
+        <div class="move-card">
+          <div class="mv-title">🚶 To a nearby village, same seat</div>
+          <p>The seat's total population does not change, so <b>nothing changes</b> — no matter how many families move.</p>
+          <button type="button" class="btn-dl" data-lab="migrate_near" data-variant="same">Try it in the lab →</button>
+        </div>
+        <div class="move-card">
+          <div class="mv-title">🏘️ To a nearby village across a seat line</div>
+          <p>One seat shrinks, the other grows. While both stay within ±10%, <b>nothing has to change</b>. Once one crosses the limit, the <b>fewest border villages possible</b> switch seat.</p>
+          <button type="button" class="btn-dl" data-lab="migrate_near" data-variant="across">Try it in the lab →</button>
+        </div>
+        <div class="move-card">
+          <div class="mv-title">🏙️ To a distant city</div>
+          <p>The home district loses people and the city's district gains. Seats per district are re-counted from population, so when the home district's share drops by about half a seat, <b>a seat moves to the city's district</b>. City seats get smaller in area; rural seats get larger.</p>
+          <button type="button" class="btn-dl" data-lab="migrate_city">Try it in the lab →</button>
+        </div>
+        <div class="move-card">
+          <div class="mv-title">📅 When does it count?</div>
+          <p>Only <b>Census headcounts</b> are used — people are counted where the Census enumerates them (their usual residence), not from voter rolls (which are blocked). Changes take effect at the <b>next census-based re-run</b>; lines stay frozen in between.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 7. PUBLIC HEARING ============ -->
+    <section id="hearing" class="section-block card hiw-section">
+      <div class="eyebrow">7 · Public Hearing</div>
+      <h2>What you can say, what gets blocked, and how two opinions become one</h2>
+      <p class="muted" style="max-width:1100px;">The Public Hearing is not a vote. A thousand copies of the same message count once; one well-sourced fact about a new bridge can change the inputs for everyone. It accepts three kinds of submissions, in 13 Indian languages and English.</p>
+
+      <div class="hearing-kinds">
+        <div class="hk ok">
+          <div class="hk-title">🧭 Local facts about the land</div>
+          <p>Physical, checkable facts that change a bond or barrier. Once verified against public records they apply by the same formula everywhere.</p>
+        </div>
+        <div class="hk">
+          <div class="hk-title">📜 Universal rule ideas</div>
+          <p>Proposals that would apply to <em>every</em> village in a state (e.g. ±5% instead of ±10%). Recorded for open debate; you can test them in the simulator.</p>
+        </div>
+        <div class="hk">
+          <div class="hk-title">❓ Questions</div>
+          <p>“Why is my village in this seat?” You get the rule that decided it; on the map, click any orange line for its counterfactual card.</p>
+        </div>
+        <div class="hk no">
+          <div class="hk-title">⛔ Blocked</div>
+          <p>Parties, candidates, MLAs/MPs, “vote banks”, religion or caste targeting, or asking for a specific ward/seat/district. Caught by fixed word rules (which no AI can override) and by a confident AI check.</p>
+        </div>
+      </div>
+
+      <h3 class="hiw-h3">What a verified local fact changes</h3>
+      <div class="table-wrap hiw-table">
+        <table>
+          <thead><tr><th>Fact type</th><th>Good example</th><th>Effect on the link between the places named</th></tr></thead>
+          <tbody>
+            <tr><td>New bridge</td><td>“A new all-weather road bridge over the Kosi links Supaul and Saharsa since March 2026.”</td><td>Barrier −0.55, road bond +1.4</td></tr>
+            <tr><td>Year-round ferry</td><td>“Ferry service runs all year in Supaul district between the two banks of the Kosi.”</td><td>Adds a verified water link so both banks can share a seat (a ferry still counts as a 0.45 barrier — less joined-up than a bridge)</td></tr>
+            <tr><td>Seasonal closure</td><td>“The road from Joshimath to Malari is shut by snow from December to March.”</td><td>Barrier +0.45 (a line there becomes natural)</td></tr>
+            <tr><td>Shared canal</td><td>“Villages of Kuttanad block A and B are on the same canal command.”</td><td>Water bond +2.4 (Assembly)</td></tr>
+            <tr><td>Shared grazing / forest</td><td>“Herders of these 5 villages use the same Banni grassland.”</td><td>Grazing bond +2.4 (Assembly)</td></tr>
+            <tr><td>Shared hospital / school / market</td><td>“Villagers of Palani taluk go to the Palani GH and mandi, not Dindigul.”</td><td>Services bond +2.4 (Assembly)</td></tr>
+            <tr><td>Split panchayat / enclave</td><td>“Our GP's villages are listed under two different blocks.”</td><td>Checked against official GP registries</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="hiw-h3">How the system reads your submission</h3>
+      <ol class="read-steps">
+        <li><b>Firewall first.</b> Fixed word patterns in 13 languages for parties, candidates, vote banks, religion/caste targeting and seat requests. A match blocks the submission immediately — no AI model can override it.</li>
+        <li><b>Language.</b> Detected from the script (Devanagari, Tamil, Bengali…) and common words; romanised Hindi/Tamil also work.</li>
+        <li><b>Places.</b> Matched against a gazetteer of every district and Assembly constituency in all 36 states/UTs. The Place box is added to your text before matching. <em>Today place names are matched in English (Latin) spelling</em> — if you write in another script, also type the place in English letters in the Place box.</li>
+        <li><b>Kind of submission.</b> A small open multilingual model (distilled from a fine-tuned 0.5B model) classifies it as bridge, ferry, closure, canal, grazing, shared facility, enclave, rule idea or question. If the model alone suspects a rigging request but is not confident, the submission is accepted and flagged for human review rather than silently blocked.</li>
+        <li><b>Merge key &amp; receipt.</b> A <span data-help="fact_key">merge key</span> decides which record it joins; a SHA-256 receipt proves exactly what was received.</li>
+      </ol>
+
+      <h3 class="hiw-h3">When are two opinions counted as one?</h3>
+      <div class="key-explainer">
+        <div class="hg-key big">merge key = type of fact · state · up to 2 places named</div>
+        <div class="hg-key big">rule ideas: “rule idea” · state · topic (tighter equality / rivers &amp; hills / more seats / general)</div>
+      </div>
+      <div class="table-wrap hiw-table">
+        <table>
+          <thead><tr><th>Submission A</th><th>Submission B</th><th>Verdict</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Hindi: “सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है” + Place box “Supaul”</td><td>English: “A new all-weather road bridge over the Kosi river in Supaul district is now open.”</td><td><span class="badge badge-ok">Same — 1 record</span></td><td>Same type (bridge), state (Bihar), place (Supaul). Language doesn't matter.</td></tr>
+            <tr><td>The English bridge report</td><td>The same text sent 1,000 times</td><td><span class="badge badge-ok">Same — 1 record</span></td><td>Repeats add no weight. Floods collapse.</td></tr>
+            <tr><td>Bridge in Supaul</td><td>“Ferry service runs all year in Supaul district between the two banks of the Kosi.”</td><td><span class="badge badge-sc">Different</span></td><td>Different type of fact.</td></tr>
+            <tr><td>Bridge in Supaul</td><td>The same bridge sentence, but “in Saharsa district”</td><td><span class="badge badge-sc">Different</span></td><td>Different place.</td></tr>
+            <tr><td>“Tighten population equality to ±5% statewide in Kerala”</td><td>“Kerala should use a stricter ±5% population deviation rule for all constituencies.”</td><td><span class="badge badge-ok">Same — 1 record</span></td><td>Same rule topic (tighter equality) in the same state.</td></tr>
+            <tr><td>Hindi bridge report with <b>no</b> Place box</td><td>The English Supaul bridge report</td><td><span class="badge badge-esre">Different — avoid this</span></td><td>Place names are matched in English spelling today, so “सुपौल” alone is not recognised. <b>Type the place in English letters in the Place box.</b></td></tr>
+            <tr><td>“Our new bridge is finally open!”</td><td>“The new bridge near our village opened last month.”</td><td><span class="badge badge-esre">Same — but avoid this</span></td><td>No place recognised → both filed under the whole state, together with every other unnamed bridge. <b>Always name the place.</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="hiw-h3">Same or different? Check two submissions</h3>
+      <p class="muted">Uses the live parser in preview mode — nothing is saved to the ledger.</p>
+      <div class="same-grid">
+        <div class="same-col">
+          <label class="sim-field"><span>Submission A</span><textarea id="cmpA" rows="3">सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है।</textarea></label>
+          <label class="sim-field"><span>Place box for A (English letters)</span><input type="text" id="cmpALoc" value="Supaul"></label>
+        </div>
+        <div class="same-col">
+          <label class="sim-field"><span>Submission B</span><textarea id="cmpB" rows="3">A new all-weather road bridge over the Kosi river in Supaul district is now open.</textarea></label>
+          <label class="sim-field"><span>Place box for B (English letters)</span><input type="text" id="cmpBLoc" value=""></label>
+        </div>
+      </div>
+      <div class="same-actions">
+        <label class="pill-select small"><span>State (optional)</span><select id="cmpState"><option value="">Auto-detect</option></select></label>
+        <button type="button" class="btn-dl primary" id="btnCompare">Compare merge keys</button>
+      </div>
+      <div id="cmpResult" class="cmp-result" aria-live="polite"></div>
+
+      <div class="checklist-grid">
+        <div class="checklist">
+          <div class="dl-title">✍ Checklist for a strong submission</div>
+          <ul>
+            <li>☐ <b>One fact per submission</b> (a bridge, a ferry, a closure, a shared canal or facility).</li>
+            <li>☐ <b>Name the official place</b>: village, town, district or constituency — in English letters in the Place box if you write in another script.</li>
+            <li>☐ <b>Say what physically exists</b> and since when (“open since March”, “closed July–October”).</li>
+            <li>☐ <b>Add a public link</b> (news, PWD/NHAI/irrigation notice, government page) → marked “verified”.</li>
+            <li>☐ <b>Leave out</b> parties, candidates, communities and which seat you want.</li>
+            <li>☐ Press <b>Preview</b> first to check how it is understood.</li>
+          </ul>
+        </div>
+        <div class="checklist">
+          <div class="dl-title">📬 What happens next</div>
+          <ul>
+            <li><span class="badge badge-ok">verified fact</span> has a public link; checked against official records before it changes any link.</li>
+            <li><span class="badge">queued for public verification</span> accepted, waiting for a public source.</li>
+            <li><span class="badge">deduplicated existing fact</span> merged into an earlier record — counted once.</li>
+            <li><span class="badge">logged rule deliberation</span> recorded for public debate; changing the rulebook is a separate public decision that applies to every village equally.</li>
+            <li><span class="badge badge-rej">blocked anti-rigging</span> not accepted; rephrase as a fact, question or universal rule.</li>
+          </ul>
+          <a class="btn-dl primary" href="/india#docket" style="margin-top:8px;">Go to the Public Hearing →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 8. GLOSSARY ============ -->
+    <section id="glossary" class="section-block card hiw-section">
+      <div class="eyebrow">8 · Glossary</div>
+      <h2>Words used on this site</h2>
+      <input type="search" id="glossSearch" class="help-search" placeholder="Search (e.g. quota, bond, panchayat, freeze)…" aria-label="Search glossary" style="max-width:420px;">
+      <dl id="glossList" class="gloss-grid"></dl>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      India Open Delimitation · Open-Source Democratic Protocol (AGPL-3.0) ·
+      <a href="/india" style="color:#7dd3fc;">Main Portal</a> ·
+      <a href="/what-is-a-constituency" style="color:#7dd3fc;">What Is a Constituency? (Visual Guide)</a> ·
+      <a href="/bill-2026" style="color:#fca5a5;">2026 Bill (1971×1.5) Audit</a> ·
+      <a href="https://amitportal.github.io" target="_blank" rel="noopener" style="color:#fde68a;">Amit Kumar (amitportal.github.io)</a>
+    </div>
+    <div>The What-If Lab is a scaled-down teaching model running the same rulebook formulas; real releases are produced by the Python pipeline.</div>
+  </footer>
+</body>
+</html>

@@ -61,6 +61,7 @@ STATE_ORDER = (
 SPA_ROUTE_RE = re.compile(r"^/(india|simulate|downloads|rules|audit|docket|state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?)/?$")
 BILL2026_ROUTE_RE = re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+|/[a-z0-9_-]+)?/?$")
 EXPLAINER_ROUTE_RE = re.compile(r"^/(what-is-a-constituency|constituency|explainer)/?$")
+HOWITWORKS_ROUTE_RE = re.compile(r"^/(how-it-works|what-if|guide)/?$")
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")
 
 
@@ -290,6 +291,11 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                 self._send_file(web_dir / "what-is-a-constituency.html")
                 return
 
+            # Plain-language "How It Works" explainer & What-If Lab
+            if HOWITWORKS_ROUTE_RE.match(path):
+                self._send_file(web_dir / "how-it-works.html")
+                return
+
             # 2026 Bill (+50% / 2051 Freeze) standalone page routes -> serve bill-2026.html with 200 OK
             if BILL2026_ROUTE_RE.match(path):
                 self._send_file(web_dir / "bill-2026.html")
@@ -354,20 +360,23 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     self._send_json(res, status=422)
                     return
 
-                if persist:
-                    with sqlite3.connect(docket_db) as con:
-                        existing = con.execute(
-                            "SELECT COUNT(*) FROM claims WHERE state = ? AND fact_key = ? AND status NOT LIKE 'blocked%' AND status NOT LIKE 'rejected%'",
-                            (state, res["fact_key"]),
-                        ).fetchone()[0]
-                        if existing > 0:
-                            res["status"] = "deduplicated_existing_fact"
-                            res["duplicate_count"] = existing + 1
-                            res["reason"] = "Duplicate submission merged idempotently under the same canonical key (zero extra weight granted to coordinated floods)."
+                # Idempotent merge check runs for previews too (read-only), so citizens can see
+                # whether their submission would join an existing record before submitting.
+                with sqlite3.connect(docket_db) as con:
+                    existing = con.execute(
+                        "SELECT COUNT(*) FROM claims WHERE state = ? AND fact_key = ? AND status NOT LIKE 'blocked%' AND status NOT LIKE 'rejected%'",
+                        (state, res["fact_key"]),
+                    ).fetchone()[0]
+                    if existing > 0:
+                        res["status"] = "deduplicated_existing_fact"
+                        res["duplicate_count"] = existing + 1
+                        res["reason"] = "Duplicate submission merged idempotently under the same canonical key (zero extra weight granted to coordinated floods)."
+                    if persist:
                         con.execute(
                             "INSERT INTO claims(state, claim_json, status, code, reason, fact_key) VALUES (?, ?, ?, ?, ?, ?)",
                             (state, json.dumps(stored, ensure_ascii=False), res["status"], "OK", res["reason"], res["fact_key"]),
                         )
+                res["preview"] = not persist
                 self._send_json(res, status=201)
                 return
 

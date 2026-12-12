@@ -28,6 +28,9 @@ API_DIR = ROOT_DIR / "api"
 HF_MODEL_REPO = "amitportal/india-delimitation-civic-slm"
 HF_DATASET_REPO = "amitportal/india-delimitation-civic-dataset"
 HF_DOCKET_REPO = "amitportal/india-delimitation-public-docket"
+# A distilled-classifier "partisan" guess blocks on its own only when it is at least this confident;
+# the deterministic multilingual firewall regex always blocks regardless of the model.
+ML_BLOCK_MIN_CONFIDENCE = 0.5
 
 INTENT_METADATA: dict[str, dict[str, str]] = {
     "bridge_crossing": {
@@ -350,6 +353,7 @@ def parse_citizen_submission(
     model_used = f"{HF_MODEL_REPO} (distilled multilingual head)"
     summary_en = ""
     sim_hint = ""
+    probs: dict[str, float] = {}
 
     if prefer_hf_transformers and not firewall_hit:
         try:
@@ -383,11 +387,19 @@ def parse_citizen_submission(
                 sim_hint = str(parsed_llm.get("simulator_hint", "")).strip()
                 model_used = f"{HF_MODEL_REPO} (local 0.5B Transformer)"
             else:
-                intent, conf, _ = _infer_distilled_intent(cleaned, api_dir=api_dir)
+                intent, conf, probs = _infer_distilled_intent(cleaned, api_dir=api_dir)
         except Exception:
-            intent, conf, _ = _infer_distilled_intent(cleaned, api_dir=api_dir)
+            intent, conf, probs = _infer_distilled_intent(cleaned, api_dir=api_dir)
     else:
-        intent, conf, _ = _infer_distilled_intent(cleaned, api_dir=api_dir)
+        intent, conf, probs = _infer_distilled_intent(cleaned, api_dir=api_dir)
+
+    review_flag = ""
+    # The deterministic firewall is authoritative. A low-confidence ML "partisan" guess alone must not
+    # silence a genuine physical fact or rule idea: route to the runner-up intent and flag for review.
+    if not firewall_hit and intent == "partisan_or_majoritarian_rigging" and conf < ML_BLOCK_MIN_CONFIDENCE and probs:
+        alt = max((k for k in probs if k != "partisan_or_majoritarian_rigging"), key=lambda k: probs[k])
+        intent, conf = alt, probs[alt]
+        review_flag = "ml_low_confidence_partisan_signal"
 
     if firewall_hit:
         intent = "partisan_or_majoritarian_rigging"
@@ -454,7 +466,9 @@ def parse_citizen_submission(
         "rule_deliberation": "logged_rule_deliberation",
         "citizen_query": "answered_transparency_query",
     }
+    extra = {"review_flag": review_flag} if review_flag else {}
     return {
+        **extra,
         "accepted": True,
         "status": status_map[channel],
         "code": "OK",

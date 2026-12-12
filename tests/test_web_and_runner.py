@@ -6,6 +6,8 @@ from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
 import threading
+
+import pytest
 import requests
 
 from open_delimitation.runner import execute_shard, package_shard, verify_attestation
@@ -390,6 +392,7 @@ def test_web_js_balanced_syntax_and_dom_ids() -> None:
         ("index.html", "app.js"),
         ("bill-2026.html", "bill-2026.js"),
         ("what-is-a-constituency.html", "what-is-a-constituency.js"),
+        ("how-it-works.html", "how-it-works.js"),
     ):
         html = (web / html_name).read_text(encoding="utf-8")
         js = (web / js_name).read_text(encoding="utf-8")
@@ -463,3 +466,98 @@ def test_what_is_a_constituency_visual_guide_and_cross_links(tmp_path: Path) -> 
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_how_it_works_page_routes_help_layer_and_preview_merge(tmp_path: Path) -> None:
+    """The plain-language explainer & What-If Lab page, shared help layer, and read-only merge preview."""
+    handler = create_app_handler(web_dir=Path("web"), docket_db=tmp_path / "docket.sqlite")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        for route in ("/how-it-works", "/what-if", "/guide", "/how-it-works.html"):
+            r = requests.get(f"{base}{route}", timeout=5)
+            assert r.status_code == 200, f"Route {route} returned {r.status_code}"
+            for needle in ('id="labMap"', 'id="bondForm"', 'id="hearing"', 'src="/whatif-engine.js"', 'src="/help.js"'):
+                assert needle in r.text, needle
+        for asset in ("/help.js", "/whatif-engine.js", "/how-it-works.js"):
+            assert requests.get(f"{base}{asset}", timeout=5).status_code == 200
+        # Main portal links the explainer and loads the help layer
+        home = requests.get(f"{base}/", timeout=5).text
+        assert 'href="/how-it-works"' in home and 'src="/help.js"' in home and "data-open-help" in home
+        assert 'id="btnPreviewCivic"' in home and 'id="hearingGuide"' in home
+
+        msg = {"state": "bihar", "locality": "Supaul", "message": "सुपौल जिले में कोसी नदी पर नया पक्का सड़क पुल बन चुका है।"}
+        # Preview before anything exists: new record, nothing persisted
+        p1 = requests.post(f"{base}/api/docket", json={**msg, "persist": False}, timeout=5).json()
+        assert p1["accepted"] is True and p1["preview"] is True
+        assert p1["fact_key"] == "bridge_crossing::bihar::supaul"
+        assert p1.get("duplicate_count", 1) == 1
+        assert len(requests.get(f"{base}/api/docket", timeout=5).json()["docket"]) == 0
+        # Persist once, then an English preview of the same fact reports it would merge (read-only)
+        assert requests.post(f"{base}/api/docket", json=msg, timeout=5).status_code == 201
+        en = {"state": "", "message": "A new all-weather road bridge over the Kosi river in Supaul district is now open.", "persist": False}
+        p2 = requests.post(f"{base}/api/docket", json=en, timeout=5).json()
+        assert p2["fact_key"] == "bridge_crossing::bihar::supaul"
+        assert p2["status"] == "deduplicated_existing_fact" and p2["duplicate_count"] == 2
+        assert len(requests.get(f"{base}/api/docket", timeout=5).json()["docket"]) == 1
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_whatif_engine_matches_python_edge_governance() -> None:
+    """The browser What-If engine's bond/barrier formula must equal lulc.compute_edge_governance_cost."""
+    import json as _json
+    import random
+    import shutil
+    import subprocess
+
+    from open_delimitation.lulc import compute_edge_governance_cost
+    from open_delimitation.schemas import load_rules
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    rules = load_rules("spec/state-bihar-v1.yaml")
+    eco = rules.level2["eco_geographic_profile"]
+    rnd = random.Random(11)
+    flags = [
+        "crosses_unbridged_river", "crosses_wris_river_poly", "has_highway_bridge", "is_verified_ferry",
+        "crosses_protected_core", "crosses_high_pass", "same_wris_subbasin", "crosses_wris_basin",
+        "shared_rail_corridor", "shared_nh_corridor", "same_gp", "same_subdistrict", "shared_apmc_catchment",
+        "shared_health_catchment", "shared_school_catchment", "hub_hinterland_link", "shared_esz_buffer",
+        "shared_coastal_crz", "shared_mining_belt",
+    ]
+    facts = ["shared_canal_command", "shared_grazing_common", "shared_facility_catchment", "bridge_crossing", "seasonal_closure"]
+    cases = []
+    for _ in range(150):
+        atom = lambda: {  # noqa: E731
+            "irrigation_score": rnd.choice([0.05, 0.15, 0.38, 0.58, 0.78]),
+            "lulc_l1_pastoral": rnd.random() * 0.7,
+            "lulc_l1_forest": rnd.random() * 0.8,
+            "in_scheduled_area": rnd.random() < 0.3,
+            "has_industrial_port": rnd.random() < 0.1,
+        }
+        au, av = atom(), atom()
+        e = {k: rnd.random() < 0.4 for k in flags}
+        e.update(elev_diff_m=rnd.random() * 900, mid_slope_deg=rnd.random() * 30, road_travel_minutes=rnd.random() * 200)
+        e["level3_fact_types"] = [f for f in facts if rnd.random() < 0.15]
+        g = compute_edge_governance_cost(au, av, e, rules)
+        cases.append({"au": au, "av": av, "e": e, "py": [g.barrier_affinity, g.ac_cohesion, g.pc_cohesion, g.dominant_factor]})
+    script = (
+        "const E=require(process.argv[1]);const d=JSON.parse(require('fs').readFileSync(0,'utf8'));let bad=0;"
+        "for(const c of d.cases){const g=E.edgeGovernance(c.au,c.av,c.e,d.eco);"
+        "if(Math.abs(g.barrier-c.py[0])>1e-3||Math.abs(g.ac-c.py[1])>1e-3||Math.abs(g.pc-c.py[2])>1e-3||g.dominant!==c.py[3])bad++;}"
+        "console.log(bad);"
+    )
+    out = subprocess.run(
+        [node, "-e", script, str(Path("web/whatif-engine.js").resolve())],
+        input=_json.dumps({"eco": eco, "cases": cases}),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert out.stdout.strip() == "0"

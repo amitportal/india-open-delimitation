@@ -1432,7 +1432,9 @@ function inspectBoundary(p) {
     .map(([l, v]) => `<div class="metric-box"><div class="ml">${l}</div><div class="mv">${v}</div></div>`)
     .join("");
   document.getElementById("inspOverlaps").innerHTML = "";
-  document.getElementById("inspActions").innerHTML = "";
+  document.getElementById("inspActions").innerHTML =
+    `<a class="btn-dl ghost" href="/how-it-works#who">How bonds &amp; barriers decide a line →</a>` +
+    `<a class="btn-dl ghost" href="/how-it-works#lab">Try it in the What-If Lab →</a>`;
   document.getElementById("inspLulc").innerHTML = "";
 }
 
@@ -1653,6 +1655,76 @@ const CIVIC_SAMPLES = {
   },
 };
 
+function escHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+const FACT_TYPE_LABELS = {
+  bridge_crossing: "Bridge",
+  ferry_link: "Ferry / waterway",
+  seasonal_closure: "Seasonal closure",
+  shared_canal_command: "Shared canal / watershed",
+  shared_grazing_common: "Shared grazing / forest",
+  shared_facility_catchment: "Shared hospital / school / market",
+  enclave_or_split_anomaly: "Split panchayat / enclave",
+  rule_proposal: "Rule idea",
+  boundary_or_rule_query: "Question",
+  partisan_or_majoritarian_rigging: "Blocked request",
+};
+const RULE_TOPIC_LABELS = {
+  tight_parity: "topic: tighter population equality",
+  barriers_first: "topic: rivers, hills & seasonal travel",
+  expanded_no_esre: "topic: more / smaller seats",
+  general: "topic: general",
+};
+
+/** Explain the idempotent merge key (fact_key = intent :: state :: places | rule topic). */
+function describeFactKey(key) {
+  const parts = String(key || "").split("::");
+  const intent = parts[0] || "";
+  const st = parts[1] || "all-india";
+  const rest = parts.slice(2).filter(Boolean);
+  const isRule = intent === "rule_proposal";
+  const where = isRule ? [RULE_TOPIC_LABELS[rest[0]] || `topic: ${rest[0] || "general"}`] : rest;
+  const stateOnly = !isRule && (rest.length === 0 || (rest.length === 1 && rest[0] === st));
+  return { type: FACT_TYPE_LABELS[intent] || intent || "—", state: st, where, stateOnly, isRule };
+}
+
+function renderMergeBox(res, preview, hasUrl) {
+  if (!res.fact_key) return "";
+  if (!res.accepted) {
+    return `<div class="merge-box"><strong>How to rephrase:</strong> describe a physical fact (bridge, ferry, closure, shared canal, hospital, school or market), ask a question, or suggest a rule that would apply to every village in the state. Requests about parties, candidates, MLAs, vote banks, religion or caste are never accepted.</div>`;
+  }
+  const k = describeFactKey(res.fact_key);
+  const dup = Number(res.duplicate_count || 1);
+  const parts = [k.type, k.state, ...(k.where.length ? k.where : ["(no place named)"])]
+    .map((p) => `<span class="mk-part">${escHtml(p)}</span>`)
+    .join(`<span class="mk-sep">·</span>`);
+  let verdict;
+  if (dup > 1) {
+    verdict = preview
+      ? `<b>Matches ${dup - 1} earlier submission${dup > 2 ? "s" : ""}.</b> If you submit, it is merged into that one record and adds no extra weight — but it is still logged with its receipt.`
+      : `<b>Merged with ${dup - 1} earlier submission${dup > 2 ? "s" : ""}</b> under the same key. One fact counts once, however many times it is sent.`;
+  } else {
+    verdict = preview
+      ? `<b>No earlier record has this key</b> — submitting would open a new record.`
+      : `<b>New record.</b> Later submissions with the same key (in any language) will merge into it.`;
+  }
+  const warnings = [];
+  if (res.channel === "local_physical_evidence" && k.stateOnly) {
+    warnings.push("No specific village, district or constituency was recognised, so this is filed under the whole state (or all of India if no state was detected) and may merge with other unnamed facts. Add the official place name, in English letters, to keep it separate.");
+  }
+  if (res.channel === "local_physical_evidence" && !hasUrl && !res.source_url) {
+    warnings.push("Add a public link (news report, PWD/NHAI notice, government page) so it is marked verified instead of waiting in the verification queue.");
+  }
+  return `<div class="merge-box">
+      <div><span data-help="fact_key">Counted as</span></div>
+      <div class="mk-row">${parts}</div>
+      <div>${verdict}</div>
+      ${warnings.map((w) => `<div class="mk-warn">⚠ ${escHtml(w)}</div>`).join("")}
+    </div>`;
+}
+
 function populateCivicStateSelect() {
   const sel = document.getElementById("civicStateSelect");
   if (!sel || !state.indiaSummary?.states) return;
@@ -1664,40 +1736,47 @@ function populateCivicStateSelect() {
   else if (state.view === "state" && state.key) sel.value = state.key;
 }
 
-function renderCivicParseResult(res) {
+function renderCivicParseResult(res, opts = {}) {
   const box = document.getElementById("civicParseResult");
   if (!box) return;
   box.classList.remove("hidden");
   const blocked = !res.accepted;
+  const preview = !!opts.preview;
   box.className = `parse-result ${blocked ? "blocked" : ""}`;
   const placesHtml = (res.matched_places || []).length
-    ? res.matched_places.map((p) => `<span class="badge badge-sc">${p}</span>`).join(" ")
-    : `<span class="badge">${res.state_name || "All India"}</span>`;
+    ? res.matched_places.map((p) => `<span class="badge badge-sc">${escHtml(p)}</span>`).join(" ")
+    : `<span class="badge">${escHtml(res.state_name || "All India")}</span>`;
 
   let actionHtml = "";
   if (!blocked && res.state && res.state !== "all-india" && DEEP_STATES.has(res.state)) {
-    actionHtml += `<button type="button" class="btn-dl" id="btnCivicOpenState">Explore ${res.state_name} on Map</button>`;
+    actionHtml += `<button type="button" class="btn-dl" id="btnCivicOpenState">Explore ${escHtml(res.state_name)} on Map</button>`;
     if (res.channel === "rule_deliberation" && res.simulator_hint) {
       actionHtml += `<button type="button" class="btn-dl primary" id="btnCivicTestRule">Test This Rule Statewide in Simulator</button>`;
     }
   }
+  const headline = blocked
+    ? "🛡️ Blocked by Constitutional Anti-Rigging Firewall"
+    : preview
+      ? "👁 Preview — this is how your submission would be understood"
+      : "✅ Parsed & Logged to Open Public Hearing";
 
   box.innerHTML = `
     <div class="parse-head">
-      <strong>${blocked ? "🛡️ Blocked by Constitutional Anti-Rigging Firewall" : "✅ Parsed & Logged to Open Public Hearing"}</strong>
-      <span class="badge ${blocked ? "badge-rej" : "badge-ok"}">${res.channel_label || res.status}</span>
+      <strong>${headline}${preview ? `<span class="preview-tag">NOT SUBMITTED</span>` : ""}</strong>
+      <span class="badge ${blocked ? "badge-rej" : "badge-ok"}">${escHtml(res.channel_label || res.status)}</span>
     </div>
     <div class="parse-meta">
-      <span class="badge">Language: ${res.language || "Detected"}</span>
-      <span class="badge">Intent: ${res.intent_label || res.intent || "—"}</span>
-      <span class="badge">${res.rule_level || "Constitutional Review"}</span>
+      <span class="badge">Language: ${escHtml(res.language || "Detected")}</span>
+      <span class="badge">Intent: ${escHtml(res.intent_label || res.intent || "—")}</span>
+      <span class="badge">${escHtml(res.rule_level || "Constitutional Review")}</span>
       ${placesHtml}
     </div>
-    <div style="margin:6px 0;color:#e2e8f0;">${res.summary_en || ""}</div>
-    <div class="muted" style="font-size:12px;">${res.reason || ""}</div>
+    <div style="margin:6px 0;color:#e2e8f0;">${escHtml(res.summary_en || "")}</div>
+    <div class="muted" style="font-size:12px;">${escHtml(res.reason || "")}</div>
+    ${renderMergeBox(res, preview, !!opts.hasUrl)}
     <div class="muted" style="font-size:11px;margin-top:6px;">
-      Receipt SHA-256: <code>${(res.receipt_sha256 || "—").slice(0, 20)}…</code> ·
-      Model: <a href="${res.hf_model_url || "https://huggingface.co/amitportal/india-delimitation-civic-slm"}" target="_blank" rel="noopener" style="color:#7dd3fc;">${res.model_source || "amitportal/india-delimitation-civic-slm"}</a>
+      Receipt SHA-256: <code>${escHtml((res.receipt_sha256 || "—").slice(0, 20))}…</code> ·
+      Model: <a href="${escHtml(res.hf_model_url || "https://huggingface.co/amitportal/india-delimitation-civic-slm")}" target="_blank" rel="noopener" style="color:#7dd3fc;">${escHtml(res.model_source || "amitportal/india-delimitation-civic-slm")}</a>
     </div>
     ${actionHtml ? `<div class="parse-actions">${actionHtml}</div>` : ""}
   `;
@@ -1725,26 +1804,42 @@ async function refreshDocket() {
   if (!el) return;
   const resp = await fetchJson("/api/docket").catch(() => null);
   const remoteItems = resp && Array.isArray(resp.docket) ? resp.docket : [];
-  const items = [...state.localDocket, ...remoteItems].slice(0, 30);
+  const items = [...state.localDocket, ...remoteItems].slice(0, 60);
   if (!items || items.length === 0) {
     el.innerHTML = `<p class="muted">No public submissions loaded yet. Try one of the multilingual examples on the left or write your own observation in any Indian language.</p>`;
     return;
   }
-  el.innerHTML = items
-    .map((it) => {
+  // Group by idempotent merge key so coordinated floods visibly collapse into one record.
+  const groups = new Map();
+  const seenReceipts = new Set();
+  items.forEach((it, i) => {
+    if (it.receipt_sha256) {
+      if (seenReceipts.has(it.receipt_sha256)) return;
+      seenReceipts.add(it.receipt_sha256);
+    }
+    const k = it.fact_key || it.receipt_sha256 || `item-${i}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  });
+  el.innerHTML = [...groups.entries()]
+    .slice(0, 30)
+    .map(([key, grp]) => {
+      const it = grp[0];
       const st = String(it.status || "verified_fact");
       const cls = st.includes("blocked") || st.includes("rejected") ? "badge-rej" : "badge-ok";
-      const lang = it.language || it.claim?.language || "English";
-      const title = it.intent_label || it.intent || it.claim?.fact_type || "Public Submission";
+      const langs = [...new Set(grp.map((g) => g.language || g.claim?.language || "English"))].join(", ");
+      const title = it.intent_label || FACT_TYPE_LABELS[it.intent] || it.intent || it.claim?.fact_type || "Public Submission";
       const msg = it.message || it.claim?.message || it.claim?.evidence_summary || it.summary_en || "";
-      const places = (it.matched_places && it.matched_places.length) ? it.matched_places.join(", ") : (it.state || "India");
+      const places = it.matched_places && it.matched_places.length ? it.matched_places.join(", ") : it.state || "India";
+      const merged = grp.length > 1 ? `<span class="dk-merged" title="Same merge key: counted once">${grp.length} submissions → 1 record</span>` : "";
       return `<div class="docket-item">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px;">
-          <strong>${title} <span style="font-weight:400;color:#94a3b8;">(${lang} · ${places})</span></strong>
-          <span class="badge ${cls}">${st}</span>
+          <strong>${escHtml(title)} <span style="font-weight:400;color:#94a3b8;">(${escHtml(langs)} · ${escHtml(places)})</span>${merged}</strong>
+          <span class="badge ${cls}">${escHtml(st.replaceAll("_", " "))}</span>
         </div>
-        <div style="font-size:12.5px;margin-bottom:4px;color:#e2e8f0;">${msg.slice(0, 220)}</div>
-        <div class="muted" style="font-size:11.5px;">${it.summary_en || it.reason || ""}</div>
+        <div style="font-size:12.5px;margin-bottom:4px;color:#e2e8f0;">${escHtml(msg.slice(0, 220))}</div>
+        <div class="muted" style="font-size:11.5px;">${escHtml(it.summary_en || it.reason || "")}</div>
+        ${it.fact_key ? `<div class="dk-key">key: ${escHtml(key)}</div>` : ""}
       </div>`;
     })
     .join("");
@@ -2006,14 +2101,48 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  const readCivicPayload = (persist) => ({
+    message: document.getElementById("civicMessage").value.trim(),
+    state: document.getElementById("civicStateSelect").value || (state.view === "state" ? state.key : ""),
+    locality: document.getElementById("civicLocality").value.trim(),
+    source_url: document.getElementById("civicSourceUrl").value.trim(),
+    persist,
+  });
+
+  document.getElementById("btnPreviewCivic").addEventListener("click", async () => {
+    const payload = readCivicPayload(false);
+    const statusEl = document.getElementById("docketStatus");
+    if (payload.message.length < 8) {
+      statusEl.textContent = "Write at least one sentence first.";
+      statusEl.style.color = "#fcd34d";
+      return;
+    }
+    const btn = document.getElementById("btnPreviewCivic");
+    btn.disabled = true;
+    statusEl.textContent = "Previewing (nothing is saved)…";
+    statusEl.style.color = "#38bdf8";
+    try {
+      const r = await fetch("/api/docket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await r.json();
+      statusEl.textContent = res.accepted ? "Preview ready — not submitted yet." : "Preview: this would be blocked.";
+      statusEl.style.color = res.accepted ? "#fde68a" : "#f87171";
+      renderCivicParseResult(res, { preview: true, hasUrl: !!payload.source_url });
+    } catch {
+      statusEl.textContent = "Unable to reach public hearing endpoint.";
+      statusEl.style.color = "#f87171";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   document.getElementById("civicHearingForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const payload = {
-      message: document.getElementById("civicMessage").value.trim(),
-      state: document.getElementById("civicStateSelect").value || (state.view === "state" ? state.key : ""),
-      locality: document.getElementById("civicLocality").value.trim(),
-      source_url: document.getElementById("civicSourceUrl").value.trim(),
-    };
+    const payload = readCivicPayload(true);
+    delete payload.persist;
     const statusEl = document.getElementById("docketStatus");
     const submitBtn = document.getElementById("btnSubmitCivic");
     statusEl.textContent = "Parsing with open multilingual SLM & constitutional firewall...";
@@ -2030,8 +2159,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? `Accepted (${res.channel_label || res.status})`
         : `Blocked by Anti-Rigging Firewall (${res.code || "BLOCKED"})`;
       statusEl.style.color = res.accepted ? "#4ade80" : "#f87171";
-      renderCivicParseResult(res);
-      state.localDocket.unshift(res);
+      renderCivicParseResult(res, { hasUrl: !!payload.source_url });
+      state.localDocket.unshift({ ...res, message: res.message || payload.message });
       refreshDocket();
     } catch {
       statusEl.textContent = "Unable to reach public hearing endpoint.";

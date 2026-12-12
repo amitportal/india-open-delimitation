@@ -1,0 +1,1100 @@
+/* India Open Delimitation — "How It Works" page: pipeline stepper, Bond Calculator,
+ * seat arithmetic, What-If Lab (uses whatif-engine.js), Public Hearing merge-key checker, glossary.
+ * Zero-build vanilla JS.
+ */
+(function () {
+  "use strict";
+
+  const E = window.WhatIfEngine;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+  const esc = (s) =>
+    String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  window.IOD_HELP_CONTEXT = () => ({
+    key: "hiw",
+    tour: [
+      { sel: "#pipeSteps", t: "The 8 steps", b: "Click any step to see what happens, what decides it and what people can change." },
+      { sel: "#bondForm", t: "Bond Calculator", b: "Tick what two neighbouring villages share and watch how strongly they are tied." },
+      { sel: "#arithOut", t: "Seat arithmetic", b: "See how many seats a district gets and when its border has to move." },
+      { sel: "#scenarioList", t: "What-If scenarios", b: "Move a school, build a canal or bridge, let families migrate, or redraw a district line." },
+      { sel: "#labMap", t: "The toy state", b: "Colours are Assembly seats; white lines are districts; dashed outlines show villages that changed seat." },
+      { sel: "#labResult", t: "Read the verdict", b: "“Must anything change?” checks the hard rules; “Full re-run” shows the best-scoring map." },
+      { sel: "#btnCompare", t: "Same or different?", b: "Check whether two Public Hearing submissions would be merged into one record." },
+    ],
+  });
+
+  /* ================================================================== */
+  /* 1. Pipeline stepper                                                */
+  /* ================================================================== */
+  const PIPE = [
+    {
+      ico: "📜",
+      t: "Rules first",
+      what: "People debate and publish the rulebook — seat size targets, the ±10% equality limit, the panchayat and barrier weights — before any map exists. The same rules apply to every village in the state.",
+      decides: "Open public deliberation on universal rules (Level 1 national, Level 2 per state). No exceptions for named places.",
+      you: "Propose a rule idea in the Public Hearing, or test one in the main portal's “Test Rules Live” simulator.",
+    },
+    {
+      ico: "🏘️",
+      t: "Villages & wards",
+      what: "6.7 lakh revenue villages and town wards are the building blocks, each with its Census headcount. A village is never split. Each block is identified by its location, so renaming or renumbering IDs cannot change the map.",
+      decides: "Census population tables and official village / ward boundaries.",
+      you: "Report a panchayat split or an enclave that looks wrong in the official records.",
+    },
+    {
+      ico: "🔗",
+      t: "Links between neighbours",
+      what: "Every pair of neighbouring villages gets a bond (shared panchayat, mandi, hospital, school, canal water, grazing land, forest, quick roads) and a barrier (unbridged river, ridge, mountain pass, protected forest).",
+      decides: "Open geography and public service locations, scored by the published formula.",
+      you: "Report a new bridge, a year-round ferry, a seasonal closure, or a shared canal / hospital / school / market.",
+      link: ["#who", "See the Bond Calculator"],
+    },
+    {
+      ico: "🏔️",
+      t: "Remote frontier check",
+      what: "A very remote, sparse area may keep its own under-sized seat only if it passes all four physical tests together: density, worst-season travel ≥ 180 min, ≥ 70% natural-barrier border, ≥ 65% risk of being outvoted.",
+      decides: "Measured terrain, travel time and population — never a list of state names.",
+      you: "Debate the thresholds (they are sliders in the simulator).",
+    },
+    {
+      ico: "🧱",
+      t: "Districts",
+      what: "Start from today's LGD districts. Each district gets seats = its population ÷ the state quota. If that does not fit a whole number of seats within ±8.2%, whole border panchayats or talukas move to a neighbouring district. HQs stay put and ≥ 55% of each district's area is kept.",
+      decides: "Population arithmetic plus district-continuity rules.",
+      you: "See the seat arithmetic calculator below.",
+      link: ["#districts", "Seat arithmetic"],
+    },
+    {
+      ico: "🗺️",
+      t: "Assembly seats",
+      what: "Inside each district the villages are grouped into ACs that are equal in population (±10%), connected, keep panchayats whole, and cut weak links or follow barriers. Of all maps that obey these must-rules, the one with the lowest published score J is chosen.",
+      decides: "Hard rules first, then the six weighted costs.",
+      you: "Try the What-If Lab to see how one change on the ground ripples (or doesn't).",
+      link: ["#lab", "Open the What-If Lab"],
+    },
+    {
+      ico: "🏛️",
+      t: "Parliament seats",
+      what: "Exactly 5 whole, neighbouring ACs form one PC. Here Union-subject links (railways, national highways, river basins) weigh more, and keeping districts together is preferred.",
+      decides: "Nesting rules and the Parliament-tier weights.",
+      you: "Change ACs per PC in the simulator to see the effect.",
+    },
+    {
+      ico: "🔒",
+      t: "Freeze, reserve, audit",
+      what: "The finished boundaries are fingerprinted (SHA-256) and published. Only then are SC/ST counts unsealed to choose reserved seats by formula (no two SC Parliament seats side by side) and rotate one-third Women's seats. Anyone can re-run the code and get the same map; a neutral ensemble of random valid maps checks for hidden packing or cracking.",
+      decides: "Formula-based reservation and open verification.",
+      you: "Download the maps and checksums; run `open-delimitation verify` yourself.",
+    },
+  ];
+
+  function renderPipeline() {
+    const wrap = $("pipeSteps");
+    wrap.innerHTML = PIPE.map(
+      (p, i) =>
+        `<button type="button" role="tab" class="pipe-step${i === 0 ? " active" : ""}" data-i="${i}" aria-selected="${i === 0}">
+          <span class="ps-n">${i + 1}</span><span class="ps-ico">${p.ico}</span><span class="ps-t">${esc(p.t)}</span>
+        </button>`
+    ).join("");
+    const show = (i) => {
+      wrap.querySelectorAll(".pipe-step").forEach((b) => {
+        const on = Number(b.dataset.i) === i;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      const p = PIPE[i];
+      $("pipeDetail").innerHTML = `
+        <div class="pd-title">${p.ico} Step ${i + 1}: ${esc(p.t)}</div>
+        <div class="pd-grid">
+          <div><div class="pd-k">What happens</div><p>${esc(p.what)}</p></div>
+          <div><div class="pd-k">What decides it</div><p>${esc(p.decides)}</p></div>
+          <div><div class="pd-k">What people can do</div><p>${esc(p.you)}</p>${p.link ? `<a href="${p.link[0]}" class="pd-link">${esc(p.link[1])} →</a>` : ""}</div>
+        </div>`;
+    };
+    wrap.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".pipe-step");
+      if (b) show(Number(b.dataset.i));
+    });
+    show(0);
+  }
+
+  /* ================================================================== */
+  /* 2. Weights chart                                                   */
+  /* ================================================================== */
+  const TERM_LABELS = {
+    population: ["Population imbalance", "population_variance", "Squared distance of every seat from the average (on top of the hard ±10% limit)."],
+    panchayat: ["Split Gram Panchayats", "gp_split_penalty", "Per split, averaged over seats."],
+    taluka: ["Split talukas", "subdistrict_split_penalty", "Per split, averaged over seats."],
+    bonds: ["Bonds cut", "severed_cohesion_weight", "Sum of the bonds on every link a boundary crosses."],
+    barriers: ["Barriers followed (bonus)", "natural_barrier_cut_bonus", "Subtracted: boundaries along rivers, ridges and forests earn points back."],
+    travel: ["Travel spread", "hub_travel_time_weight", "How far residents live from the seat's population centre."],
+  };
+
+  function renderWeightsChart() {
+    const w = E.RULES.acWeights;
+    const max = Math.max(...Object.values(w));
+    $("weightsChart").innerHTML = Object.entries(TERM_LABELS)
+      .map(([k, [label, key, note]]) => {
+        const v = w[key];
+        const neg = k === "barriers";
+        return `<div class="wc-row" title="${esc(note)}">
+          <div class="wc-label">${esc(label)}</div>
+          <div class="wc-track"><div class="wc-fill ${neg ? "neg" : ""}" style="width:${(v / max) * 100}%"></div></div>
+          <div class="wc-val">${neg ? "−" : ""}${v}</div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  /* ================================================================== */
+  /* 3. Bond Calculator                                                 */
+  /* ================================================================== */
+  const BOND_PRESETS = {
+    same_gp: {
+      label: "Same panchayat",
+      v: { same_gp: true, same_subdistrict: true, shared_apmc_catchment: true, shared_health_catchment: true, shared_school_catchment: true, road: 9 },
+    },
+    town: {
+      label: "Village & its market town",
+      v: { same_subdistrict: true, shared_apmc_catchment: true, shared_health_catchment: true, shared_school_catchment: true, hub_hinterland_link: true, shared_nh_corridor: true, irrB: "0.05", road: 7 },
+    },
+    river: {
+      label: "Across an unbridged river",
+      v: { shared_apmc_catchment: true, river: "wide", road: 60, irrA: "0.58", irrB: "0.58" },
+    },
+    bridged: { label: "…after a bridge is built", v: { shared_apmc_catchment: true, river: "bridged", road: 15, irrA: "0.58", irrB: "0.58" } },
+    canal: {
+      label: "Canal-irrigated neighbours",
+      v: { same_subdistrict: true, shared_apmc_catchment: true, irrA: "0.78", irrB: "0.78", same_wris_subbasin: true, road: 10 },
+    },
+    pass: { label: "Across a mountain pass", v: { crosses_high_pass: true, elev: 600, irrA: "0.15", irrB: "0.15", pastoral: 50, road: 200 } },
+    hills: { label: "Hill herders", v: { same_subdistrict: true, irrA: "0.15", irrB: "0.15", pastoral: 55, forest: 40, road: 25 } },
+  };
+
+  function setBondForm(values) {
+    const f = $("bondForm");
+    f.reset();
+    Object.entries(values || {}).forEach(([k, v]) => {
+      const el = f.elements[k];
+      if (!el) return;
+      if (el.type === "checkbox") el.checked = !!v;
+      else el.value = String(v);
+    });
+    renderBond();
+  }
+
+  function readBond() {
+    const f = $("bondForm");
+    const g = (n) => f.elements[n];
+    const river = g("river").value;
+    const facts = ["shared_canal_command", "shared_grazing_common", "shared_facility_catchment", "bridge_crossing", "seasonal_closure"].filter(
+      (k) => g(`f_${k}`).checked
+    );
+    const past = Number(g("pastoral").value) / 100;
+    const forest = Number(g("forest").value) / 100;
+    const au = { irrigation_score: Number(g("irrA").value), lulc_l1_pastoral: past, lulc_l1_forest: forest };
+    const av = { irrigation_score: Number(g("irrB").value), lulc_l1_pastoral: past, lulc_l1_forest: forest };
+    const e = {
+      same_gp: g("same_gp").checked,
+      same_subdistrict: g("same_subdistrict").checked,
+      shared_apmc_catchment: g("shared_apmc_catchment").checked,
+      shared_health_catchment: g("shared_health_catchment").checked,
+      shared_school_catchment: g("shared_school_catchment").checked,
+      hub_hinterland_link: g("hub_hinterland_link").checked,
+      shared_nh_corridor: g("shared_nh_corridor").checked,
+      shared_rail_corridor: g("shared_rail_corridor").checked,
+      same_wris_subbasin: g("same_wris_subbasin").checked,
+      crosses_high_pass: g("crosses_high_pass").checked,
+      crosses_protected_core: g("crosses_protected_core").checked,
+      crosses_wris_basin: g("crosses_wris_basin").checked,
+      crosses_unbridged_river: river === "unbridged",
+      crosses_wris_river_poly: river === "wide",
+      has_highway_bridge: river === "bridged",
+      road_travel_minutes: Number(g("road").value),
+      elev_diff_m: Number(g("elev").value),
+      mid_slope_deg: 0,
+      level3_fact_types: facts,
+    };
+    $("bondPastVal").textContent = `${Math.round(past * 100)}%`;
+    $("bondForVal").textContent = `${Math.round(forest * 100)}%`;
+    $("bondRoadVal").textContent = `${g("road").value} min`;
+    $("bondElevVal").textContent = `${g("elev").value} m`;
+    return { au, av, e };
+  }
+
+  const PART_META = {
+    water: ["Shared water", "#38bdf8"],
+    grazing: ["Grazing", "#a3e635"],
+    forest: ["Forest", "#22c55e"],
+    service: ["Mandi / hospital / school / panchayat", "#f59e0b"],
+    road: ["Road", "#94a3b8"],
+    highway: ["Highway", "#64748b"],
+    basin: ["Same sub-basin", "#0ea5e9"],
+    scheduled: ["Scheduled Area", "#a855f7"],
+    livelihood: ["Coast / mining / eco-zone", "#f472b6"],
+  };
+
+  function renderBond() {
+    const { au, av, e } = readBond();
+    const g = E.edgeGovernance(au, av, e);
+    const net = 10 * g.ac - 8 * g.barrier;
+    let verdict;
+    let vcls;
+    if (net >= 50) {
+      verdict = "Very likely to stay in the same seat";
+      vcls = "v-strong";
+    } else if (net >= 35) {
+      verdict = "Usually stay together";
+      vcls = "v-good";
+    } else if (net >= 15) {
+      verdict = "Could go either way — population balance decides";
+      vcls = "v-mid";
+    } else {
+      verdict = "A natural place for a boundary";
+      vcls = "v-weak";
+    }
+    const total = Object.values(g.parts).reduce((a, b) => a + b, 0) || 1;
+    const bar = Object.entries(g.parts)
+      .filter(([, v]) => v > 0.005)
+      .map(([k, v]) => `<div class="bp-seg" style="width:${(v / total) * 100}%;background:${PART_META[k][1]}" title="${esc(PART_META[k][0])}: ${v.toFixed(2)}"></div>`)
+      .join("");
+    const legend = Object.entries(g.parts)
+      .filter(([, v]) => v > 0.005)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `<li><span class="sw" style="background:${PART_META[k][1]}"></span>${esc(PART_META[k][0])}<b>${v.toFixed(2)}</b></li>`)
+      .join("");
+    const reasons = g.reasons.length
+      ? g.reasons.map(([r, v]) => `<li>${esc(r)} <b>${v > 0 ? "+" : ""}${v.toFixed(2)}</b></li>`).join("")
+      : "<li>None — nothing physical separates them.</li>";
+    const scale = Math.max(0, Math.min(100, (net / 70) * 100));
+    $("bondOut").innerHTML = `
+      <div class="bo-nums">
+        <div class="bo-num"><div class="bo-k"><span data-help="bond">Assembly bond</span></div><div class="bo-v">${g.ac.toFixed(2)}</div></div>
+        <div class="bo-num"><div class="bo-k">Parliament bond</div><div class="bo-v">${g.pc.toFixed(2)}</div></div>
+        <div class="bo-num"><div class="bo-k"><span data-help="barrier">Barrier</span></div><div class="bo-v">${g.barrier.toFixed(2)}</div></div>
+      </div>
+      <div class="bo-verdict ${vcls}">
+        <div class="bo-vt">${esc(verdict)}</div>
+        <div class="bo-gauge"><div class="bo-gauge-fill" style="width:${scale}%"></div></div>
+        <div class="bo-vs">Cost of drawing a line between them: <b>10 × ${g.ac.toFixed(2)} − 8 × ${g.barrier.toFixed(2)} = ${net.toFixed(1)}</b> points
+          (half of all real neighbouring pairs score about 45). Main reason: <b>${esc(g.dominantLabel)}</b>.</div>
+      </div>
+      <div class="bo-sub">What the Assembly bond is made of${g.attenuation < 0.999 ? ` <span class="muted">(× ${g.attenuation.toFixed(2)} because the barrier weakens every tie)</span>` : ""}</div>
+      <div class="bond-parts">${bar || '<div class="bp-seg" style="width:100%;background:#334155"></div>'}</div>
+      <ul class="bp-legend">${legend || "<li>No shared ties.</li>"}</ul>
+      <div class="bo-sub">Barrier reasons</div>
+      <ul class="bp-legend">${reasons}</ul>
+      <p class="hiw-note">This is not a probability. The hard rules come first: if equal population cannot be reached any other way, even a strong bond can be cut — but the software will choose the cheapest cut it can find.</p>`;
+  }
+
+  function initBond() {
+    $("bondPresets").innerHTML = Object.entries(BOND_PRESETS)
+      .map(([k, p]) => `<button type="button" class="btn-dl ghost preset-btn" data-bond-preset="${k}">${esc(p.label)}</button>`)
+      .join("");
+    $("bondPresets").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-bond-preset]");
+      if (!b) return;
+      $("bondPresets").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+      setBondForm(BOND_PRESETS[b.dataset.bondPreset].v);
+    });
+    $("bondForm").addEventListener("input", renderBond);
+    $("bondForm").addEventListener("change", renderBond);
+    setBondForm(BOND_PRESETS.same_gp.v);
+    $("bondPresets").querySelector("button").classList.add("active");
+  }
+
+  /* ================================================================== */
+  /* 4. Seat arithmetic + band chart                                    */
+  /* ================================================================== */
+  function lakhStr(n) {
+    if (n >= 1e7) return `${(n / 1e7).toFixed(2)} crore`;
+    return `${(n / 1e5).toFixed(2)} lakh`;
+  }
+
+  function renderArith() {
+    const P = Number($("arState").value) * 1e5;
+    const T = Number($("arTarget").value);
+    const D = Number($("arDist").value) * 1e5;
+    $("arStateVal").textContent = lakhStr(P);
+    $("arTargetVal").textContent = lakhStr(T);
+    $("arDistVal").textContent = lakhStr(D);
+    const K = Math.max(1, Math.round(P / T));
+    const q = P / K;
+    const exact = D / q;
+    const tol = E.RULES.districtDeviation;
+    const k = Math.max(1, Math.round(exact));
+    const lo = k * q * (1 - tol);
+    const hi = k * q * (1 + tol);
+    const fits = D >= lo && D <= hi;
+    let html = `
+      <div class="ar-row"><span>Seats in the state</span><b>${fmt(K)}</b><em>= ${lakhStr(P)} ÷ ${lakhStr(T)}, rounded</em></div>
+      <div class="ar-row"><span data-help="quota">Quota per seat</span><b>${fmt(Math.round(q))}</b><em>= state population ÷ ${fmt(K)} seats</em></div>
+      <div class="ar-row"><span>Your district's exact share</span><b>${exact.toFixed(2)} seats</b><em>= ${lakhStr(D)} ÷ quota</em></div>
+      <div class="ar-row"><span>Nearest whole number</span><b>${k} seat${k > 1 ? "s" : ""}</b><em>fits if population is ${lakhStr(lo)} – ${lakhStr(hi)} (±8.2%)</em></div>`;
+    if (fits) {
+      html += `<div class="ar-verdict ok">✅ <b>The district keeps its borders.</b> ${k} AC${k > 1 ? "s are" : " is"} drawn inside it, averaging ${fmt(Math.round(D / k))} people (${(((D / k - q) / q) * 100).toFixed(1)}% from the quota).</div>`;
+    } else {
+      const over = D > hi;
+      const moveOut = over ? D - hi : 0;
+      const moveIn = over ? 0 : lo - D;
+      const alt = over ? k + 1 : Math.max(1, k - 1);
+      const altLo = alt * q * (1 - tol);
+      const altHi = alt * q * (1 + tol);
+      const altNeed = D < altLo ? altLo - D : D > altHi ? D - altHi : 0;
+      html += `<div class="ar-verdict warn">⚠️ <b>${k} seats don't fit within ±8.2%.</b> Two options are compared and the one that changes the district least is chosen:
+        <ul>
+          <li>Keep ${k} seats and ${over ? `move about <b>${fmt(Math.ceil(moveOut))}</b> people (whole border panchayats) <b>out</b> to a neighbour` : `take in about <b>${fmt(Math.ceil(moveIn))}</b> people (whole border panchayats) <b>from</b> a neighbour`}.</li>
+          <li>Use ${alt} seat${alt > 1 ? "s" : ""}${altNeed > 0 ? ` and move about <b>${fmt(Math.ceil(altNeed))}</b> people` : " with no transfer"}.</li>
+        </ul>
+        District HQs stay put and at least 55% of the district's area is kept.</div>`;
+    }
+    $("arithOut").innerHTML = html;
+    drawBandChart(exact);
+  }
+
+  function drawBandChart(marker) {
+    const svg = $("bandChart");
+    const maxS = 8.5;
+    const x0 = 30;
+    const x1 = 880;
+    const sx = (s) => x0 + ((s - 0.5) / (maxS - 0.5)) * (x1 - x0);
+    const tol = E.RULES.districtDeviation;
+    let out = `<line x1="${x0}" y1="78" x2="${x1}" y2="78" stroke="#475569" stroke-width="1"/>`;
+    for (let k = 1; k <= 8; k++) {
+      const a = sx(k * (1 - tol));
+      const b = sx(Math.min(maxS, k * (1 + tol)));
+      out += `<rect x="${a}" y="40" width="${Math.max(1, b - a)}" height="30" rx="4" fill="rgba(34,197,94,0.35)" stroke="#22c55e"/>`;
+      out += `<text x="${(a + b) / 2}" y="60" text-anchor="middle" font-size="12" fill="#bbf7d0" font-weight="700">${k}</text>`;
+    }
+    for (let s = 1; s <= 8; s++) {
+      out += `<line x1="${sx(s)}" y1="74" x2="${sx(s)}" y2="82" stroke="#64748b"/><text x="${sx(s)}" y="96" text-anchor="middle" font-size="11" fill="#93a6c2">${s}.0</text>`;
+    }
+    out += `<text x="${x0}" y="114" font-size="11" fill="#93a6c2">District population measured in “seats' worth” (district population ÷ quota). Gaps = no whole number fits.</text>`;
+    out += `<text x="${x0}" y="28" font-size="11" fill="#93a6c2">Green: populations that fit that many seats within ±8.2%</text>`;
+    if (marker > 0.5 && marker < maxS) {
+      out += `<line x1="${sx(marker)}" y1="32" x2="${sx(marker)}" y2="80" stroke="#eab308" stroke-width="3"/><circle cx="${sx(marker)}" cy="32" r="5" fill="#eab308"/>`;
+      out += `<text x="${Math.min(x1 - 60, sx(marker) + 8)}" y="36" font-size="11" fill="#fde68a" font-weight="700">your district</text>`;
+    }
+    svg.innerHTML = out;
+  }
+
+  function initArith() {
+    ["arState", "arTarget", "arDist"].forEach((id) => $(id).addEventListener("input", renderArith));
+    renderArith();
+  }
+
+  /* ================================================================== */
+  /* 5. What-If Lab                                                     */
+  /* ================================================================== */
+  const PALETTE = ["#0ea5e9", "#f97316", "#22c55e", "#a855f7", "#eab308", "#ec4899", "#14b8a6", "#ef4444", "#84cc16", "#6366f1", "#f59e0b", "#06b6d4"];
+  const CELL = 60;
+  const lab = {
+    params: { acTarget: 27500, maxDeviation: E.RULES.maxDeviation, weights: Object.assign({}, E.RULES.acWeights) },
+    base: null,
+    baseWorld: null,
+    scenario: "build_canal",
+    variant: null,
+    amount: null,
+    view: "full",
+    color: "seat",
+    showBonds: false,
+    showPop: false,
+    selected: null,
+    cache: new Map(),
+    current: null,
+  };
+
+  function paramsKey() {
+    return JSON.stringify([lab.params.maxDeviation, lab.params.weights]);
+  }
+
+  function ensureBase() {
+    if (lab.base && lab.baseKey === paramsKey()) return;
+    lab.baseWorld = E.buildWorld({ scenario: "baseline" });
+    lab.base = E.solveBaseline(lab.baseWorld, lab.params);
+    lab.baseKey = paramsKey();
+    lab.cache.clear();
+  }
+
+  function runScenario() {
+    ensureBase();
+    const sc = E.SCENARIOS[lab.scenario];
+    const amount = sc.slider ? (lab.amount ?? sc.slider.value) : undefined;
+    const key = `${lab.scenario}|${lab.variant || ""}|${amount ?? ""}|${paramsKey()}`;
+    if (lab.cache.has(key)) return lab.cache.get(key);
+    const opts = { scenario: lab.scenario };
+    if (lab.variant) opts.variant = lab.variant;
+    if (amount !== undefined) opts.amount = amount;
+    const world = E.buildWorld(opts);
+    let res;
+    if (lab.scenario === "baseline") {
+      res = { world, repair: lab.base, full: lab.base };
+    } else {
+      const repair = E.solvePlan(world, Object.assign({}, lab.params, { mode: "repair", warmStart: lab.base }));
+      const full = E.solvePlan(world, Object.assign({}, lab.params, { mode: "full", warmStart: lab.base }));
+      res = { world, repair, full };
+    }
+    res.dRepair = E.diffPlans(lab.base, res.repair);
+    res.dFull = E.diffPlans(lab.base, res.full);
+    res.todayOnNew = scoreTodayOn(world);
+    lab.cache.set(key, res);
+    return res;
+  }
+
+  /** Score today's seats under the scenario's inputs (same quota & edges as the new world). */
+  function scoreTodayOn(world) {
+    const seats = lab.base.seats.map((s) => s.villages.slice());
+    const sc = E.scorePlan(world, seats, lab.params);
+    const devs = seats.map((vs) => {
+      const p = vs.reduce((a, id) => a + world.villages[id].population, 0);
+      return { pop: p, dev: (p - sc.quota) / sc.quota };
+    });
+    return { quota: sc.quota, devs, ev: sc.ev };
+  }
+
+  function seatColorIndex(plan, diff, seatIdx) {
+    if (plan === lab.base || !diff) return seatIdx;
+    return diff.seatMap.get(seatIdx);
+  }
+
+  function hubColor(id) {
+    if (!id) return "#1f2937";
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) {
+      h ^= id.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `hsl(${Math.abs(h) % 360}, 55%, 45%)`;
+  }
+
+  function currentView(res) {
+    if (lab.view === "today") return { plan: lab.base, world: lab.baseWorld, diff: null, label: "Today" };
+    if (lab.view === "repair") return { plan: res.repair, world: res.world, diff: res.dRepair, label: "What must change" };
+    return { plan: res.full, world: res.world, diff: res.dFull, label: "Full re-run" };
+  }
+
+  function drawLab() {
+    const res = lab.current;
+    if (!res) return;
+    const { plan, world, diff } = currentView(res);
+    const svg = $("labMap");
+    const V = world.villages;
+    const owner = plan.owner;
+    const distOf = plan.alloc.districtOf;
+    const movedSet = new Set(diff ? diff.moved : []);
+    let out = `<defs>
+      <pattern id="hillPat" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10 L5 3 L10 10" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1"/></pattern>
+      <pattern id="forestPat" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="rgba(187,247,208,0.45)"/></pattern>
+      <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#fde68a"/></marker>
+    </defs>`;
+    // cells
+    V.forEach((v) => {
+      const x = v.c * CELL;
+      const y = v.r * CELL;
+      let fill;
+      if (lab.color === "seat") fill = PALETTE[seatColorIndex(plan, diff, owner.get(v.id)) % PALETTE.length];
+      else if (lab.color === "district") fill = distOf.get(v.id) === "W" ? "#1d4ed8" : "#b45309";
+      else if (lab.color === "school") fill = hubColor(v.nearest_school_id);
+      else if (lab.color === "mandi") fill = hubColor(v.nearest_apmc_id);
+      else if (lab.color === "health") fill = hubColor(v.nearest_health_id);
+      else fill = `hsl(195, 80%, ${18 + v.irrigation_score * 50}%)`;
+      const op = lab.color === "seat" ? 0.62 : 0.75;
+      out += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${fill}" fill-opacity="${op}" data-v="${v.id}" class="lab-cell"><title>${esc(v.name)} · ${fmt(v.population)} people</title></rect>`;
+      if (v.hills) out += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="url(#hillPat)" pointer-events="none"/>`;
+      if (v.sanctuary) out += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="url(#forestPat)" pointer-events="none"/>`;
+      if (v.level_2011 === "Town") out += `<rect x="${x + 4}" y="${y + 4}" width="${CELL - 8}" height="${CELL - 8}" rx="6" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" pointer-events="none"/>`;
+    });
+    // NH
+    out += `<line x1="0" y1="${3.5 * CELL}" x2="${10 * CELL}" y2="${3.5 * CELL}" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="7 5" pointer-events="none"/>`;
+    // canal
+    if (world.canalCells && world.canalCells.length) {
+      const order = world.canalCells.slice(0, 5).map((id) => [V[id].c * CELL + CELL / 2, V[id].r * CELL + CELL / 2]);
+      out += `<polyline points="${order.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#67e8f9" stroke-width="4" stroke-linecap="round" pointer-events="none"/>`;
+      [[6, 4, 6, 5], [5, 4, 5, 5], [5, 5, 5, 6], [6, 5, 6, 6]].forEach(([c1, r1, c2, r2]) => {
+        out += `<line x1="${c1 * CELL + CELL / 2}" y1="${r1 * CELL + CELL / 2}" x2="${c2 * CELL + CELL / 2}" y2="${r2 * CELL + CELL / 2}" stroke="#67e8f9" stroke-width="2.5" stroke-opacity="0.8" pointer-events="none"/>`;
+      });
+    }
+    // river + bridges
+    const rx = (world.riverCol + 1) * CELL;
+    out += `<path d="M${rx - 4} 0 Q ${rx + 6} ${CELL * 2}, ${rx - 3} ${CELL * 4} T ${rx - 2} ${CELL * 8}" stroke="#3b82f6" stroke-width="9" fill="none" stroke-opacity="0.9" pointer-events="none"/>`;
+    (world.bridgedRows || []).forEach((r) => {
+      out += `<rect x="${rx - 15}" y="${r * CELL + CELL / 2 - 4}" width="30" height="8" rx="2" fill="#d6d3d1" stroke="#44403c" pointer-events="none"><title>Road bridge</title></rect>`;
+    });
+    // bonds & barriers
+    if (lab.showBonds) {
+      world.edges.forEach((e) => {
+        const a = V[e.u];
+        const b = V[e.v];
+        const x1 = a.c * CELL + CELL / 2;
+        const y1 = a.r * CELL + CELL / 2;
+        const x2 = b.c * CELL + CELL / 2;
+        const y2 = b.r * CELL + CELL / 2;
+        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#bbf7d0" stroke-opacity="0.75" stroke-width="${(0.4 + e.gov.ac * 0.85).toFixed(2)}" stroke-linecap="round" pointer-events="none"/>`;
+        if (e.gov.barrier >= 0.4)
+          out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f87171" stroke-width="2" stroke-dasharray="3 3" pointer-events="none"/>`;
+      });
+    }
+    // closure markers
+    (world.closureEdges || []).forEach((k) => {
+      const [u, v] = k.split(":").map(Number);
+      const mx = ((V[u].c + V[v].c) / 2) * CELL + CELL / 2;
+      const my = ((V[u].r + V[v].r) / 2) * CELL + CELL / 2;
+      out += `<text x="${mx}" y="${my + 5}" text-anchor="middle" font-size="16" fill="#f87171" font-weight="900" pointer-events="none">✕</text>`;
+    });
+    // seat boundaries & district walls
+    for (let r = 0; r < E.ROWS; r++) {
+      for (let c = 0; c < E.COLS; c++) {
+        const id = E.idOf(c, r);
+        const nb = [];
+        if (c + 1 < E.COLS) nb.push([E.idOf(c + 1, r), (c + 1) * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL]);
+        if (r + 1 < E.ROWS) nb.push([E.idOf(c, r + 1), c * CELL, (r + 1) * CELL, (c + 1) * CELL, (r + 1) * CELL]);
+        nb.forEach(([o, x1, y1, x2, y2]) => {
+          if (distOf.get(id) !== distOf.get(o)) {
+            out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" pointer-events="none"/>`;
+          } else if (owner.get(id) !== owner.get(o)) {
+            out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#020617" stroke-width="2.6" stroke-linecap="round" pointer-events="none"/>`;
+          }
+        });
+      }
+    }
+    // hubs
+    const off = { mandi: [10, 16], health: [30, 16], school: [50, 16] };
+    const ico = { mandi: "🏪", health: "🏥", school: "🏫" };
+    world.hubs.forEach((h) => {
+      const [ox, oy] = off[h.kind];
+      out += `<text x="${h.c * CELL + ox}" y="${h.r * CELL + oy}" text-anchor="middle" font-size="13" pointer-events="none">${ico[h.kind]}<title>${esc(h.label)}</title></text>`;
+    });
+    if (world.scenario === "move_school") {
+      const moved = world.hubs.find((h) => /relocated/.test(h.label));
+      const orig = moved && lab.baseWorld.hubs.find((h) => h.id === moved.id);
+      if (moved && orig)
+        out += `<line x1="${orig.c * CELL + 50}" y1="${orig.r * CELL + 12}" x2="${moved.c * CELL + 50}" y2="${moved.r * CELL + 18}" stroke="#fde68a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrowHead)" pointer-events="none"/>` +
+          `<text x="${orig.c * CELL + 50}" y="${orig.r * CELL + 16}" text-anchor="middle" font-size="13" opacity="0.35" pointer-events="none">🏫</text>`;
+    }
+    // migration markers
+    (world.migrateFrom || []).forEach((id) => {
+      out += `<circle cx="${V[id].c * CELL + 12}" cy="${V[id].r * CELL + CELL - 12}" r="8" fill="#ef4444" pointer-events="none"/><text x="${V[id].c * CELL + 12}" y="${V[id].r * CELL + CELL - 8}" text-anchor="middle" font-size="12" fill="#fff" font-weight="900" pointer-events="none">−</text>`;
+    });
+    (world.migrateTo || []).forEach((id) => {
+      out += `<circle cx="${V[id].c * CELL + 12}" cy="${V[id].r * CELL + CELL - 12}" r="8" fill="#22c55e" pointer-events="none"/><text x="${V[id].c * CELL + 12}" y="${V[id].r * CELL + CELL - 8}" text-anchor="middle" font-size="12" fill="#052e16" font-weight="900" pointer-events="none">+</text>`;
+    });
+    // labels
+    V.forEach((v) => {
+      const x = v.c * CELL;
+      const y = v.r * CELL;
+      if (v.level_2011 === "Town")
+        out += `<text x="${x + CELL / 2}" y="${y + 38}" text-anchor="middle" font-size="10" fill="#fff" font-weight="800" pointer-events="none">${v.c <= 4 ? "PASHCHIM" : "PURVA"}</text>`;
+      if (lab.showPop)
+        out += `<text x="${x + CELL - 5}" y="${y + CELL - 6}" text-anchor="end" font-size="10" fill="#f8fafc" font-weight="700" pointer-events="none">${(v.population / 1000).toFixed(1)}k</text>`;
+      if (movedSet.has(v.id))
+        out += `<rect x="${x + 3}" y="${y + 3}" width="${CELL - 6}" height="${CELL - 6}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`;
+      if (lab.selected === v.id)
+        out += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${CELL - 3}" height="${CELL - 3}" fill="none" stroke="#eab308" stroke-width="3" pointer-events="none"/>`;
+    });
+    // district names
+    out += `<text x="${2.5 * CELL}" y="${8 * CELL - 6}" text-anchor="middle" font-size="11" fill="#e2e8f0" opacity="0.9" pointer-events="none">PASHCHIM DISTRICT</text>`;
+    out += `<text x="${7.5 * CELL}" y="${8 * CELL - 6}" text-anchor="middle" font-size="11" fill="#e2e8f0" opacity="0.9" pointer-events="none">PURVA DISTRICT</text>`;
+    svg.innerHTML = out;
+    drawLegend(plan, diff);
+  }
+
+  function drawLegend(plan, diff) {
+    let modeHtml = "";
+    if (lab.color === "seat") {
+      modeHtml = plan.seats
+        .map((s, i) => {
+          const ci = seatColorIndex(plan, diff, i);
+          return `<span class="legend-item"><span class="swatch" style="background:${PALETTE[ci % PALETTE.length]}"></span>AC ${ci + 1} <em>${(s.deviation * 100 >= 0 ? "+" : "") + (s.deviation * 100).toFixed(1)}%</em></span>`;
+        })
+        .join("");
+    } else if (lab.color === "district") {
+      modeHtml = `<span class="legend-item"><span class="swatch" style="background:#1d4ed8"></span>Pashchim</span><span class="legend-item"><span class="swatch" style="background:#b45309"></span>Purva</span>`;
+    } else if (lab.color === "irrigation") {
+      modeHtml = `<span class="legend-item"><span class="swatch" style="background:hsl(195,80%,20%)"></span>dry / town</span><span class="legend-item"><span class="swatch" style="background:hsl(195,80%,57%)"></span>canal-irrigated</span>`;
+    } else {
+      modeHtml = `<span class="legend-item">Each colour = villages whose nearest ${lab.color === "mandi" ? "mandi" : lab.color === "school" ? "senior-secondary school" : "hospital"} is the same</span>`;
+    }
+    $("labLegend").innerHTML = `${modeHtml}
+      <span class="legend-sep"></span>
+      <span class="legend-item"><span class="lg-line white"></span>District line</span>
+      <span class="legend-item"><span class="lg-line dark"></span>AC line</span>
+      <span class="legend-item"><span class="lg-line river"></span>River</span>
+      <span class="legend-item"><span class="lg-line nh"></span>Nat. highway</span>
+      <span class="legend-item"><span class="lg-moved"></span>Changed seat</span>
+      <span class="legend-item">🏪 mandi · 🏥 hospital · 🏫 school · ▲ hills</span>`;
+  }
+
+  function villageList(ids, V, max) {
+    const names = ids.slice(0, max || 6).map((id) => V[id].name);
+    return names.join(", ") + (ids.length > (max || 6) ? ` and ${ids.length - (max || 6)} more` : "");
+  }
+
+  function termDeltaText(before, after) {
+    const items = Object.keys(TERM_LABELS)
+      .map((k) => [k, after[k] - before[k]])
+      .filter(([, d]) => Math.abs(d) > 0.05)
+      .sort((a, b) => a[1] - b[1]);
+    if (!items.length) return "";
+    return items
+      .slice(0, 3)
+      .map(([k, d]) => `${TERM_LABELS[k][0].toLowerCase()} ${d > 0 ? "+" : ""}${d.toFixed(1)}`)
+      .join(", ");
+  }
+
+  function renderLabResult() {
+    const res = lab.current;
+    const sc = E.SCENARIOS[lab.scenario];
+    const V = res.world.villages;
+    const base = lab.base;
+    const todayNew = res.todayOnNew;
+    const fullPlan = res.full;
+    const rep = res.repair;
+    const parts = [];
+    parts.push(`<div class="lr-head">${sc.icon} ${esc(sc.title)}</div>`);
+    parts.push(`<p class="lr-short">${esc(sc.short)}</p>`);
+    parts.push(`<div class="lr-touch"><b>What changes in the inputs:</b> ${esc(sc.touches || "")}</div>`);
+
+    if (lab.scenario === "baseline") {
+      parts.push(`<div class="verdict ok"><div class="v-title">Today's map</div><div class="v-body">${base.seats.length} Assembly seats: ${base.alloc.seats.W} in Pashchim, ${base.alloc.seats.E} in Purva. Every seat is within ±10% (largest gap ${(base.ev.maxDev * 100).toFixed(1)}%). Score J = <b>${base.ev.J.toFixed(1)}</b>. Pick a scenario on the left to change something.</div></div>`);
+      parts.push(scoreTable(base.ev.terms, null));
+      $("labResult").innerHTML = parts.join("");
+      return;
+    }
+
+    // ---- Must anything change? (hard rules)
+    const seatsChanged = Object.keys(base.alloc.seats).some((d) => base.alloc.seats[d] !== rep.alloc.seats[d]);
+    const transfers = rep.alloc.transfers || [];
+    const violators = todayNew.devs
+      .map((d, i) => ({ i, dev: d.dev }))
+      .filter((d) => Math.abs(d.dev) > lab.params.maxDeviation + 1e-9);
+    let forcedHtml;
+    let forced = false;
+    if (seatsChanged) {
+      forced = true;
+      const exact = rep.alloc.exact;
+      forcedHtml = `<b>Yes — seats follow people.</b> Seats per district are re-counted from population: Pashchim ${base.alloc.seats.W} → <b>${rep.alloc.seats.W}</b> (exact share ${exact.W.toFixed(2)}), Purva ${base.alloc.seats.E} → <b>${rep.alloc.seats.E}</b> (exact share ${exact.E.toFixed(2)}).`;
+      if (transfers.length) forcedHtml += ` To fit the ±8.2% district band, ${villageList(transfers.map((t) => t.id), V)} move${transfers.length === 1 ? "s" : ""} to ${transfers[0].to === "E" ? "Purva" : "Pashchim"} district.`;
+      forcedHtml += ` The ACs of the affected districts have to be re-fitted (${res.dRepair.moved.length} villages change seat).`;
+    } else if (transfers.length) {
+      forced = true;
+      forcedHtml = `<b>Yes.</b> ${transfers[0].from === "W" ? "Pashchim" : "Purva"} no longer fits a whole number of seats within ±8.2%, so ${villageList(transfers.map((t) => t.id), V)} move${transfers.length === 1 ? "s" : ""} to the neighbouring district first. Then the fewest possible villages change AC: <b>${res.dRepair.moved.length}</b>.`;
+    } else if (violators.length) {
+      forced = true;
+      const vtxt = violators.map((v) => `AC ${v.i + 1} would be at ${(v.dev * 100 >= 0 ? "+" : "") + (v.dev * 100).toFixed(1)}%`).join("; ");
+      forcedHtml = `<b>Yes.</b> ${vtxt} — outside the ±10% limit. The fewest possible villages switch seat to fix it (${res.dRepair.moved.length}): <b>${villageList(res.dRepair.moved, V)}</b>.`;
+    } else if (lab.scenario === "district_redraw") {
+      forced = true;
+      forcedHtml = `<b>Yes.</b> ACs must sit inside one district, and seats per district are re-counted.`;
+    } else {
+      const maxDev = Math.max(...todayNew.devs.map((d) => Math.abs(d.dev)));
+      forcedHtml = `<b>No.</b> Every AC is still within ±10% (largest gap ${(maxDev * 100).toFixed(1)}%), still one connected piece and still inside its district. Today's map stays valid — only the preference score changes.`;
+    }
+
+    // ---- Full re-run
+    const nFull = res.dFull.moved.length;
+    let fullHtml;
+    const scoreLine = `Score J (lower is better): today's map ${base.ev.J.toFixed(1)}${Math.abs(todayNew.ev.J - base.ev.J) > 0.05 ? ` → ${todayNew.ev.J.toFixed(1)} with the new inputs` : ""}; best re-run ${fullPlan.ev.J.toFixed(1)}.`;
+    if (nFull === 0) {
+      fullHtml = `<b>No village switches.</b> Today's map is still the best one the rules can find. ${scoreLine}${fullPlan.closest ? ` The closest alternative (moving ${esc(V[fullPlan.closest.village].name)}) would be ${fullPlan.closest.dJ.toFixed(1)} points worse.` : ""}`;
+    } else {
+      const td = termDeltaText(todayNew.ev.terms, fullPlan.ev.terms);
+      fullHtml = `<b>${nFull} village${nFull > 1 ? "s switch" : " switches"} seat:</b> ${esc(villageList(res.dFull.moved, V, 8))}. ${scoreLine}${td ? ` Biggest changes: ${esc(td)}.` : ""}`;
+      if (nFull >= 8 && !seatsChanged)
+        fullHtml += ` <span class="muted">Many maps score almost the same, so a small change in the inputs can reshuffle several villages. That is why the project publishes rules and audits thousands of random valid maps, instead of defending any single line.</span>`;
+    }
+
+    parts.push(`<div class="verdict-grid">
+      <div class="verdict ${forced ? "warn" : "ok"}"><div class="v-title">Must anything change? <span class="muted">(hard rules)</span></div><div class="v-body">${forcedHtml}</div>
+        <button type="button" class="btn-dl ghost" data-set-view="repair">Show on map</button></div>
+      <div class="verdict"><div class="v-title">Full re-run <span class="muted">(best score under the same rules)</span></div><div class="v-body">${fullHtml}</div>
+        <button type="button" class="btn-dl ghost" data-set-view="full">Show on map</button></div>
+    </div>`);
+
+    // ---- Changed links
+    const baseEdges = new Map(lab.baseWorld.edges.map((e) => [e.key, e]));
+    const changed = res.world.edges
+      .map((e) => {
+        const b = baseEdges.get(e.key);
+        return { e, dAc: e.gov.ac - b.gov.ac, dBar: e.gov.barrier - b.gov.barrier, b };
+      })
+      .filter((x) => Math.abs(x.dAc) > 0.01 || Math.abs(x.dBar) > 0.01)
+      .sort((a, b) => Math.abs(b.dAc) + 8 * Math.abs(b.dBar) - (Math.abs(a.dAc) + 8 * Math.abs(a.dBar)));
+    if (changed.length) {
+      const up = changed.filter((x) => x.dAc > 0).length;
+      const down = changed.filter((x) => x.dAc < 0).length;
+      parts.push(`<div class="lr-sub">${changed.length} link${changed.length > 1 ? "s" : ""} between neighbours changed (${up} stronger, ${down} weaker):</div>
+        <ul class="lr-links">${changed
+          .slice(0, 5)
+          .map(
+            (x) =>
+              `<li><b>${esc(V[x.e.u].name)} – ${esc(V[x.e.v].name)}</b>: bond ${x.b.gov.ac.toFixed(2)} → ${x.e.gov.ac.toFixed(2)}${Math.abs(x.dBar) > 0.01 ? `, barrier ${x.b.gov.barrier.toFixed(2)} → ${x.e.gov.barrier.toFixed(2)}` : ""}${(fullPlan.owner.get(x.e.u) !== fullPlan.owner.get(x.e.v)) ? ' <span class="cut-tag">AC line</span>' : ""}</li>`
+          )
+          .join("")}</ul>`);
+    } else if (/migrate/.test(lab.scenario)) {
+      parts.push(`<div class="lr-sub">No bonds or barriers changed — only headcounts.</div>`);
+    }
+
+    parts.push(scoreTable(todayNew.ev.terms, fullPlan.ev.terms, "Today's map, new inputs"));
+    $("labResult").innerHTML = parts.join("");
+  }
+
+  function scoreTable(before, after, beforeLabel) {
+    const rows = Object.entries(TERM_LABELS)
+      .map(([k, [label]]) => {
+        const b = before[k];
+        const a = after ? after[k] : null;
+        const d = after ? a - b : null;
+        return `<tr><td>${esc(label)}</td><td>${b.toFixed(1)}</td>${after ? `<td>${a.toFixed(1)}</td><td class="${d < -0.05 ? "good" : d > 0.05 ? "bad" : ""}">${d > 0 ? "+" : ""}${d.toFixed(1)}</td>` : ""}</tr>`;
+      })
+      .join("");
+    const tb = Object.values(before).reduce((x, y) => x + y, 0);
+    const ta = after ? Object.values(after).reduce((x, y) => x + y, 0) : null;
+    return `<details class="lr-score"><summary>Score breakdown (<span data-help="objective_j">J</span>)</summary>
+      <table class="score-table"><thead><tr><th>Cost</th><th>${esc(beforeLabel || "Today")}</th>${after ? "<th>Re-run</th><th>Δ</th>" : ""}</tr></thead>
+      <tbody>${rows}<tr class="tot"><td>Total J</td><td>${tb.toFixed(1)}</td>${after ? `<td>${ta.toFixed(1)}</td><td>${ta - tb > 0 ? "+" : ""}${(ta - tb).toFixed(1)}</td>` : ""}</tr></tbody></table></details>`;
+  }
+
+  function renderInspect() {
+    const box = $("labInspect");
+    if (lab.selected == null || !lab.current) {
+      box.innerHTML = `<div class="li-hint">👆 Click any village on the map to see its people, services and the strength of each link to its neighbours.</div>`;
+      return;
+    }
+    const { plan, world } = currentView(lab.current);
+    const V = world.villages;
+    const v = V[lab.selected];
+    const seatIdx = plan.owner.get(v.id);
+    const hubLabel = (id) => (world.hubs.find((h) => h.id === id) || {}).label || "none nearby";
+    const links = world.edges
+      .filter((e) => e.u === v.id || e.v === v.id)
+      .map((e) => {
+        const o = V[e.u === v.id ? e.v : e.u];
+        const cut = plan.owner.get(o.id) !== seatIdx;
+        return `<tr><td>${esc(o.name)}</td><td>${e.gov.ac.toFixed(2)}</td><td>${e.gov.barrier.toFixed(2)}</td><td>${esc(e.gov.dominantLabel)}</td><td>${cut ? '<span class="cut-tag">line</span>' : "same AC"}</td></tr>`;
+      })
+      .join("");
+    box.innerHTML = `
+      <div class="li-title">${esc(v.name)} <span class="muted">· ${v.district_code === "W" ? "Pashchim" : "Purva"} district${plan.alloc.districtOf.get(v.id) !== v.district_code ? " (moved to " + (plan.alloc.districtOf.get(v.id) === "W" ? "Pashchim" : "Purva") + ")" : ""}</span></div>
+      <div class="li-facts">
+        <span><b>${fmt(v.population)}</b> people</span><span>GP ${esc(v.gp_code)}</span><span>Taluka ${esc(v.subdistrict_code)}</span>
+        <span>Irrigation ${v.irrigation_score.toFixed(2)}</span><span>AC ${seatIdx + 1}</span>
+      </div>
+      <div class="li-hubs">🏪 ${esc(hubLabel(v.nearest_apmc_id))}<br>🏥 ${esc(hubLabel(v.nearest_health_id))}<br>🏫 ${esc(hubLabel(v.nearest_school_id))}</div>
+      <table class="li-table"><thead><tr><th>Neighbour</th><th>Bond</th><th>Barrier</th><th>Main reason</th><th></th></tr></thead><tbody>${links}</tbody></table>`;
+  }
+
+  function renderScenarioList() {
+    $("scenarioList").innerHTML = Object.entries(E.SCENARIOS)
+      .map(
+        ([k, s]) =>
+          `<button type="button" role="option" class="scenario-btn${k === lab.scenario ? " active" : ""}" data-sc="${k}" aria-selected="${k === lab.scenario}"><span class="sb-ico">${s.icon}</span><span>${esc(s.title)}</span></button>`
+      )
+      .join("");
+  }
+
+  function renderScenarioControls() {
+    const sc = E.SCENARIOS[lab.scenario];
+    let html = "";
+    if (sc.variants) {
+      if (!lab.variant || !sc.variants.some((v) => v.id === lab.variant)) lab.variant = sc.variants[0].id;
+      html += `<div class="sc-variants">${sc.variants
+        .map((v) => `<label class="toggle"><input type="radio" name="scVariant" value="${v.id}" ${v.id === lab.variant ? "checked" : ""}> ${esc(v.label)}</label>`)
+        .join("")}</div>`;
+    } else {
+      lab.variant = null;
+    }
+    if (sc.slider) {
+      const val = lab.amount ?? sc.slider.value;
+      html += `<label class="sim-field"><span>${esc(sc.slider.label)}: <strong id="labAmountVal">${fmt(val)}</strong></span>
+        <input type="range" id="labAmount" min="${sc.slider.min}" max="${sc.slider.max}" step="${sc.slider.step}" value="${val}"></label>`;
+    }
+    $("scenarioControls").innerHTML = html;
+    const sl = $("labAmount");
+    if (sl) {
+      sl.addEventListener("input", () => ($("labAmountVal").textContent = fmt(sl.value)));
+      sl.addEventListener("change", () => {
+        lab.amount = Number(sl.value);
+        recompute();
+      });
+    }
+    $("scenarioControls")
+      .querySelectorAll('input[name="scVariant"]')
+      .forEach((r) =>
+        r.addEventListener("change", () => {
+          lab.variant = r.value;
+          recompute();
+        })
+      );
+  }
+
+  function renderWeightFields() {
+    const w = lab.params.weights;
+    const fields = Object.entries(TERM_LABELS)
+      .map(([, [label, key]]) => {
+        const v = w[key];
+        return `<label class="sim-field"><span>${esc(label)}: <strong data-wv="${key}">${v}</strong></span><input type="range" data-weight="${key}" min="0" max="${Math.max(80, E.RULES.acWeights[key] * 2)}" step="1" value="${v}"></label>`;
+      })
+      .join("");
+    $("labWeightFields").innerHTML =
+      fields +
+      `<label class="sim-field"><span data-help="deviation">Equality limit: <strong id="labDevVal">±${Math.round(lab.params.maxDeviation * 100)}%</strong></span><input type="range" id="labDev" min="6" max="15" step="1" value="${Math.round(lab.params.maxDeviation * 100)}"></label>
+      <p class="hiw-note">These are the rulebook's Assembly-tier weights. Changing them redraws <em>today's</em> map too (a few seconds), because a rule applies to every village.</p>`;
+    let t = null;
+    const schedule = () => {
+      clearTimeout(t);
+      t = setTimeout(recompute, 450);
+    };
+    $("labWeightFields")
+      .querySelectorAll("[data-weight]")
+      .forEach((inp) =>
+        inp.addEventListener("input", () => {
+          lab.params.weights = Object.assign({}, lab.params.weights, { [inp.dataset.weight]: Number(inp.value) });
+          $("labWeightFields").querySelector(`[data-wv="${inp.dataset.weight}"]`).textContent = inp.value;
+          schedule();
+        })
+      );
+    $("labDev").addEventListener("input", (e) => {
+      lab.params.maxDeviation = Number(e.target.value) / 100;
+      $("labDevVal").textContent = `±${e.target.value}%`;
+      schedule();
+    });
+  }
+
+  function setBusy(on) {
+    $("labBusy").classList.toggle("hidden", !on);
+  }
+
+  function recompute() {
+    setBusy(true);
+    setTimeout(() => {
+      try {
+        lab.current = runScenario();
+        if (lab.scenario === "baseline") lab.view = "today";
+        $("labViewBtns")
+          .querySelectorAll("button")
+          .forEach((b) => b.classList.toggle("active", b.dataset.view === lab.view));
+        drawLab();
+        renderLabResult();
+        renderInspect();
+      } catch (err) {
+        $("labResult").innerHTML = `<div class="verdict warn">Could not compute this scenario: ${esc(err && err.message)}</div>`;
+      } finally {
+        setBusy(false);
+      }
+    }, 30);
+  }
+
+  function selectScenario(key, variant) {
+    lab.scenario = key;
+    lab.variant = variant || null;
+    lab.amount = null;
+    const sc = E.SCENARIOS[key];
+    // Default view: forced changes for population scenarios, full re-run for infrastructure
+    lab.view = key === "baseline" ? "today" : sc.slider || key === "district_redraw" ? "repair" : "full";
+    renderScenarioList();
+    renderScenarioControls();
+    recompute();
+  }
+
+  function initLab() {
+    if (!E) {
+      $("labResult").innerHTML = `<div class="verdict warn">The What-If engine failed to load.</div>`;
+      return;
+    }
+    renderScenarioList();
+    renderScenarioControls();
+    renderWeightFields();
+    $("scenarioList").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-sc]");
+      if (b) selectScenario(b.dataset.sc);
+    });
+    $("labViewBtns").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-view]");
+      if (!b) return;
+      lab.view = b.dataset.view;
+      $("labViewBtns")
+        .querySelectorAll("button")
+        .forEach((x) => x.classList.toggle("active", x === b));
+      drawLab();
+      renderInspect();
+    });
+    $("labResult").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-set-view]");
+      if (!b) return;
+      lab.view = b.dataset.setView;
+      $("labViewBtns")
+        .querySelectorAll("button")
+        .forEach((x) => x.classList.toggle("active", x.dataset.view === lab.view));
+      drawLab();
+      renderInspect();
+    });
+    $("labColor").addEventListener("change", (e) => {
+      lab.color = e.target.value;
+      drawLab();
+    });
+    $("labShowBonds").addEventListener("change", (e) => {
+      lab.showBonds = e.target.checked;
+      drawLab();
+    });
+    $("labShowPop").addEventListener("change", (e) => {
+      lab.showPop = e.target.checked;
+      drawLab();
+    });
+    $("labMap").addEventListener("click", (ev) => {
+      const r = ev.target.closest("[data-v]");
+      if (!r) return;
+      lab.selected = Number(r.getAttribute("data-v"));
+      drawLab();
+      renderInspect();
+    });
+    $("btnLabResetWeights").addEventListener("click", () => {
+      lab.params = { acTarget: 27500, maxDeviation: E.RULES.maxDeviation, weights: Object.assign({}, E.RULES.acWeights) };
+      renderWeightFields();
+      recompute();
+    });
+    document.querySelectorAll("[data-lab]").forEach((b) =>
+      b.addEventListener("click", () => {
+        selectScenario(b.dataset.lab, b.dataset.variant);
+        $("lab").scrollIntoView({ behavior: "smooth", block: "start" });
+      })
+    );
+    // Lazy first run when the lab scrolls into view (keeps the page snappy on phones)
+    const start = () => {
+      if (lab.started) return;
+      lab.started = true;
+      const fromHash = new URLSearchParams(window.location.search).get("scenario");
+      selectScenario(fromHash && E.SCENARIOS[fromHash] ? fromHash : lab.scenario);
+    };
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((en) => en.isIntersecting)) {
+          start();
+          io.disconnect();
+        }
+      });
+      io.observe($("lab"));
+    } else start();
+    renderInspect();
+  }
+
+  /* ================================================================== */
+  /* 7. Same-or-different merge-key checker                             */
+  /* ================================================================== */
+  const TYPE_LABELS = {
+    bridge_crossing: "Bridge",
+    ferry_link: "Ferry / waterway",
+    seasonal_closure: "Seasonal closure",
+    shared_canal_command: "Shared canal / watershed",
+    shared_grazing_common: "Shared grazing / forest",
+    shared_facility_catchment: "Shared hospital / school / market",
+    enclave_or_split_anomaly: "Split panchayat / enclave",
+    rule_proposal: "Rule idea",
+    boundary_or_rule_query: "Question",
+    partisan_or_majoritarian_rigging: "Blocked request",
+  };
+
+  async function previewOne(message, st, locality) {
+    const r = await fetch("/api/docket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, state: st, locality, persist: false }),
+    });
+    return r.json();
+  }
+
+  function keyChips(res) {
+    if (!res.fact_key) return `<span class="mk-part">${esc(res.reason || res.code || "—")}</span>`;
+    const p = res.fact_key.split("::");
+    const label = TYPE_LABELS[p[0]] || p[0];
+    return [label, p[1], ...(p.slice(2).length ? p.slice(2) : ["(no place)"])].map((x) => `<span class="mk-part">${esc(x)}</span>`).join('<span class="mk-sep">·</span>');
+  }
+
+  async function runCompare() {
+    const btn = $("btnCompare");
+    const out = $("cmpResult");
+    const a = $("cmpA").value.trim();
+    const b = $("cmpB").value.trim();
+    if (a.length < 8 || b.length < 8) {
+      out.innerHTML = `<div class="verdict warn">Write at least one sentence in each box.</div>`;
+      return;
+    }
+    btn.disabled = true;
+    out.innerHTML = `<div class="muted">Asking the parser (preview — nothing is saved)…</div>`;
+    try {
+      const st = $("cmpState").value;
+      const [ra, rb] = await Promise.all([previewOne(a, st, $("cmpALoc").value.trim()), previewOne(b, st, $("cmpBLoc").value.trim())]);
+      const pa = String(ra.fact_key || "").split("::");
+      const pb = String(rb.fact_key || "").split("::");
+      let verdict;
+      let cls;
+      if (!ra.accepted || !rb.accepted) {
+        verdict = `<b>At least one would be blocked</b> (${!ra.accepted ? "A" : ""}${!ra.accepted && !rb.accepted ? " and " : ""}${!rb.accepted ? "B" : ""}). Blocked submissions never count. Rephrase as a physical fact, a question or a statewide rule idea.`;
+        cls = "warn";
+      } else if (ra.fact_key === rb.fact_key) {
+        verdict = `<b>Same record.</b> Both have the merge key above, so the second would be merged into the first and add no extra weight — whatever the language.`;
+        cls = "ok";
+        if (pa.length <= 3 && (pa[2] === pa[1] || !pa[2]) && pa[0] !== "rule_proposal")
+          verdict += ` <span class="mk-warn">⚠ But neither names a recognised place, so they are filed under the whole state together with every other unnamed fact of this type. Add the place in English letters.</span>`;
+      } else {
+        const why = [];
+        if (pa[0] !== pb[0]) why.push(`different type (${TYPE_LABELS[pa[0]] || pa[0]} vs ${TYPE_LABELS[pb[0]] || pb[0]})`);
+        if (pa[1] !== pb[1]) why.push(`different state (${pa[1]} vs ${pb[1]})`);
+        if (pa.slice(2).join("|") !== pb.slice(2).join("|")) why.push(`different ${pa[0] === "rule_proposal" ? "topic" : "places"} (${pa.slice(2).join(", ") || "none"} vs ${pb.slice(2).join(", ") || "none"})`);
+        verdict = `<b>Different records</b> — ${esc(why.join("; "))}. Each would be logged and checked separately.`;
+        cls = "info";
+      }
+      out.innerHTML = `
+        <div class="cmp-cols">
+          <div><div class="cmp-k">A · ${esc(ra.language || "")} · ${esc(ra.intent_label || ra.status || "")}</div><div class="mk-row">${keyChips(ra)}</div></div>
+          <div><div class="cmp-k">B · ${esc(rb.language || "")} · ${esc(rb.intent_label || rb.status || "")}</div><div class="mk-row">${keyChips(rb)}</div></div>
+        </div>
+        <div class="verdict ${cls}">${verdict}</div>`;
+    } catch (e) {
+      out.innerHTML = `<div class="verdict warn">Could not reach the parser (/api/docket). Run <code>uv run open-delimitation serve</code> locally or open the deployed site.</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function initCompare() {
+    $("btnCompare").addEventListener("click", runCompare);
+    try {
+      const r = await fetch("/data/india/summary.json");
+      if (r.ok) {
+        const s = await r.json();
+        $("cmpState").innerHTML =
+          `<option value="">Auto-detect</option>` + (s.states || []).map((x) => `<option value="${esc(x.slug)}">${esc(x.name)}</option>`).join("");
+      }
+    } catch (e) {
+      /* optional */
+    }
+  }
+
+  /* ================================================================== */
+  /* 8. Glossary                                                        */
+  /* ================================================================== */
+  function renderGlossary(filter) {
+    const G = (window.IODHelp && window.IODHelp.GLOSSARY) || {};
+    const f = String(filter || "").toLowerCase();
+    const keys = Object.keys(G)
+      .filter((k) => !/^status_|^esre_|^hearing_/.test(k))
+      .filter((k) => !f || G[k].t.toLowerCase().includes(f) || G[k].d.toLowerCase().includes(f))
+      .sort((a, b) => G[a].t.localeCompare(G[b].t));
+    $("glossList").innerHTML = keys.map((k) => `<div class="gl-item"><dt>${esc(G[k].t)}</dt><dd>${esc(G[k].d)}</dd></div>`).join("") || `<p class="muted">No matching terms.</p>`;
+  }
+
+  /* ================================================================== */
+  /* Boot                                                               */
+  /* ================================================================== */
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPipeline();
+    renderWeightsChart();
+    initBond();
+    initArith();
+    initLab();
+    initCompare();
+    renderGlossary("");
+    $("glossSearch").addEventListener("input", (e) => renderGlossary(e.target.value));
+  });
+})();
