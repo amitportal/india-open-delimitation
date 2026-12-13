@@ -591,3 +591,94 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_gis_3d_engine_and_platform_toggles(tmp_path: Path) -> None:
+    """Verify /gis-3d.js, platform-wide 3D GIS toggles, zero nested data-help buttons, and Node ESM Three.js GeoJSON extrusion + raycasting."""
+    import json as _json
+    import re as _re
+    import shutil
+    import subprocess
+
+    docket_db = tmp_path / "docket.sqlite"
+    handler = create_app_handler(web_dir=Path("web"), docket_db=docket_db)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        r_gis = requests.get(f"{base}/gis-3d.js", timeout=5)
+        assert r_gis.status_code == 200
+        assert "javascript" in r_gis.headers.get("Content-Type", "").lower()
+        assert "IODGis3D" in r_gis.text
+
+        route_checks = {
+            "/india": ('src="/gis-3d.js"', 'id="indMapDimBtns"', 'id="indiaMap3d"', 'id="stateMapDimBtns"', 'id="map3dStage"'),
+            "/bill-2026": ('src="/gis-3d.js"', 'id="govMapDimBtns"', 'id="govMap3d"', 'id="billAnimDimBtns"', 'id="billAnimMap3d"', 'id="stateMapDimBtns"', 'id="map3dStage"'),
+            "/how-it-works": ('src="/gis-3d.js"', 'id="stage3dWrap"', 'id="stage3dCanvas"', 'id="btnStage3dView"', 'id="labDimBtns"', 'id="labMap3d"', 'id="futureLens3d"', 'id="btnFutureDim"'),
+            "/what-is-a-constituency": ('src="/gis-3d.js"', 'id="stage3dCanvas"', 'id="labDimBtns"', 'id="futureLens3d"'),
+        }
+        for route, needles in route_checks.items():
+            html = requests.get(f"{base}{route}", timeout=5).text
+            for needle in needles:
+                assert needle in html, f"{route} missing {needle}"
+            # Never place data-help directly on a <button> (help.js appends <button class="help-dot">)
+            assert not _re.search(r"<button\b[^>]*\bdata-help=", html, flags=_re.I), f"{route} has data-help directly on a <button>"
+
+        # Node ESM Three.js GeoJSON extrusion + raycasting + explainer ESM check
+        node = shutil.which("node")
+        if not node:
+            cache_root = Path.home() / ".cache" / "uv" / "archive-v0"
+            matches = sorted(cache_root.glob("*/lib/*/site-packages/nodejs_wheel/bin/node")) if cache_root.exists() else []
+            node = str(matches[-1]) if matches else None
+        if node:
+            js_esm = (
+                "import fs from 'node:fs';"
+                "import vm from 'node:vm';"
+                "const THREE = await import(process.argv[1]);"
+                "const sandbox = { window: {}, console, Math, Number, Array, Object, Uint8Array, Boolean, String };"
+                "sandbox.globalThis = sandbox.window;"
+                "vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'), sandbox);"
+                "const G = sandbox.window.IODGis3D;"
+                "const out = {};"
+                "for (const [k, p] of [['hp', process.argv[3]], ['india', process.argv[4]]]) {"
+                "  const fc = JSON.parse(fs.readFileSync(p, 'utf8'));"
+                "  const res = G.buildMeshesFromGeoJSON(THREE, fc, {});"
+                "  const item0 = res.items[0];"
+                "  item0.mesh.updateMatrixWorld(true);"
+                "  const rc = new THREE.Raycaster(new THREE.Vector3(item0.centroid[0], 10, item0.centroid[1]), new THREE.Vector3(0, -1, 0));"
+                "  const hits = rc.intersectObject(item0.mesh, false);"
+                "  const b0 = new THREE.Box3().setFromObject(item0.mesh);"
+                "  out[k] = { expected: fc.features.length, built: res.items.length, verts: res.totalVertices, rayHit: hits.length > 0, finiteBox: Number.isFinite(b0.min.x) && Number.isFinite(b0.max.y) };"
+                "  for (const it of res.items) { it.mesh.geometry.dispose(); it.mesh.material.dispose(); }"
+                "}"
+                "const bx = JSON.parse(fs.readFileSync(process.argv[5], 'utf8'));"
+                "out.boundaryCount = bx.features.length;"
+                "console.log(JSON.stringify(out));"
+            )
+            proc = subprocess.run(
+                [
+                    node,
+                    "--input-type=module",
+                    "-e",
+                    js_esm,
+                    Path("web/vendor/three.module.min.js").resolve().as_uri(),
+                    str(Path("web/gis-3d.js").resolve()),
+                    str(Path("web/data/himachal/assembly.geojson").resolve()),
+                    str(Path("web/data/india/states.geojson").resolve()),
+                    str(Path("web/data/himachal/boundary_explanations.geojson").resolve()),
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            res = _json.loads(proc.stdout.strip())
+            assert res["hp"]["built"] == res["hp"]["expected"] == 36
+            assert res["hp"]["verts"] > 10_000 and res["hp"]["rayHit"] is True and res["hp"]["finiteBox"] is True
+            assert res["india"]["built"] == res["india"]["expected"] == 36
+            assert res["india"]["verts"] > 10_000 and res["india"]["rayHit"] is True and res["india"]["finiteBox"] is True
+            assert res["boundaryCount"] > 0
+    finally:
+        srv.shutdown()
+        srv.server_close()
