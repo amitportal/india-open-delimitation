@@ -220,28 +220,74 @@
     .verdict-box.pass { border-color: var(--emerald); background: rgba(92, 214, 141, 0.12); }
     .verdict-box.block { border-color: var(--coral); background: rgba(255, 107, 107, 0.14); }
     .verdict-box.warn { border-color: var(--gold); background: rgba(244, 196, 48, 0.13); }
-    .essay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .essay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
     @media (max-width: 960px) { .essay-grid { grid-template-columns: 1fr; } }
-    .essay-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
-    .essay-card h2 { font-size: 17.5px; margin: 0 0 10px; color: #fff; }
-    .essay-card p { font-size: 13.6px; line-height: 1.6; color: #cbd5e1; margin: 0 0 10px; }
+    .essay-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .essay-card h3 { font-size: 16px; margin: 4px 0 9px; color: #fff; }
+    .essay-card p { font-size: 13.5px; line-height: 1.6; color: #cbd5e1; margin: 0 0 10px; }
     .jump-acts-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .ecosystem-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
-    @media (max-width: 980px) { .ecosystem-grid { grid-template-columns: 1fr; } }
-    .eco-card {
-      display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 18px;
-      border-radius: 12px; border: 1px solid var(--border);
-      background: linear-gradient(155deg, rgba(26, 38, 58, 0.86), rgba(11, 17, 27, 0.96));
-      text-decoration: none; color: var(--text); transition: transform 0.14s ease, border-color 0.16s ease;
+    .civic-link-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(88, 196, 221, 0.32);
+      background: linear-gradient(160deg, rgba(12, 22, 38, 0.92), rgba(7, 12, 22, 0.96));
     }
-    .eco-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
-    .eco-card.eco-bill:hover { border-color: #fb923c; }
-    .eco-card.eco-portfolio:hover { border-color: var(--gold); }
-    .eco-card h3 { margin: 4px 0 6px; font-size: 16px; color: #fff; }
-    .eco-card p { margin: 0; font-size: 13px; line-height: 1.54; color: #cbd5e1; }
-    .eco-cta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--cyan); }
-    .eco-card.eco-bill .eco-cta { color: #fdba74; }
-    .eco-card.eco-portfolio .eco-cta { color: #fde68a; }
+    .civic-link-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(290px, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) { .civic-link-grid { grid-template-columns: 1fr; } }
+    .civic-link-svg-wrap {
+      background: #050a14;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .civic-link-svg { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .civic-link-controls {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .clc-preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .clc-meter-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      margin: 6px 0 8px;
+    }
+    .clc-meter-fill { height: 100%; border-radius: 999px; transition: width 0.18s ease, background 0.18s ease; }
+    .clc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .clc-stat {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(8, 14, 26, 0.72);
+    }
+    .clc-stat .k { display: block; font-size: 10.6px; color: var(--muted); }
+    .clc-stat .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 800; color: #f8fafc; }
+    .state-morph-callout {
+      margin: 0 0 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(88, 196, 221, 0.42);
+      background: rgba(88, 196, 221, 0.1);
+      color: #e0f2fe;
+      font-size: 11.6px;
+      line-height: 1.42;
+    }
     .future-3col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
     @media (max-width: 960px) { .future-3col { grid-template-columns: 1fr; } }
     .future-card {
@@ -313,14 +359,15 @@
         <summary>Jump To ▾</summary>
         <div class="nav-menu">
           <div class="nav-menu-label">On This Guide</div>
-          <a href="#constituencyTheatre">1. Visual Walkthrough (8 Chapters)</a>
+          <a href="#what-is-constituency">1. What Is a Constituency &amp; Link Costs?</a>
+          <a href="#constituencyTheatre">1b. Live 36-State Visual Walkthrough</a>
           <a href="#start">2. From Villages to Seats (8 Steps)</a>
           <a href="#inputs">3. What Goes In &amp; Data Firewall</a>
           <a href="#who">4. Bonds, Barriers &amp; Seat Math</a>
           <a href="#lab">5. Interactive What-If Lab</a>
           <a href="#moving">6. When People Move</a>
           <a href="#future-data">7. Why Rules Work &amp; TESSERA 10m</a>
-          <a href="#hearing">8. Public Hearing Guide &amp; Glossary</a>
+          <a href="#hearing">8. Public Hearing &amp; IT-Cell Defense</a>
         </div>
       </details>
       <details class="nav-dropdown" id="navResourcesMenu">
@@ -330,7 +377,6 @@
           <a href="/india">Equal-Vote Maps (Ideal)</a>
           <a href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
           <a href="/how-it-works">How It Works &amp; Interactive Guide</a>
-          <a href="/what-is-a-constituency">Visual Walkthrough Permalink</a>
           <div class="nav-menu-sep"></div>
           <div class="nav-menu-label">Open Research &amp; Data</div>
           <a href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Research Paper (PDF) ↗</a>
@@ -351,36 +397,111 @@
         <h1 class="hero-title">What Makes a Fair Constituency — And How Open Rules Draw Every Boundary Without Anyone Drawing a Line</h1>
         <p class="muted" style="margin-bottom:8px;max-width:980px;">
           No politician or official draws these maps. Citizens deliberate on <strong>public rules</strong>; deterministic open-source software applies them identically to every village and town ward across all 36 States &amp; Union Territories.
-          Watch the <strong>8-chapter visual walkthrough</strong> below using real state maps, then explore every input, test the <strong>Bond Calculator</strong> and <strong>What-If Geography Lab</strong> (move a school, build a canal, or migrate families), see how future <strong>10m TESSERA open earth data</strong> makes maps even richer, and test the <strong>Public Hearing</strong> merge rules.
+          Start with <strong>what a constituency really is</strong> and drag the <strong>Civic Link Cost</strong> visual, then switch to <em>any of India's 36 States &amp; UTs</em> to watch its real boundaries build live in the 8-chapter walkthrough, test the <strong>What-If Geography Lab</strong>, and inspect how our <strong>Public Hearing</strong> neutralizes IT-cell &amp; bot campaigns.
         </p>
         <div class="hero-badges">
-          <button type="button" class="btn-dl primary" id="btnHeroPlay">▶ Play Visual Walkthrough</button>
+          <a class="btn-dl primary" href="#what-is-constituency">1 · What Is a Constituency? ↓</a>
+          <button type="button" class="btn-dl secondary" id="btnHeroPlay">▶ Watch Live 36-State Walkthrough</button>
           <button type="button" class="btn-dl secondary" id="btnCopyShareLink">🔗 Copy Link to This Chapter</button>
-          <a class="btn-dl secondary" href="#lab">Jump to What-If Lab ↓</a>
+          <button type="button" class="btn-dl ghost" data-start-tour="hiw">🧭 1-Min Page Tour</button>
           <a class="btn-dl ghost" href="/india">Open Equal-Vote Maps →</a>
           <a class="btn-dl ghost" href="/bill-2026">Open 2026 Law Maps →</a>
         </div>
       </div>
       <nav class="hiw-toc" aria-label="On this page">
-        <a href="#constituencyTheatre"><span>1</span>Visual Walkthrough</a>
+        <a href="#what-is-constituency"><span>1</span>What Is a Constituency?</a>
+        <a href="#constituencyTheatre"><span>1b</span>36-State Walkthrough</a>
         <a href="#start"><span>2</span>8-Step Pipeline</a>
         <a href="#inputs"><span>3</span>Inputs &amp; Firewall</a>
         <a href="#who"><span>4</span>Bonds &amp; Seat Math</a>
         <a href="#lab"><span>5</span>What-If Lab</a>
         <a href="#moving"><span>6</span>When People Move</a>
         <a href="#future-data"><span>7</span>Open Data &amp; TESSERA</a>
-        <a href="#hearing"><span>8</span>Public Hearing &amp; Glossary</a>
+        <a href="#hearing"><span>8</span>Public Hearing &amp; Defense</a>
       </nav>
     </section>
 
-    <!-- ============ 1. INTERACTIVE 8-CHAPTER VISUAL WALKTHROUGH ============ -->
+    <!-- ============ 1. FIRST — WHAT IS A CONSTITUENCY & CIVIC LINK COSTS? ============ -->
+    <section id="what-is-constituency" class="section-block card hiw-section" aria-label="What is a constituency and why governing units emerge from human ecology">
+      <div class="eyebrow">1 · First — What Is a Constituency? · Why Governing Units Emerge From Human Ecology</div>
+      <h2>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting <span data-help="civic_link_cost"></span></h2>
+      <p class="muted" style="max-width:1050px;">
+        Before looking at algorithms or numbers, ask a simpler question: <strong>why should two villages share one elected representative, while another village across a river gorge belongs to the next seat?</strong>
+        Drag the slider below to see how an arbitrary boundary inflates everyday <strong>civic link costs</strong> — whereas a rule-based catchment keeps real communities standing together.
+      </p>
+
+      <div class="civic-link-box" id="civicLinkBox">
+        <div class="civic-link-grid">
+          <div class="civic-link-svg-wrap">
+            <svg id="civicLinkSvg" class="civic-link-svg" viewBox="0 0 600 280" role="img" aria-label="Interactive illustration of Civic Link Costs: sliced valley versus living catchment"></svg>
+          </div>
+          <div class="civic-link-controls">
+            <div>
+              <div class="eyebrow" style="color:var(--cyan);">Interactive Concept Visual · Ronald Coase &amp; César Hidalgo</div>
+              <div style="font-size:15px;font-weight:800;color:#fff;margin:2px 0 8px;">See What “Civic Link Cost” Means on the Land <span data-help="civic_link_cost"></span></div>
+              <div class="clc-preset-row" id="civicLinkPresets">
+                <button type="button" class="sb-pill" data-clc-preset="0">Arbitrary Straight Cut (0%)</button>
+                <button type="button" class="sb-pill" data-clc-preset="50">Partial Alignment (50%)</button>
+                <button type="button" class="sb-pill active" data-clc-preset="100">Living Catchment (100%)</button>
+              </div>
+              <div class="sb-range-row" style="margin-top:10px;">
+                <div class="sb-range-meta">
+                  <span>Alignment with Human Ecology</span>
+                  <strong id="civicLinkSliderVal">100% · Living Catchment</strong>
+                </div>
+                <input type="range" id="civicLinkSlider" min="0" max="100" value="100" aria-label="Morph boundary from arbitrary straight cut to living catchment">
+              </div>
+            </div>
+            <div id="civicLinkReadout" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="essay-grid" id="companionEssay">
+        <article class="essay-card">
+          <div class="eyebrow">Why Governing Units Emerge From Human Ecology</div>
+          <h3>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting</h3>
+          <p>
+            <em>Constituency</em> comes from the Latin <em>constituere</em> (<em>con-</em> "together" + <em>statuere</em> "to stand, to establish")—a body of people standing together to build a shared life. Long before ballots or maps, human ecology shaped primary circles within walking distance where face-to-face tacit knowledge (Michael Polanyi; <strong>César Hidalgo's</strong> <span data-help="personbytes"><em>personbytes</em></span>) makes local coordination natural and direct.
+          </p>
+          <p>
+            When shared streams, weekly markets, clinics, or roads spill past that first circle, settlement-by-settlement bargaining runs into rising <span data-help="civic_link_cost"><strong>civic link costs</strong></span> (<strong>Ronald Coase</strong>). Keeping primary communities whole, neighbours externalize wider tasks upward tier by tier—avoiding both sliced watersheds and bloated mega-units that crush human carrying capacity.
+          </p>
+          <div class="jump-acts-row">
+            <button type="button" class="sb-pill" data-jump-act="0">▶ Chapter 1: Cryptographic Trust</button>
+            <button type="button" class="sb-pill" data-jump-act="1">▶ Chapter 2: Civic Link Cost</button>
+            <button type="button" class="sb-pill" data-jump-act="2">▶ Chapter 3: Carrying Capacity</button>
+          </div>
+        </article>
+
+        <article class="essay-card">
+          <div class="eyebrow">Disarming Capture Without Secret Rooms</div>
+          <h3>Open Rules Behind a Veil of Ignorance — Neither Politicians Nor Bots Can Rig Them</h3>
+          <p>
+            Inside a predefined state superstructure, contenders face a standing-army dilemma: even peaceful players race to game borders lest rivals shrink them first. Armies without guns—paid operatives and online bots—try to inflate civic link costs artificially by turning shared valleys into manufactured fears.
+          </p>
+          <p>
+            <strong>Open delimitation</strong> disarms that trap the way open cryptography creates trust among strangers: citizens debate <strong>universal public rules</strong> (never hand-drawn lines), a strict <span data-help="firewall"><strong>data firewall</strong></span> blocks votes and manufactured hatreds while collapsing coordinated floods into single verifiable physical facts, and deterministic open-source code lets anyone reproduce the exact same map.
+          </p>
+          <div class="jump-acts-row">
+            <button type="button" class="sb-pill" data-jump-act="3">▶ Chapter 4: Anti-Troll Firewall</button>
+            <button type="button" class="sb-pill" data-jump-act="4">▶ Chapter 5: 4-Gate Isolation</button>
+            <button type="button" class="sb-pill" data-jump-act="6">▶ Chapter 7: Post-Freeze Seal</button>
+            <button type="button" class="sb-pill" data-jump-act="7">▶ Chapter 8: All 36 States</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ 1b. INTERACTIVE 8-CHAPTER VISUAL WALKTHROUGH ============ -->
     <section class="theatre-shell" id="constituencyTheatre" aria-label="Interactive 8-chapter visual walkthrough">
       <div class="theatre-head">
         <div class="theatre-head-left">
+          <div class="eyebrow" style="margin-bottom:2px;color:var(--cyan);">1b · Live 36-State Visual Walkthrough · Switch States on the Right to Watch Real Boundaries Build Live <span data-help="live_state_morph"></span></div>
           <h2 id="stageTitle">India Open Delimitation — From Open Public Rules to Verifiable Maps</h2>
           <span class="theatre-head-sub" id="stageSubtitle">Loading all 36 States &amp; Union Territories verified datasets…</span>
         </div>
-        <div class="state-digest-chip" id="activeStateBadge">Himachal Pradesh · SHA-256 loading…</div>
+        <div class="state-digest-chip" id="activeStateBadge" data-help="freeze">Himachal Pradesh · SHA-256 loading…</div>
       </div>
 
       <div class="theatre-grid">
@@ -417,8 +538,11 @@
           <!-- Panel 1: Live 36-State Map Morphing -->
           <div class="sandbox-panel">
             <div class="sandbox-hdr">
-              <span>1 · Live 36-State Map Morph</span>
+              <span>1 · Live 36-State Map Morph <span data-help="live_state_morph"></span></span>
               <span>Chapters 1, 5–8</span>
+            </div>
+            <div class="state-morph-callout">
+              <strong>🇮🇳 Pick any of India's 36 States &amp; UTs:</strong> Chapters 1 &amp; 5–8 live-build that state's real verified boundaries right on the canvas.
             </div>
             <select class="sb-select" id="expStateSelect" aria-label="Select any of India's 36 States or Union Territories"></select>
             <div class="sb-kv-grid" id="expStateMetrics"></div>
@@ -431,7 +555,7 @@
           <!-- Panel 2: Chapter 2 Coase-Hidalgo Living Catchment Lab -->
           <div class="sandbox-panel">
             <div class="sandbox-hdr">
-              <span>2 · Civic Link Cost Lab</span>
+              <span>2 · Civic Link Cost Lab <span data-help="civic_link_cost"></span></span>
               <span>Chapter 2</span>
             </div>
             <div class="sb-range-row">
@@ -451,14 +575,14 @@
           <!-- Panel 3: Chapter 4 13-Language Public Hearing & Anti-Troll Firewall -->
           <div class="sandbox-panel">
             <div class="sandbox-hdr">
-              <span>3 · Live 13-Language Firewall</span>
+              <span>3 · Live 13-Language Firewall <span data-help="it_cell_defense"></span></span>
               <span>Chapter 4 · Live API</span>
             </div>
             <div class="pill-wrap" id="fwPresetRow" style="margin-bottom:8px;"></div>
             <textarea class="sb-textarea" id="fwInput" aria-label="Type any local fact, rule proposal, or rigging attempt in 13 Indian languages or English"></textarea>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
               <button type="button" class="ctrl-btn primary" id="btnRunFirewall" style="height:30px;">Test Anti-Rigging Firewall ▶</button>
-              <a href="/india#docket" style="font-size:11.2px;color:#7dd3fc;text-decoration:none;">Submit to Live Ledger ↗</a>
+              <a href="#hearing" style="font-size:11.2px;color:#7dd3fc;text-decoration:none;">IT-Cell Defense Lab ↓</a>
             </div>
             <div class="verdict-box pass" id="fwVerdictBox">
               <strong>PHYSICAL_GEOGRAPHY_FACT</strong><br>Ready — click a preset or type in Hindi, Tamil, Bengali, Malayalam, or English.
@@ -468,52 +592,17 @@
           <!-- Panel 4: Chapters 5 & 6 Physical Safeguards -->
           <div class="sandbox-panel">
             <div class="sandbox-hdr">
-              <span>4 · 4-Gate Isolation &amp; Hub Safeguards</span>
+              <span>4 · 4-Gate Isolation &amp; Hub Safeguards <span data-help="esre"></span></span>
               <span>Chapters 5 &amp; 6</span>
             </div>
             <div class="pill-wrap" id="esreDistrictPills" style="margin-bottom:8px;"></div>
             <div class="pill-wrap">
-              <button type="button" class="sb-pill active" id="btnToggleHubs">Market-Town Hubs: ON</button>
+              <button type="button" class="sb-pill active" id="btnToggleHubs" data-help="hub_hinterland">Market-Town Hubs: ON</button>
               <button type="button" class="sb-pill danger" id="btnTogglePocketAttack">Test Pocket-District Attack</button>
             </div>
           </div>
         </aside>
       </div>
-    </section>
-
-    <section class="essay-grid" id="companionEssay" aria-label="Why constituencies are living units of governance">
-      <article class="essay-card">
-        <div class="eyebrow">Why Governing Units Emerge From Human Ecology</div>
-        <h2>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting</h2>
-        <p>
-          <em>Constituency</em> comes from the Latin <em>constituere</em> (<em>con-</em> "together" + <em>statuere</em> "to stand, to establish")—a body of people standing together to build a shared life. Long before ballots or maps, human ecology shaped primary circles within walking distance where face-to-face tacit knowledge (Michael Polanyi; <strong>César Hidalgo's</strong> <em>personbytes</em>) makes local coordination natural and direct.
-        </p>
-        <p>
-          When shared streams, weekly markets, clinics, or roads spill past that first circle, settlement-by-settlement bargaining runs into rising <strong>civic link costs</strong> (<strong>Ronald Coase</strong>). Keeping primary communities whole, neighbours externalize wider tasks upward tier by tier—avoiding both sliced watersheds and bloated mega-units that crush human carrying capacity.
-        </p>
-        <div class="jump-acts-row">
-          <button type="button" class="sb-pill" data-jump-act="0">▶ Chapter 1: Cryptographic Trust</button>
-          <button type="button" class="sb-pill" data-jump-act="1">▶ Chapter 2: Civic Link Cost</button>
-          <button type="button" class="sb-pill" data-jump-act="2">▶ Chapter 3: Carrying Capacity</button>
-        </div>
-      </article>
-
-      <article class="essay-card">
-        <div class="eyebrow">Disarming Capture Without Secret Rooms</div>
-        <h2>Open Rules Behind a Veil of Ignorance — Neither Politicians Nor Bots Can Rig Them</h2>
-        <p>
-          Inside a predefined state superstructure, contenders face a standing-army dilemma: even peaceful players race to game borders lest rivals shrink them first. Armies without guns—paid operatives and online bots—try to inflate civic link costs artificially by turning shared valleys into manufactured fears.
-        </p>
-        <p>
-          <strong>Open delimitation</strong> disarms that trap the way open cryptography creates trust among strangers: citizens debate <strong>universal public rules</strong> (never hand-drawn lines), a strict <strong>data firewall</strong> blocks votes and manufactured hatreds while collapsing coordinated floods into single verifiable physical facts, and deterministic open-source code lets anyone reproduce the exact same map.
-        </p>
-        <div class="jump-acts-row">
-          <button type="button" class="sb-pill" data-jump-act="3">▶ Chapter 4: Anti-Troll Firewall</button>
-          <button type="button" class="sb-pill" data-jump-act="4">▶ Chapter 5: 4-Gate Isolation</button>
-          <button type="button" class="sb-pill" data-jump-act="6">▶ Chapter 7: Post-Freeze Seal</button>
-          <button type="button" class="sb-pill" data-jump-act="7">▶ Chapter 8: All 36 States</button>
-        </div>
-      </article>
     </section>
 
     <!-- ============ 2. STARTING POINT (8-STEP PIPELINE) ============ -->
@@ -713,6 +802,7 @@
               <button type="button" data-view="repair">What must change</button>
               <button type="button" data-view="full" class="active">Full re-run</button>
             </div>
+            <span data-help="repair_vs_full" style="font-size:11.5px;color:var(--muted);">Compare modes</span>
             <label class="pill-select small"><span>Colour</span>
               <select id="labColor">
                 <option value="seat" selected>Assembly seat</option>
@@ -813,9 +903,9 @@
 
     <!-- ============ 8. PUBLIC HEARING GUIDE & GLOSSARY ============ -->
     <section id="hearing" class="section-block card hiw-section">
-      <div class="eyebrow">8 · Public Hearing</div>
-      <h2>What you can say, what gets blocked, and how two opinions become one</h2>
-      <p class="muted" style="max-width:1100px;">The Public Hearing is not a vote. A thousand copies of the same message count once; one well-sourced fact about a new bridge can change the inputs for everyone. It accepts three kinds of submissions, in 13 Indian languages and English.</p>
+      <div class="eyebrow">8 · Public Hearing &amp; Anti-Astroturfing Defense</div>
+      <h2>What you can say, how coordinated campaigns collapse, and how two opinions become one <span data-help="it_cell_defense"></span></h2>
+      <p class="muted" style="max-width:1100px;">The Public Hearing is not a popularity contest or a volume vote. Paraphrased bot campaigns and IT-cell toolkits collapse by <span data-help="semantic_dedup">semantic merge key</span> and <span data-help="ground_truth_check">physical ground-truth checks</span>, while one well-sourced fact about a new bridge can update inputs for everyone — in 13 Indian languages and English.</p>
 
       <div class="hearing-kinds">
         <div class="hk ok">
@@ -929,48 +1019,8 @@
     <section id="glossary" class="section-block card hiw-section">
       <div class="eyebrow">Plain-Language Glossary</div>
       <h2>Words used on this site</h2>
-      <input type="search" id="glossSearch" class="help-search" placeholder="Search (e.g. quota, bond, panchayat, freeze, tessera)…" aria-label="Search glossary" style="max-width:420px;">
+      <input type="search" id="glossSearch" class="help-search" placeholder="Search (e.g. quota, bond, panchayat, freeze, tessera, civic link)…" aria-label="Search glossary" style="max-width:420px;">
       <dl id="glossList" class="gloss-grid"></dl>
-    </section>
-
-    <!-- ============ ECOSYSTEM LAUNCHPAD ============ -->
-    <section class="section-block card" id="ecosystemCards" aria-label="Explore the full India Open Delimitation platform">
-      <div class="eyebrow">Explore the Complete Open Platform &amp; Research Ecosystem</div>
-      <h2>Inspect Village-Level Maps, Test Rules Yourself, or Explore Companion Research</h2>
-      <div class="ecosystem-grid">
-        <a class="eco-card" href="/india">
-          <div>
-            <div class="eyebrow" style="color:#86efac;">Main Page 1 · Equal-Vote Constitutional Benchmark</div>
-            <h3>Equal-Vote 36-State Maps &amp; Live Rule Simulator</h3>
-            <p>
-              Inspect all 673,820 villages, towns, and municipal wards across all 36 Indian States &amp; UTs (1,213 PCs on Census 2011; 1,430 PCs at 2026 scale within ±10% parity), drag live rule weights in your browser, download GIS Shapefiles, and file 13-language public-hearing evidence.
-            </p>
-          </div>
-          <span class="eco-cta">Open Equal-Vote Maps (/india) →</span>
-        </a>
-
-        <a class="eco-card eco-bill" href="/bill-2026">
-          <div>
-            <div class="eyebrow" style="color:#fdba74;">Main Page 2 · Rule-Based Fair Intra-State Maps (2026 Law)</div>
-            <h3>2026 Law (1971 × 1.5) Fair Intra-State Maps &amp; 1971–2051 Shift</h3>
-            <p>
-              See how open rules keep every state ungerrymandered even inside the enacted 824-PC / 6,188-AC ceiling (97.99% district continuity, 0 adjacent SC PC pairs), click “Why This Boundary?” lines, test rules live, and watch 80 years of representation change.
-            </p>
-          </div>
-          <span class="eco-cta">Open 2026 Law Maps (/bill-2026) →</span>
-        </a>
-
-        <a class="eco-card eco-portfolio" href="https://amitportal.github.io" target="_blank" rel="noopener">
-          <div>
-            <div class="eyebrow" style="color:#fde68a;">Author Research Portfolio · Open Democratic Infrastructure</div>
-            <h3>Amit Kumar — Interactive Labs &amp; Civic Open Data</h3>
-            <p>
-              Explore companion research on <strong>amitportal.github.io</strong>: the 3.28M-record Parliamentary Discourse Audit, Form20Former v2 booth-tally OCR, <code>india-erolls-unroll</code> electoral-roll forensics, and the 631,249-village CoRE Stack Atlas.
-            </p>
-          </div>
-          <span class="eco-cta">Visit amitportal.github.io ↗</span>
-        </a>
-      </div>
     </section>
   </main>
 

@@ -1343,6 +1343,167 @@
   }
 
   /* ================================================================== */
+  /* 1. Interactive Civic Link Cost Mini-Visual (Section 1)             */
+  /* ================================================================== */
+  function renderCivicLinkVisual(rawVal) {
+    const svg = $("civicLinkSvg");
+    const readout = $("civicLinkReadout");
+    const valLbl = $("civicLinkSliderVal");
+    if (!svg || !readout) return;
+    const pct = Math.max(0, Math.min(100, Number(rawVal) || 0));
+    const t = pct / 100;
+    const ease = t * t * (3 - 2 * t);
+
+    // Smoothly interpolate polygon between arbitrary vertical slice (t=0) and organic valley catchment hugging ridge & river (t=1)
+    const rectPts = [
+      [88, 38], [190, 38], [282, 38], [282, 102], [282, 174], [282, 242],
+      [186, 242], [88, 242], [88, 174], [88, 102],
+    ];
+    const orgPts = [
+      [134, 48], [228, 36], [336, 44], [412, 74], [420, 140], [404, 218],
+      [318, 250], [186, 248], [108, 210], [102, 122],
+    ];
+    const curPts = rectPts.map((p, i) => [
+      p[0] + (orgPts[i][0] - p[0]) * ease,
+      p[1] + (orgPts[i][1] - p[1]) * ease,
+    ]);
+    const smoothPath = (pts) => {
+      const n = pts.length;
+      let d = "";
+      for (let i = 0; i < n; i++) {
+        const p0 = pts[i];
+        const p1 = pts[(i + 1) % n];
+        const mx = ((p0[0] + p1[0]) / 2).toFixed(1);
+        const my = ((p0[1] + p1[1]) / 2).toFixed(1);
+        if (i === 0) {
+          const prev = pts[n - 1];
+          d += `M ${((prev[0] + p0[0]) / 2).toFixed(1)},${((prev[1] + p0[1]) / 2).toFixed(1)} `;
+        }
+        d += `Q ${p0[0].toFixed(1)},${p0[1].toFixed(1)} ${mx},${my} `;
+      }
+      return d + "Z";
+    };
+
+    const town = [262, 146];
+    const villages = [
+      [158, 96, "Upper Dairy GP", false],
+      [148, 198, "Orchard GP", false],
+      [338, 94, "Canal Head GP", true],
+      [366, 152, "Riverbank GP", true],
+      [330, 214, "Market Feeder GP", true],
+    ];
+    const isolated = [516, 138, "Across Gorge GP"];
+
+    // Calculate which villages are severed by the current boundary x-cut
+    const cutX = 282 + (420 - 282) * ease;
+    const severedCount = villages.filter((v) => v[0] > cutX - 6).length;
+    const linkCost = Math.round(84 - 72 * ease);
+    const strokeCol = ease < 0.35 ? "#f87171" : ease < 0.72 ? "#facc15" : "#4ade80";
+    const fillCol = ease < 0.35 ? "rgba(248,113,113,0.12)" : ease < 0.72 ? "rgba(250,204,21,0.11)" : "rgba(74,222,128,0.12)";
+
+    let out = `<defs>
+      <radialGradient id="clcRidgeGrad" cx="14%" cy="18%" r="48%">
+        <stop offset="0%" stop-color="#92400e" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#050a14" stop-opacity="0"/>
+      </radialGradient>
+    </defs>`;
+    out += `<rect x="0" y="0" width="600" height="280" fill="#050a14"/>`;
+    out += `<rect x="0" y="0" width="600" height="280" fill="url(#clcRidgeGrad)"/>`;
+
+    // Terrain contour lines on NW ridge
+    [0, 1, 2].forEach((k) => {
+      out += `<ellipse cx="70" cy="54" rx="${110 - k * 28}" ry="${66 - k * 18}" transform="rotate(-16 70 54)" fill="none" stroke="rgba(253,230,138,${0.18 + k * 0.08})" stroke-width="1.1"/>`;
+    });
+    out += `<text x="58" y="42" text-anchor="middle" font-size="9" fill="#fde68a" font-weight="700" opacity="0.85">▲ HILL RIDGE</text>`;
+
+    // Meandering unbridged river gorge on the east (natural seam)
+    out += `<path d="M446,8 Q466,72 434,136 T452,220 T428,274" fill="none" stroke="#3b82f6" stroke-width="10" stroke-opacity="0.72" stroke-linecap="round"/>`;
+    out += `<path d="M446,8 Q466,72 434,136 T452,220 T428,274" fill="none" stroke="#93c5fd" stroke-width="2" stroke-opacity="0.65" stroke-dasharray="8 6"/>`;
+    out += `<text x="478" y="44" font-size="8.8" fill="#7dd3fc" font-weight="700">UNBRIDGED</text><text x="478" y="55" font-size="8.8" fill="#7dd3fc" font-weight="700">RIVER GORGE</text>`;
+
+    // Shared irrigation canal across the valley floor
+    out += `<path d="M138,108 Q228,128 308,144 T404,154" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="5 4" stroke-opacity="0.78"/>`;
+    out += `<text x="206" y="120" font-size="8.5" fill="#67e8f9" font-weight="700">Shared Canal</text>`;
+
+    // Neighbor seat across the gorge
+    out += `<circle cx="${isolated[0]}" cy="${isolated[1]}" r="5.5" fill="#94a3b8" stroke="#050a14" stroke-width="1.2"/>`;
+    out += `<text x="${isolated[0]}" y="${isolated[1] + 15}" text-anchor="middle" font-size="9" fill="#94a3b8" font-weight="600">${isolated[2]}</text>`;
+
+    // Constituency boundary morphing from arbitrary straight cut to natural ridge+river catchment
+    out += `<path d="${smoothPath(curPts)}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="3" stroke-linejoin="round"${ease < 0.35 ? ' stroke-dasharray="9 5"' : ""}/>`;
+
+    // Feeder roads / daily clinic-school-mandi desire lines
+    villages.forEach(([vx, vy, lbl]) => {
+      const cut = vx > cutX - 6;
+      const mx = ((vx + town[0]) / 2 + (vy > town[1] ? 8 : -8)).toFixed(1);
+      const my = ((vy + town[1]) / 2 - 7).toFixed(1);
+      out += `<path d="M${vx},${vy} Q${mx},${my} ${town[0]},${town[1]}" fill="none" stroke="${cut ? "#f87171" : "#4ade80"}" stroke-width="${cut ? 2 : 2.3}" stroke-dasharray="${cut ? "4 4" : "none"}" stroke-opacity="0.9"/>`;
+      if (cut) {
+        const sx = Math.min(vx - 10, Math.max(town[0] + 10, cutX));
+        const sy = (vy + town[1]) / 2;
+        out += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.3"/>`;
+        out += `<text x="${sx.toFixed(1)}" y="${(sy + 3.2).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#fecaca" font-weight="900">✕</text>`;
+      }
+      out += `<circle cx="${vx}" cy="${vy}" r="5.4" fill="${cut ? "#fb7185" : "#4ade80"}" stroke="#050a14" stroke-width="1.3"/>`;
+      out += `<text x="${vx}" y="${vy - 9}" text-anchor="middle" font-size="9.2" fill="${cut ? "#fecaca" : "#e2e8f0"}" font-weight="700">${lbl}</text>`;
+    });
+
+    // Central shared Mandi + Clinic + School Hub
+    out += `<circle cx="${town[0]}" cy="${town[1]}" r="9.5" fill="#facc15" stroke="#050a14" stroke-width="1.6"/>`;
+    out += `<text x="${town[0]}" y="${town[1] + 22}" text-anchor="middle" font-size="9.8" fill="#fef08a" font-weight="800" stroke="#050a14" stroke-width="2.4" paint-order="stroke">Mandi · Hospital · School Hub</text>`;
+
+    // Top status pill inside SVG
+    const bannerTxt =
+      ease < 0.35
+        ? "ARBITRARY CUT: SLICES CANAL & 3 VILLAGES AWAY FROM THEIR OWN MANDI & CLINIC"
+        : ease < 0.72
+        ? "PARTIAL ALIGNMENT: FEWER LINKS SEVERED AS BORDER SHIFTS TOWARD NATURAL SEAM"
+        : "LIVING CATCHMENT: HUGS RIDGE & RIVER GORGE — ALL 5 VILLAGES STAND TOGETHER";
+    out += `<text x="300" y="21" text-anchor="middle" font-size="10.2" fill="${strokeCol}" font-weight="800">${bannerTxt}</text>`;
+    svg.innerHTML = out;
+
+    if (valLbl) {
+      valLbl.textContent =
+        pct <= 25 ? `${pct}% · Arbitrary Cut` : pct < 75 ? `${pct}% · Partial Snap` : `${pct}% · Living Catchment`;
+    }
+    document.querySelectorAll("#civicLinkPresets [data-clc-preset]").forEach((btn) => {
+      btn.classList.toggle("active", Math.abs(Number(btn.dataset.clcPreset) - pct) <= 12);
+    });
+
+    const tone = linkCost >= 60 ? "#f87171" : linkCost >= 35 ? "#facc15" : "#4ade80";
+    const summary =
+      linkCost >= 60
+        ? "High everyday friction: 3 villages must cross an administrative wall to fix one shared canal or reach their own hospital and mandi."
+        : linkCost >= 35
+        ? "Transitioning: moving the border away from the valley core restores local road & canal links."
+        : "Low civic link cost: face-to-face tacit knowhow stays inside one representative circle while the unbridged river gorge acts as the natural outer seam.";
+    readout.innerHTML = `
+      <div style="font-size:12px;color:#cbd5e1;display:flex;justify-content:space-between;">
+        <span>Measured Civic Link Cost (Red-Tape Friction)</span>
+        <strong style="color:${tone};font-family:ui-monospace,monospace;">${linkCost}%</strong>
+      </div>
+      <div class="clc-meter-bar"><div class="clc-meter-fill" style="width:${linkCost}%;background:${tone};"></div></div>
+      <p style="margin:0;font-size:12.4px;line-height:1.5;color:#dbe6f5;">${summary}</p>
+      <div class="clc-stats">
+        <div class="clc-stat"><span class="k">Daily-Life Links Severed</span><span class="v" style="color:${severedCount ? "#fca5a5" : "#86efac"};">${severedCount} of 5 GPs</span></div>
+        <div class="clc-stat"><span class="k">Natural Seam Used</span><span class="v" style="color:${ease >= 0.7 ? "#86efac" : "#fde68a"};">${ease >= 0.7 ? "Ridge + Gorge" : "Straight Cut"}</span></div>
+      </div>`;
+  }
+
+  function initCivicLinkExplainer() {
+    const slider = $("civicLinkSlider");
+    if (!slider) return;
+    slider.addEventListener("input", () => renderCivicLinkVisual(slider.value));
+    document.querySelectorAll("#civicLinkPresets [data-clc-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        slider.value = btn.dataset.clcPreset;
+        renderCivicLinkVisual(slider.value);
+      });
+    });
+    renderCivicLinkVisual(slider.value);
+  }
+
+  /* ================================================================== */
   /* 8. Glossary                                                        */
   /* ================================================================== */
   function renderGlossary(filter) {
@@ -1359,6 +1520,7 @@
   /* Boot                                                               */
   /* ================================================================== */
   document.addEventListener("DOMContentLoaded", () => {
+    initCivicLinkExplainer();
     renderPipeline();
     renderWeightsChart();
     initBond();

@@ -312,7 +312,7 @@ def test_what_is_a_constituency_visual_guide_and_cross_links(tmp_path: Path) -> 
         for existing_route in ("/", "/bill-2026"):
             r_ex = requests.get(f"{base}{existing_route}", timeout=5)
             assert r_ex.status_code == 200
-            assert "/what-is-a-constituency" in r_ex.text
+            assert "/how-it-works" in r_ex.text
             assert "https://amitportal.github.io" in r_ex.text
 
         # Non-persisting sandbox testing on /api/docket must classify without polluting the persisted ledger

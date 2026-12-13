@@ -210,6 +210,45 @@
       d: "Public CC0 satellite embeddings capturing how land is actually lived on and worked at 10-metre resolution — 500m living-condition rings and 2km work/crop/water rings — making future boundaries even richer without ever seeing votes or party data.",
       more: `${HIW}#future-data`,
     },
+    civic_link_cost: {
+      t: "Civic link costs (Coase)",
+      d: "The everyday friction of coordinating public life across an administrative wall — like needing two separate MLAs or district offices to fix one shared canal, hospital road, or mandi route. Good boundaries keep daily-life catchments together so civic link costs stay low.",
+      more: `${HIW}#what-is-constituency`,
+    },
+    personbytes: {
+      t: "Tacit knowhow & personbytes (Polanyi / Hidalgo)",
+      d: "Practical local knowledge carried by real neighbours — which culvert floods in August, which families share a pasture or clinic. Keeping primary villages and panchayats whole lets this face-to-face knowhow work instead of getting sliced apart.",
+      more: `${HIW}#what-is-constituency`,
+    },
+    live_state_morph: {
+      t: "Live 36-State boundary morph",
+      d: "The walkthrough canvas is not a fixed video. Pick any of India's 36 States & Union Territories in the selector on the right and Chapters 1 and 5–8 redraw live using that state's real verified boundary geometry and SHA-256 hash.",
+      more: `${HIW}#constituencyTheatre`,
+    },
+    chapter_hold: {
+      t: "Hold on this chapter",
+      d: "Pins the walkthrough on the current chapter once it finishes drawing so it will never flip ahead while you read, inspect hover tooltips, or test controls in the right-hand sandbox.",
+    },
+    repair_vs_full: {
+      t: "What must change vs. Full re-run",
+      d: "“What must change” moves the fewest border villages needed to obey hard rules (±10% parity, district walls, contiguity). “Full re-run” finds the lowest-cost overall map under the same public rulebook.",
+      more: `${HIW}#lab`,
+    },
+    it_cell_defense: {
+      t: "Anti-astroturfing & IT-cell defense",
+      d: "Coordinated bot or paid-operative campaigns try to flood hearings with paraphrased scripts mixing real and fabricated claims. Our 3-gate sieve blocks partisan language (HTTP 422), collapses paraphrased duplicates by semantic merge key, and verifies remaining physical facts against open official records.",
+      more: `${HIW}#hearing`,
+    },
+    semantic_dedup: {
+      t: "Semantic deduplication (paraphrase collapse)",
+      d: "Even when 100 people rewrite the same toolkit prompt in their own words or across different Indian languages, the Civic SLM extracts the same structured key (fact type + state + places) and counts it once instead of 100 times.",
+      more: `${HIW}#hearing`,
+    },
+    ground_truth_check: {
+      t: "Physical ground-truth verification",
+      d: "Accepted physical facts (new bridges, canals, closures) still cannot alter a single boundary weight until corroborated against public PWD/NHAI/CWC-WRIS notices or satellite imagery. Fabricated non-partisan claims get 0 weight.",
+      more: `${HIW}#hearing`,
+    },
   };
 
   /* ------------------------------------------------------------------ */
@@ -290,10 +329,31 @@
       },
     ],
     hiw: [
-      { t: "Start here", s: ["Watch the 8-chapter visual walkthrough at the top, or jump straight to the 8-step pipeline."] },
-      { t: "Try the Bond Calculator", s: ["Tick what two neighbouring villages share, and see how likely they are to stay together."] },
-      { t: "Run a What-If", s: ["Pick a scenario in the organic village lab; compare “What must change” with “Full re-run”."] },
-      { t: "Prepare a Public Hearing submission", s: ["Use the checklist and the “Same or different?” checker before you submit."] },
+      {
+        t: "1 · Start with What Is a Constituency & Civic Link Costs",
+        s: [
+          "Drag the Civic Link Cost slider at the top to see how slicing a living valley inflates everyday coordination friction vs. following natural ridges and rivers.",
+        ],
+      },
+      {
+        t: "2 · Watch any of India's 36 States build live",
+        s: [
+          "In the 8-chapter visual walkthrough, pick your own State or UT from Panel 1 on the right — Chapters 1 and 5–8 live-redraw that state's real verified boundaries.",
+          "Each chapter pauses at the end so you can read; click 📌 Hold anytime to keep a chapter on screen while exploring.",
+        ],
+      },
+      {
+        t: "3 · Test inputs, bonds & the What-If Geography Lab",
+        s: [
+          "Tick what two villages share in the Bond Calculator, then move a school, build a canal, or migrate families in the What-If Lab to compare “What must change” vs. “Full re-run”.",
+        ],
+      },
+      {
+        t: "4 · Explore the IT-Cell Defense & Public Hearing checker",
+        s: [
+          "Scroll to Section 8 to watch how 678 paraphrased toolkit posts or 10,000 bot floods collapse into unique verified facts with an auto-generated transparency report.",
+        ],
+      },
     ],
     bill_india: [
       {
@@ -383,6 +443,15 @@
       { sel: "#inspectorCard", t: "Inspector & downloads", b: "See population equality, current seat overlaps, land-use bars, and Shapefile downloads." },
       { sel: "#simulate", t: "Test rules live", b: "Test tighter parity or stronger barrier/panchayat weights locked to the 2026 Law seat count." },
       { sel: "#docket", t: "Public Hearing", b: "Report verified local facts or rule ideas in any of 13 Indian languages or English." },
+    ],
+    hiw: [
+      { sel: "#what-is-constituency", t: "1 · What Is a Constituency?", b: "Drag the Civic Link Cost slider to see why keeping living valleys whole lowers everyday governance friction." },
+      { sel: "#expStateSelect", t: "2 · Pick any of 36 States & UTs", b: "Switch to your own state here — the walkthrough canvas rebuilds its real verified boundaries live." },
+      { sel: "#stageCanvas", t: "3 · 8-Chapter Visual Walkthrough", b: "Hover over canvas regions for details, use 📌 Hold to pause on any chapter, or step with ◀ Prev / Next ▶." },
+      { sel: "#bondCalc", t: "4 · Bond Calculator", b: "Tick what two neighbouring villages share to run the exact Python rulebook formula live." },
+      { sel: "#lab", t: "5 · What-If Geography Lab", b: "Move a school, build a canal, or migrate families and compare “What must change” against a “Full re-run”." },
+      { sel: "#future-data", t: "6 · Open Data & TESSERA 10m", b: "Compare blind polygons, today's open data, and future 10m TESSERA earth observation behind the Data Firewall." },
+      { sel: "#hearing", t: "7 · Public Hearing & IT-Cell Defense", b: "See how paraphrased bot floods collapse into unique verified facts and test the live merge-key checker." },
     ],
   };
 
@@ -558,6 +627,9 @@
         /* fall through */
       }
     }
+    if (document.body.classList.contains("hiw-page")) {
+      return { key: "hiw" };
+    }
     const billStateView = document.getElementById("billStateView");
     if (billStateView) {
       return { key: !billStateView.classList.contains("hidden") ? "bill_state" : "bill_india" };
@@ -596,14 +668,15 @@
           <dl class="help-gloss" id="iodHelpGloss"></dl>
         </div>
         <div data-help-pane="learn" class="hidden">
-          <a class="help-learn-card" href="${HIW}#constituencyTheatre"><strong>Interactive Visual Walkthrough (8 Chapters)</strong><span>Animated proof of what makes a fair constituency, using real state maps.</span></a>
-          <a class="help-learn-card" href="${HIW}#start"><strong>The starting point</strong><span>8 steps from villages to seats, in plain language.</span></a>
-          <a class="help-learn-card" href="${HIW}#inputs"><strong>What goes in — and what never does</strong><span>Every input, what it decides, and the data firewall.</span></a>
-          <a class="help-learn-card" href="${HIW}#who"><strong>Who ends up in the same constituency?</strong><span>Bonds, barriers and the Bond Calculator.</span></a>
-          <a class="help-learn-card" href="${HIW}#districts"><strong>Seats, districts &amp; markets</strong><span>How district lines and seat counts shape ACs.</span></a>
-          <a class="help-learn-card" href="${HIW}#lab"><strong>What-If Geography Lab</strong><span>Move a school, build a canal, let families migrate — and see what changes.</span></a>
-          <a class="help-learn-card" href="${HIW}#future-data"><strong>Why rules aren't random &amp; TESSERA 10m</strong><span>How open satellite &amp; civic data makes constituencies even richer.</span></a>
-          <a class="help-learn-card" href="${HIW}#hearing"><strong>Public Hearing guide</strong><span>What you can say, what is blocked, how duplicates are merged.</span></a>
+          <a class="help-learn-card" href="${HIW}#what-is-constituency"><strong>1 · What Is a Constituency &amp; Civic Link Costs?</strong><span>Human ecology, tacit knowhow, and why keeping living valleys whole matters.</span></a>
+          <a class="help-learn-card" href="${HIW}#constituencyTheatre"><strong>1b · Live 36-State Visual Walkthrough (8 Chapters)</strong><span>Pick any of 36 states &amp; UTs and watch its real boundaries build live.</span></a>
+          <a class="help-learn-card" href="${HIW}#start"><strong>2 · The starting point</strong><span>8 steps from villages to seats, in plain language.</span></a>
+          <a class="help-learn-card" href="${HIW}#inputs"><strong>3 · What goes in — and what never does</strong><span>Every input, what it decides, and the data firewall.</span></a>
+          <a class="help-learn-card" href="${HIW}#who"><strong>4 · Who ends up in the same constituency?</strong><span>Bonds, barriers and the Bond Calculator.</span></a>
+          <a class="help-learn-card" href="${HIW}#districts"><strong>4b · Seats, districts &amp; markets</strong><span>How district lines and seat counts shape ACs.</span></a>
+          <a class="help-learn-card" href="${HIW}#lab"><strong>5 · What-If Geography Lab</strong><span>Move a school, build a canal, let families migrate — and see what changes.</span></a>
+          <a class="help-learn-card" href="${HIW}#future-data"><strong>7 · Why rules aren't random &amp; TESSERA 10m</strong><span>How open satellite &amp; civic data makes constituencies even richer.</span></a>
+          <a class="help-learn-card" href="${HIW}#hearing"><strong>8 · Public Hearing &amp; IT-Cell Defense</strong><span>How coordinated bot floods collapse and how duplicates are merged.</span></a>
         </div>
       </div>
       <div class="help-drawer-foot" id="iodHelpFoot"></div>`;
