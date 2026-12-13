@@ -58,6 +58,10 @@
   box-sizing: border-box;
 }
 
+#citizen-lab [hidden] {
+  display: none !important;
+}
+
 #citizen-lab .cl-intro {
   margin-bottom: 14px;
 }
@@ -189,9 +193,12 @@
 #citizen-lab .cl-canvas {
   position: absolute;
   inset: 0;
-  display: block;
   height: 100%;
   width: 100%;
+}
+
+#citizen-lab .cl-canvas {
+  display: block;
 }
 
 #citizen-lab .cl-valley {
@@ -231,7 +238,7 @@
 
 #citizen-lab .cl-turn-hint {
   position: absolute;
-  right: 146px;
+  right: 162px;
   top: 15px;
   color: #bbd6e7;
   font: 600 12px var(--font-sans);
@@ -683,7 +690,9 @@
     min-width: 0;
   }
   #citizen-lab .cl-pill {
-    font-size: clamp(0.57rem, 2.6vw, 0.75rem);
+    padding: 8px 2px;
+    font-size: clamp(0.56rem, 2.35vw, 0.72rem);
+    letter-spacing: -0.01em;
   }
   #citizen-lab .cl-narration-text {
     font-size: 0.87rem;
@@ -710,6 +719,9 @@
   }
   #citizen-lab .cl-narration {
     padding-inline: 12px;
+  }
+  #citizen-lab .cl-live-meta .cl-gate b {
+    white-space: normal;
   }
 }
 
