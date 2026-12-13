@@ -388,11 +388,11 @@
   /* 5. What-If Lab                                                     */
   /* ================================================================== */
   const PALETTE = ["#0ea5e9", "#f97316", "#22c55e", "#a855f7", "#eab308", "#ec4899", "#14b8a6", "#ef4444", "#84cc16", "#6366f1", "#f59e0b", "#06b6d4"];
-  const CELL = 60;
   const lab = {
     params: { acTarget: 27500, maxDeviation: E.RULES.maxDeviation, weights: Object.assign({}, E.RULES.acWeights) },
     base: null,
     baseWorld: null,
+    geom: null,
     scenario: "build_canal",
     variant: null,
     amount: null,
@@ -401,6 +401,7 @@
     showBonds: false,
     showPop: false,
     selected: null,
+    selectedEdge: null,
     cache: new Map(),
     current: null,
   };
@@ -480,121 +481,190 @@
     const { plan, world, diff } = currentView(res);
     const svg = $("labMap");
     const V = world.villages;
+    const geom = lab.geom || (lab.geom = E.buildGeometry(world));
     const owner = plan.owner;
     const distOf = plan.alloc.districtOf;
     const movedSet = new Set(diff ? diff.moved : []);
+    const edgeByKey = new Map(world.edges.map((e) => [e.key, e]));
+
     let out = `<defs>
-      <pattern id="hillPat" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10 L5 3 L10 10" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1"/></pattern>
-      <pattern id="forestPat" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="rgba(187,247,208,0.45)"/></pattern>
-      <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#fde68a"/></marker>
-    </defs>`;
-    // cells
+      <radialGradient id="valleyBg" cx="46%" cy="44%" r="68%">
+        <stop offset="0%" stop-color="#132235"/>
+        <stop offset="100%" stop-color="#09111d"/>
+      </radialGradient>
+      <radialGradient id="hillShade" cx="18%" cy="88%" r="36%">
+        <stop offset="0%" stop-color="#a16207" stop-opacity="0.34"/>
+        <stop offset="55%" stop-color="#78350f" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#78350f" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="forestCanopy" width="12" height="12" patternUnits="userSpaceOnUse">
+        <circle cx="4" cy="4" r="2.2" fill="rgba(74,222,128,0.28)"/>
+        <circle cx="9.5" cy="9" r="1.8" fill="rgba(134,239,172,0.22)"/>
+      </pattern>
+      <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#fde68a"/>
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="600" height="480" fill="url(#valleyBg)"/>
+    <rect x="0" y="0" width="600" height="480" fill="url(#hillShade)" pointer-events="none"/>`;
+
+    // 1. Organic 16-vertex cadastral village polygons
     V.forEach((v) => {
-      const x = v.c * CELL;
-      const y = v.r * CELL;
+      const cell = geom.cells[v.id];
       let fill;
       if (lab.color === "seat") fill = PALETTE[seatColorIndex(plan, diff, owner.get(v.id)) % PALETTE.length];
       else if (lab.color === "district") fill = distOf.get(v.id) === "W" ? "#1d4ed8" : "#b45309";
       else if (lab.color === "school") fill = hubColor(v.nearest_school_id);
       else if (lab.color === "mandi") fill = hubColor(v.nearest_apmc_id);
       else if (lab.color === "health") fill = hubColor(v.nearest_health_id);
-      else fill = `hsl(195, 80%, ${18 + v.irrigation_score * 50}%)`;
-      const op = lab.color === "seat" ? 0.62 : 0.75;
-      out += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${fill}" fill-opacity="${op}" data-v="${v.id}" class="lab-cell"><title>${esc(v.name)} · ${fmt(v.population)} people</title></rect>`;
-      if (v.hills) out += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="url(#hillPat)" pointer-events="none"/>`;
-      if (v.sanctuary) out += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="url(#forestPat)" pointer-events="none"/>`;
-      if (v.level_2011 === "Town") out += `<rect x="${x + 4}" y="${y + 4}" width="${CELL - 8}" height="${CELL - 8}" rx="6" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" pointer-events="none"/>`;
+      else fill = `hsl(195, 78%, ${18 + v.irrigation_score * 48}%)`;
+      const op = lab.color === "seat" ? 0.56 : 0.72;
+      out += `<path d="${cell.path}" fill="${fill}" fill-opacity="${op}" stroke="rgba(15,23,42,0.52)" stroke-width="0.9" stroke-linejoin="round" data-v="${v.id}" class="lab-cell"><title>${esc(v.name)} · ${fmt(v.population)} people · Elev ${v.mean_elevation_m}m</title></path>`;
+      if (v.sanctuary) {
+        out += `<path d="${cell.path}" fill="url(#forestCanopy)" stroke="rgba(34,197,94,0.45)" stroke-width="1" pointer-events="none"/>`;
+      }
+      if (v.level_2011 === "Town") {
+        // Organic urban footprint halo
+        out += `<circle cx="${cell.cx}" cy="${cell.cy}" r="18" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.72)" stroke-width="1.4" stroke-dasharray="3 2" pointer-events="none"/>`;
+      } else if (!v.sanctuary) {
+        // Subtle settlement hamlet dot
+        out += `<circle cx="${cell.cx}" cy="${cell.cy}" r="1.9" fill="rgba(241,245,249,0.45)" pointer-events="none"/>`;
+      }
     });
-    // NH
-    out += `<line x1="0" y1="${3.5 * CELL}" x2="${10 * CELL}" y2="${3.5 * CELL}" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="7 5" pointer-events="none"/>`;
-    // canal
+
+    // 2. Topographic contour rings over SW hills (elevation relief)
+    geom.hillContours.forEach((hc, idx) => {
+      out += `<ellipse cx="${hc.cx}" cy="${hc.cy}" rx="${hc.rx}" ry="${hc.ry}" transform="rotate(${hc.rot} ${hc.cx} ${hc.cy})" fill="none" stroke="rgba(253,230,138,${0.18 + idx * 0.07})" stroke-width="${idx === 3 ? 1.3 : 0.9}" stroke-dasharray="${idx === 0 ? "5 4" : "none"}" pointer-events="none"/>`;
+    });
+    const peak = geom.hillContours[3];
+    out += `<text x="${peak.cx}" y="${peak.cy + 3}" text-anchor="middle" font-size="8.5" fill="#fde68a" opacity="0.78" font-weight="700" pointer-events="none">▲ 900m RIDGE</text>`;
+
+    // 3. Curving regional roads & National Highway
+    geom.localRoadPaths.forEach((d) => {
+      out += `<path d="${d}" fill="none" stroke="rgba(203,213,225,0.28)" stroke-width="2.2" stroke-linecap="round" pointer-events="none"/>`;
+    });
+    out += `<path d="${geom.nhPath}" fill="none" stroke="rgba(15,23,42,0.65)" stroke-width="4.4" stroke-linecap="round" pointer-events="none"/>`;
+    out += `<path d="${geom.nhPath}" fill="none" stroke="#e2e8f0" stroke-opacity="0.72" stroke-width="2.1" stroke-dasharray="7 5" stroke-linecap="round" pointer-events="none"/>`;
+
+    // 4. Contour-aligned irrigation canal & distributaries (when active)
     if (world.canalCells && world.canalCells.length) {
-      const order = world.canalCells.slice(0, 5).map((id) => [V[id].c * CELL + CELL / 2, V[id].r * CELL + CELL / 2]);
-      out += `<polyline points="${order.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#67e8f9" stroke-width="4" stroke-linecap="round" pointer-events="none"/>`;
+      const mainPts = world.canalCells.slice(0, 5).map((id) => [geom.cells[id].cx, geom.cells[id].cy]);
+      out += `<path d="${geom.smoothPath(mainPts)}" fill="none" stroke="#0891b2" stroke-width="6.5" stroke-opacity="0.5" stroke-linecap="round" pointer-events="none"/>`;
+      out += `<path d="${geom.smoothPath(mainPts)}" fill="none" stroke="#67e8f9" stroke-width="3.2" stroke-linecap="round" pointer-events="none"/>`;
       [[6, 4, 6, 5], [5, 4, 5, 5], [5, 5, 5, 6], [6, 5, 6, 6]].forEach(([c1, r1, c2, r2]) => {
-        out += `<line x1="${c1 * CELL + CELL / 2}" y1="${r1 * CELL + CELL / 2}" x2="${c2 * CELL + CELL / 2}" y2="${r2 * CELL + CELL / 2}" stroke="#67e8f9" stroke-width="2.5" stroke-opacity="0.8" pointer-events="none"/>`;
+        const p1 = geom.cells[E.idOf(c1, r1)];
+        const p2 = geom.cells[E.idOf(c2, r2)];
+        const midX = ((p1.cx + p2.cx) / 2 + 5).toFixed(1);
+        const midY = ((p1.cy + p2.cy) / 2).toFixed(1);
+        out += `<path d="M${p1.cx},${p1.cy} Q${midX},${midY} ${p2.cx},${p2.cy}" fill="none" stroke="#67e8f9" stroke-width="2.1" stroke-opacity="0.82" stroke-linecap="round" pointer-events="none"/>`;
       });
     }
-    // river + bridges
-    const rx = (world.riverCol + 1) * CELL;
-    out += `<path d="M${rx - 4} 0 Q ${rx + 6} ${CELL * 2}, ${rx - 3} ${CELL * 4} T ${rx - 2} ${CELL * 8}" stroke="#3b82f6" stroke-width="9" fill="none" stroke-opacity="0.9" pointer-events="none"/>`;
+
+    // 5. Winding foothill tributary + meandering main river following exact village seam + angled bridges
+    out += `<path d="${geom.tributaryPath}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-opacity="0.65" stroke-linecap="round" pointer-events="none"/>`;
+    out += `<path d="${geom.riverPath}" fill="none" stroke="#1e3a8a" stroke-width="11" stroke-opacity="0.6" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+    out += `<path d="${geom.riverPath}" fill="none" stroke="#3b82f6" stroke-width="7.2" stroke-opacity="0.92" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+    out += `<path d="${geom.riverPath}" fill="none" stroke="#bae6fd" stroke-width="1.6" stroke-opacity="0.55" stroke-dasharray="10 9" stroke-linecap="round" pointer-events="none"/>`;
     (world.bridgedRows || []).forEach((r) => {
-      out += `<rect x="${rx - 15}" y="${r * CELL + CELL / 2 - 4}" width="30" height="8" rx="2" fill="#d6d3d1" stroke="#44403c" pointer-events="none"><title>Road bridge</title></rect>`;
+      const br = geom.bridgeAtRow(r);
+      out += `<g transform="translate(${br.x} ${br.y}) rotate(${br.angle})" pointer-events="none"><rect x="-15" y="-4.5" width="30" height="9" rx="2.5" fill="#e7e5e4" stroke="#44403c" stroke-width="1.3"/><line x1="-11" y1="0" x2="11" y2="0" stroke="#78716c" stroke-width="1" stroke-dasharray="3 2"/><title>All-weather road bridge</title></g>`;
     });
-    // bonds & barriers
+
+    // 6. Optional bonds & barriers graph overlay (curved links between organic centroids)
     if (lab.showBonds) {
       world.edges.forEach((e) => {
-        const a = V[e.u];
-        const b = V[e.v];
-        const x1 = a.c * CELL + CELL / 2;
-        const y1 = a.r * CELL + CELL / 2;
-        const x2 = b.c * CELL + CELL / 2;
-        const y2 = b.r * CELL + CELL / 2;
-        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#bbf7d0" stroke-opacity="0.75" stroke-width="${(0.4 + e.gov.ac * 0.85).toFixed(2)}" stroke-linecap="round" pointer-events="none"/>`;
-        if (e.gov.barrier >= 0.4)
-          out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f87171" stroke-width="2" stroke-dasharray="3 3" pointer-events="none"/>`;
+        const a = geom.cells[e.u];
+        const b = geom.cells[e.v];
+        out += `<line x1="${a.cx}" y1="${a.cy}" x2="${b.cx}" y2="${b.cy}" stroke="#bbf7d0" stroke-opacity="0.72" stroke-width="${(0.4 + e.gov.ac * 0.8).toFixed(2)}" stroke-linecap="round" pointer-events="none"/>`;
+        if (e.gov.barrier >= 0.4) {
+          out += `<line x1="${a.cx}" y1="${a.cy}" x2="${b.cx}" y2="${b.cy}" stroke="#f87171" stroke-width="2" stroke-dasharray="3 3" pointer-events="none"/>`;
+        }
       });
     }
-    // closure markers
+
+    // 7. Seasonal closure markers along actual shared seam
     (world.closureEdges || []).forEach((k) => {
-      const [u, v] = k.split(":").map(Number);
-      const mx = ((V[u].c + V[v].c) / 2) * CELL + CELL / 2;
-      const my = ((V[u].r + V[v].r) / 2) * CELL + CELL / 2;
-      out += `<text x="${mx}" y="${my + 5}" text-anchor="middle" font-size="16" fill="#f87171" font-weight="900" pointer-events="none">✕</text>`;
-    });
-    // seat boundaries & district walls
-    for (let r = 0; r < E.ROWS; r++) {
-      for (let c = 0; c < E.COLS; c++) {
-        const id = E.idOf(c, r);
-        const nb = [];
-        if (c + 1 < E.COLS) nb.push([E.idOf(c + 1, r), (c + 1) * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL]);
-        if (r + 1 < E.ROWS) nb.push([E.idOf(c, r + 1), c * CELL, (r + 1) * CELL, (c + 1) * CELL, (r + 1) * CELL]);
-        nb.forEach(([o, x1, y1, x2, y2]) => {
-          if (distOf.get(id) !== distOf.get(o)) {
-            out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" pointer-events="none"/>`;
-          } else if (owner.get(id) !== owner.get(o)) {
-            out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#020617" stroke-width="2.6" stroke-linecap="round" pointer-events="none"/>`;
-          }
-        });
+      const pts = geom.sharedBorders.get(k);
+      const mid = pts ? pts[Math.floor(pts.length / 2)] : null;
+      if (mid) {
+        out += `<circle cx="${mid[0]}" cy="${mid[1]}" r="9" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.2" pointer-events="none"/>`;
+        out += `<text x="${mid[0]}" y="${mid[1] + 4}" text-anchor="middle" font-size="11" fill="#fecaca" font-weight="900" pointer-events="none">✕</text>`;
       }
-    }
-    // hubs
-    const off = { mandi: [10, 16], health: [30, 16], school: [50, 16] };
+    });
+
+    // 8. Organic District Walls & Clickable "Why This Line?" AC Boundaries
+    geom.sharedBorders.forEach((pts, key) => {
+      const [u, v] = key.split(":").map(Number);
+      const isDist = distOf.get(u) !== distOf.get(v);
+      const isAc = !isDist && owner.get(u) !== owner.get(v);
+      if (!isDist && !isAc) return;
+      const d = "M" + pts.map((p) => `${p[0]},${p[1]}`).join(" L");
+      const isSelEdge = lab.selectedEdge === key;
+      const e = edgeByKey.get(key);
+      const isBar = e && e.gov.barrier >= 0.4;
+      if (isDist) {
+        out += `<path d="${d}" fill="none" stroke="#020617" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+        out += `<path d="${d}" fill="none" stroke="${isSelEdge ? "#fde047" : "#f8fafc"}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+      } else {
+        out += `<path d="${d}" fill="none" stroke="#020617" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+        out += `<path d="${d}" fill="none" stroke="${isSelEdge ? "#fde047" : isBar ? "#f97316" : "#fbbf24"}" stroke-width="${isSelEdge ? 3.4 : isBar ? 2.4 : 1.7}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+      }
+      // Wide invisible click target so citizens can click ANY border line to ask "Why This Line?"
+      out += `<path d="${d}" fill="none" stroke="transparent" stroke-width="11" stroke-linecap="round" data-edge="${key}" style="cursor:pointer;"><title>Click to inspect why this ${isDist ? "district" : "AC"} boundary is here (${esc(V[u].name)} ↔ ${esc(V[v].name)})</title></path>`;
+    });
+
+    // 9. Changed-seat highlight & selected-village organic outline
+    V.forEach((v) => {
+      const cell = geom.cells[v.id];
+      if (movedSet.has(v.id)) {
+        out += `<path d="${cell.path}" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-dasharray="5 3" stroke-linejoin="round" pointer-events="none"/>`;
+      }
+      if (lab.selected === v.id) {
+        out += `<path d="${cell.path}" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linejoin="round" pointer-events="none"/>`;
+      }
+    });
+
+    // 10. Public hubs (positioned organically around village centroid)
+    const off = { mandi: [-13, -10], health: [0, -14], school: [13, -10] };
     const ico = { mandi: "🏪", health: "🏥", school: "🏫" };
     world.hubs.forEach((h) => {
+      const cell = geom.cells[E.idOf(h.c, h.r)];
       const [ox, oy] = off[h.kind];
-      out += `<text x="${h.c * CELL + ox}" y="${h.r * CELL + oy}" text-anchor="middle" font-size="13" pointer-events="none">${ico[h.kind]}<title>${esc(h.label)}</title></text>`;
+      out += `<text x="${(cell.cx + ox).toFixed(1)}" y="${(cell.cy + oy).toFixed(1)}" text-anchor="middle" font-size="13" pointer-events="none">${ico[h.kind]}<title>${esc(h.label)}</title></text>`;
     });
     if (world.scenario === "move_school") {
       const moved = world.hubs.find((h) => /relocated/.test(h.label));
       const orig = moved && lab.baseWorld.hubs.find((h) => h.id === moved.id);
-      if (moved && orig)
-        out += `<line x1="${orig.c * CELL + 50}" y1="${orig.r * CELL + 12}" x2="${moved.c * CELL + 50}" y2="${moved.r * CELL + 18}" stroke="#fde68a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrowHead)" pointer-events="none"/>` +
-          `<text x="${orig.c * CELL + 50}" y="${orig.r * CELL + 16}" text-anchor="middle" font-size="13" opacity="0.35" pointer-events="none">🏫</text>`;
+      if (moved && orig) {
+        const c1 = geom.cells[E.idOf(orig.c, orig.r)];
+        const c2 = geom.cells[E.idOf(moved.c, moved.r)];
+        out += `<path d="M${c1.cx + 12},${c1.cy - 10} Q${(c1.cx + c2.cx) / 2},${(c1.cy + c2.cy) / 2 - 22} ${c2.cx + 12},${c2.cy - 10}" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#arrowHead)" pointer-events="none"/>` +
+          `<text x="${c1.cx + 12}" y="${c1.cy - 10}" text-anchor="middle" font-size="13" opacity="0.35" pointer-events="none">🏫</text>`;
+      }
     }
-    // migration markers
+
+    // 11. Migration badges
     (world.migrateFrom || []).forEach((id) => {
-      out += `<circle cx="${V[id].c * CELL + 12}" cy="${V[id].r * CELL + CELL - 12}" r="8" fill="#ef4444" pointer-events="none"/><text x="${V[id].c * CELL + 12}" y="${V[id].r * CELL + CELL - 8}" text-anchor="middle" font-size="12" fill="#fff" font-weight="900" pointer-events="none">−</text>`;
+      const cell = geom.cells[id];
+      out += `<circle cx="${cell.cx - 12}" cy="${cell.cy + 12}" r="7.5" fill="#ef4444" stroke="#7f1d1d" pointer-events="none"/><text x="${cell.cx - 12}" y="${cell.cy + 16}" text-anchor="middle" font-size="11" fill="#fff" font-weight="900" pointer-events="none">−</text>`;
     });
     (world.migrateTo || []).forEach((id) => {
-      out += `<circle cx="${V[id].c * CELL + 12}" cy="${V[id].r * CELL + CELL - 12}" r="8" fill="#22c55e" pointer-events="none"/><text x="${V[id].c * CELL + 12}" y="${V[id].r * CELL + CELL - 8}" text-anchor="middle" font-size="12" fill="#052e16" font-weight="900" pointer-events="none">+</text>`;
+      const cell = geom.cells[id];
+      out += `<circle cx="${cell.cx - 12}" cy="${cell.cy + 12}" r="7.5" fill="#22c55e" stroke="#14532d" pointer-events="none"/><text x="${cell.cx - 12}" y="${cell.cy + 16}" text-anchor="middle" font-size="11" fill="#052e16" font-weight="900" pointer-events="none">+</text>`;
     });
-    // labels
+
+    // 12. Town labels, optional population numbers, and district titles
     V.forEach((v) => {
-      const x = v.c * CELL;
-      const y = v.r * CELL;
-      if (v.level_2011 === "Town")
-        out += `<text x="${x + CELL / 2}" y="${y + 38}" text-anchor="middle" font-size="10" fill="#fff" font-weight="800" pointer-events="none">${v.c <= 4 ? "PASHCHIM" : "PURVA"}</text>`;
-      if (lab.showPop)
-        out += `<text x="${x + CELL - 5}" y="${y + CELL - 6}" text-anchor="end" font-size="10" fill="#f8fafc" font-weight="700" pointer-events="none">${(v.population / 1000).toFixed(1)}k</text>`;
-      if (movedSet.has(v.id))
-        out += `<rect x="${x + 3}" y="${y + 3}" width="${CELL - 6}" height="${CELL - 6}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`;
-      if (lab.selected === v.id)
-        out += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${CELL - 3}" height="${CELL - 3}" fill="none" stroke="#eab308" stroke-width="3" pointer-events="none"/>`;
+      const cell = geom.cells[v.id];
+      if (v.level_2011 === "Town") {
+        out += `<text x="${cell.cx}" y="${cell.cy + 12}" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="800" stroke="#020617" stroke-width="2.4" paint-order="stroke" pointer-events="none">${v.c <= 4 ? "PASHCHIM TOWN" : "PURVA TOWN"}</text>`;
+      }
+      if (lab.showPop) {
+        out += `<text x="${cell.cx}" y="${cell.cy + (v.level_2011 === "Town" ? 23 : 11)}" text-anchor="middle" font-size="9.5" fill="#f8fafc" font-weight="700" stroke="#020617" stroke-width="2" paint-order="stroke" pointer-events="none">${(v.population / 1000).toFixed(1)}k</text>`;
+      }
     });
-    // district names
-    out += `<text x="${2.5 * CELL}" y="${8 * CELL - 6}" text-anchor="middle" font-size="11" fill="#e2e8f0" opacity="0.9" pointer-events="none">PASHCHIM DISTRICT</text>`;
-    out += `<text x="${7.5 * CELL}" y="${8 * CELL - 6}" text-anchor="middle" font-size="11" fill="#e2e8f0" opacity="0.9" pointer-events="none">PURVA DISTRICT</text>`;
+    out += `<text x="155" y="472" text-anchor="middle" font-size="10.5" fill="#e2e8f0" opacity="0.92" font-weight="700" letter-spacing="0.06em" pointer-events="none">PASHCHIM DISTRICT</text>`;
+    out += `<text x="445" y="472" text-anchor="middle" font-size="10.5" fill="#e2e8f0" opacity="0.92" font-weight="700" letter-spacing="0.06em" pointer-events="none">PURVA DISTRICT</text>`;
     svg.innerHTML = out;
     drawLegend(plan, diff);
   }
@@ -757,12 +827,36 @@
 
   function renderInspect() {
     const box = $("labInspect");
-    if (lab.selected == null || !lab.current) {
-      box.innerHTML = `<div class="li-hint">👆 Click any village on the map to see its people, services and the strength of each link to its neighbours.</div>`;
+    if (!lab.current || (lab.selected == null && !lab.selectedEdge)) {
+      box.innerHTML = `<div class="li-hint">👆 Click any <b>village</b> to see its services and links — or click any <b>orange/white boundary line</b> to ask why the rules placed the border there.</div>`;
       return;
     }
     const { plan, world } = currentView(lab.current);
     const V = world.villages;
+    if (lab.selectedEdge) {
+      const e = world.edges.find((x) => x.key === lab.selectedEdge);
+      const [u, v] = lab.selectedEdge.split(":").map(Number);
+      const vu = V[u];
+      const vv = V[v];
+      const isDist = plan.alloc.districtOf.get(u) !== plan.alloc.districtOf.get(v);
+      const acU = plan.owner.get(u) + 1;
+      const acV = plan.owner.get(v) + 1;
+      const why = isDist
+        ? "Hard District Wall: Assembly constituencies must remain wholly inside one district (Pashchim vs. Purva)."
+        : e && e.gov.barrier >= 0.4
+        ? `Natural Barrier Seam (${e.gov.dominantLabel}): following this physical barrier earns a bonus (−8 × ${e.gov.barrier.toFixed(2)}) instead of forcing neighbours across it.`
+        : `Minimum-Cost Parity Cut: population equality (±10%) requires a split between AC ${acU} and AC ${acV}, and this edge severs a weaker bond (${e ? e.gov.ac.toFixed(2) : "—"}) than neighbouring village pairs.`;
+      box.innerHTML = `
+        <div class="li-title">Why This Line? ${esc(vu.name)} ↔ ${esc(vv.name)}</div>
+        <div class="li-facts">
+          <span><b>${isDist ? "District Border" : `AC ${acU} | AC ${acV}`}</b></span>
+          <span>Bond cut: <b>${e ? e.gov.ac.toFixed(2) : "—"}</b></span>
+          <span>Barrier bonus: <b>${e ? e.gov.barrier.toFixed(2) : "—"}</b></span>
+          <span>ΔElev: ${Math.abs(vu.mean_elevation_m - vv.mean_elevation_m)}m</span>
+        </div>
+        <p style="margin:6px 0 0;font-size:12.4px;line-height:1.5;color:#e2e8f0;">${esc(why)}</p>`;
+      return;
+    }
     const v = V[lab.selected];
     const seatIdx = plan.owner.get(v.id);
     const hubLabel = (id) => (world.hubs.find((h) => h.id === id) || {}).label || "none nearby";
@@ -778,7 +872,7 @@
       <div class="li-title">${esc(v.name)} <span class="muted">· ${v.district_code === "W" ? "Pashchim" : "Purva"} district${plan.alloc.districtOf.get(v.id) !== v.district_code ? " (moved to " + (plan.alloc.districtOf.get(v.id) === "W" ? "Pashchim" : "Purva") + ")" : ""}</span></div>
       <div class="li-facts">
         <span><b>${fmt(v.population)}</b> people</span><span>GP ${esc(v.gp_code)}</span><span>Taluka ${esc(v.subdistrict_code)}</span>
-        <span>Irrigation ${v.irrigation_score.toFixed(2)}</span><span>AC ${seatIdx + 1}</span>
+        <span>Elev ${v.mean_elevation_m}m</span><span>Irrigation ${v.irrigation_score.toFixed(2)}</span><span>AC ${seatIdx + 1}</span>
       </div>
       <div class="li-hubs">🏪 ${esc(hubLabel(v.nearest_apmc_id))}<br>🏥 ${esc(hubLabel(v.nearest_health_id))}<br>🏫 ${esc(hubLabel(v.nearest_school_id))}</div>
       <table class="li-table"><thead><tr><th>Neighbour</th><th>Bond</th><th>Barrier</th><th>Main reason</th><th></th></tr></thead><tbody>${links}</tbody></table>`;
@@ -942,9 +1036,18 @@
       drawLab();
     });
     $("labMap").addEventListener("click", (ev) => {
+      const edgeEl = ev.target.closest("[data-edge]");
+      if (edgeEl) {
+        lab.selectedEdge = edgeEl.getAttribute("data-edge");
+        lab.selected = null;
+        drawLab();
+        renderInspect();
+        return;
+      }
       const r = ev.target.closest("[data-v]");
       if (!r) return;
       lab.selected = Number(r.getAttribute("data-v"));
+      lab.selectedEdge = null;
       drawLab();
       renderInspect();
     });
@@ -1072,6 +1175,174 @@
   }
 
   /* ================================================================== */
+  /* 7b. Interactive 3-Stage Open Data & TESSERA 10m Lens (#future-data)*/
+  /* ================================================================== */
+  const FUTURE_STAGES = {
+    blind: {
+      eyebrow: "Stage 1 · Blind Geometry or Backroom Line-Drawing",
+      color: "#fca5a5",
+      title: "Why People Fear Arbitrary Lines — Blank Polygons Know Nothing About Daily Life",
+      body: "When borders are drawn in secret rooms or from empty population polygons alone, the map cannot see whether a river has a bridge, which villages share a canal, or which market town families visit every week.",
+      bullets: [
+        "Straight or politically convenient cuts slice straight through Gram Panchayats and shared canal commands.",
+        "Market towns get detached from the surrounding villages that rely on their mandi, hospital, and high school.",
+        "Citizens get zero transparent explanation for why a village was placed on one side of a border.",
+      ],
+    },
+    today: {
+      eyebrow: "Stage 2 · Live Today Across All 36 States & Union Territories",
+      color: "#7dd3fc",
+      title: "Truthful Open Geography Already Captures Living Communities Without Human Discretion",
+      body: "Even with today's published open datasets, deterministic rules draw coherent constituencies that keep local administration, physical barriers, and everyday public hubs intact.",
+      bullets: [
+        "673,820 indivisible village & ward units + 468,462 Gram Panchayat links + 96%–98% district continuity preserved.",
+        "CWC rivers, basins & canals, 15m bare-earth terrain, MoEFCC wildlife cores, and DAHD livestock grazing commons.",
+        "224,429 verified public APMC mandis, government hospitals, and senior-secondary schools + clickable “Why This Boundary?” proofs.",
+      ],
+    },
+    tessera: {
+      eyebrow: "Stage 3 · Next-Gen Census 2027 + Open CC0 10m TESSERA + Deliberated Civic Data",
+      color: "#86efac",
+      title: "Knowing Places, Work, Shopping, Ecology & True Civic Link Costs at 10m Resolution",
+      body: "We are only using a fraction of what truthful public data can tell the rules. Combining Census 2027 blocks with open CC0 10m TESSERA satellite embeddings and future publicly deliberated open datasets makes constituencies dramatically truer to lived human geography.",
+      bullets: [
+        "500m living-condition rings (TESSERA 10m): captures neighbourhood settlement density, water/flood reality, and local infrastructure.",
+        "2km working-landscape rings (TESSERA 10m): detects shared crop calendars, canal/groundwater synchrony, orchards, pastures & community forests.",
+        "Publicly researched & deliberated open civic flows: where residents commute to work, shop, and study, plus seasonal travel times — continuously enriching constituencies as more open public data is published.",
+      ],
+    },
+  };
+
+  function renderFutureStage(stageKey) {
+    const svg = $("futureLensSvg");
+    const detail = $("futureLensDetail");
+    if (!svg || !detail) return;
+    const info = FUTURE_STAGES[stageKey] || FUTURE_STAGES.tessera;
+
+    detail.innerHTML = `
+      <div class="eyebrow" style="color:${info.color};">${esc(info.eyebrow)}</div>
+      <h3>${esc(info.title)}</h3>
+      <p style="margin:0 0 6px;">${esc(info.body)}</p>
+      <ul>${info.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
+    `;
+
+    // Deterministic SVG visual showing the exact same river-and-hills valley under each data fidelity level
+    let out = `<defs>
+      <radialGradient id="flBg" cx="45%" cy="48%" r="70%"><stop offset="0%" stop-color="#102033"/><stop offset="100%" stop-color="#050a14"/></radialGradient>
+      <radialGradient id="flHill" cx="15%" cy="22%" r="36%"><stop offset="0%" stop-color="#b45309" stop-opacity="0.34"/><stop offset="100%" stop-color="#b45309" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="0" y="0" width="600" height="330" fill="url(#flBg)"/>`;
+
+    // Stage 3 fine 10m TESSERA micro-raster mosaic (crop plots, hamlets, floodplains, orchards, forest canopy)
+    if (stageKey === "tessera") {
+      for (let r = 0; r < 20; r++) {
+        for (let c = 0; c < 36; c++) {
+          const x = 14 + c * 16;
+          const y = 14 + r * 15;
+          const h = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1;
+          const isHill = c < 9 && r < 7;
+          const isRiverZone = Math.abs(c - (25 + Math.sin(r * 0.42) * 2.2)) < 2.1;
+          const isTown = Math.hypot(c - 15, r - 10) < 3.6;
+          const isCanalBelt = c >= 10 && c <= 23 && r >= 8 && r <= 16;
+          let col = "#14532d";
+          let op = 0.22 + h * 0.2;
+          if (isHill) { col = h > 0.45 ? "#78350f" : "#166534"; op = 0.34; }
+          else if (isRiverZone) { col = "#0369a1"; op = 0.32; }
+          else if (isTown) { col = "#d97706"; op = 0.42; }
+          else if (isCanalBelt) { col = h > 0.35 ? "#15803d" : "#0e7490"; op = 0.38; }
+          out += `<rect x="${x}" y="${y}" width="15" height="14" rx="2" fill="${col}" fill-opacity="${op.toFixed(2)}"/>`;
+        }
+      }
+    }
+
+    // Terrain contour arcs (visible in Stage 2 & Stage 3)
+    if (stageKey !== "blind") {
+      out += `<rect x="0" y="0" width="600" height="330" fill="url(#flHill)"/>`;
+      [0, 1, 2].forEach((k) => {
+        out += `<ellipse cx="78" cy="64" rx="${118 - k * 32}" ry="${72 - k * 20}" transform="rotate(-14 78 64)" fill="none" stroke="rgba(253,230,138,${0.18 + k * 0.08})" stroke-width="1.1"/>`;
+      });
+      out += `<text x="64" y="56" text-anchor="middle" font-size="9" fill="#fde68a" font-weight="700" opacity="0.82">▲ RIDGE</text>`;
+    }
+
+    // Meandering eastern river gorge (faint in Stage 1 to show blind cut ignores it; crisp in Stages 2–3)
+    const rivD = "M438,10 Q456,78 424,148 T446,246 T422,324";
+    out += `<path d="${rivD}" fill="none" stroke="#3b82f6" stroke-width="${stageKey === "blind" ? 5 : 9}" stroke-opacity="${stageKey === "blind" ? 0.25 : 0.85}" stroke-linecap="round"/>`;
+    if (stageKey !== "blind") {
+      out += `<path d="M126,112 Q220,148 310,164 T424,162" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-dasharray="6 4" stroke-opacity="0.82" stroke-linecap="round"/>`;
+      out += `<text x="458" y="88" font-size="9" fill="#7dd3fc" font-weight="700">UNBRIDGED</text><text x="458" y="100" font-size="9" fill="#7dd3fc" font-weight="700">RIVER GORGE</text>`;
+    }
+
+    // Villages + Central Market Town
+    const town = [258, 168];
+    const hubs = [
+      [152, 118, "Dairy GP"],
+      [148, 224, "Orchard GP"],
+      [252, 268, "River Flats GP"],
+      [356, 232, "Canal Tail GP"],
+      [352, 114, "Foothill GP"],
+    ];
+
+    if (stageKey === "blind") {
+      // Crude straight backroom rectangle slicing right across town & river
+      out += `<rect x="46" y="42" width="234" height="248" fill="rgba(248,113,113,0.12)" stroke="#f87171" stroke-width="2.8" stroke-dasharray="8 5"/>`;
+      out += `<rect x="280" y="42" width="276" height="248" fill="rgba(148,163,184,0.08)" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5"/>`;
+      hubs.forEach(([x, y]) => {
+        out += `<circle cx="${x}" cy="${y}" r="5" fill="#94a3b8"/>`;
+      });
+      out += `<circle cx="${town[0]}" cy="${town[1]}" r="8" fill="#f87171"/>`;
+      out += `<line x1="280" y1="36" x2="280" y2="298" stroke="#ef4444" stroke-width="3.5"/>`;
+      out += `<text x="300" y="28" text-anchor="middle" font-size="11" fill="#fecaca" font-weight="800">BLIND STRAIGHT CUT SLICES MARKET TOWN, CANAL &amp; VILLAGES</text>`;
+    } else {
+      // Organic village catchment boundary snapping to ridge & river seam
+      const orgPoly = "M142,68 Q195,58 262,64 Q332,62 396,76 Q430,108 424,148 Q418,198 438,246 Q424,284 366,294 Q282,302 194,292 Q122,278 106,226 Q98,176 112,126 Z";
+      out += `<path d="${orgPoly}" fill="${stageKey === "tessera" ? "rgba(34,197,94,0.12)" : "rgba(56,189,248,0.12)"}" stroke="${stageKey === "tessera" ? "#4ade80" : "#38bdf8"}" stroke-width="3" stroke-linejoin="round"/>`;
+
+      // Stage 3: concentric 500m living-condition & 2km working-landscape TESSERA habitation rings + work/shop flows
+      if (stageKey === "tessera") {
+        out += `<circle cx="${town[0]}" cy="${town[1]}" r="34" fill="rgba(250,204,21,0.12)" stroke="#facc15" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+        out += `<circle cx="${town[0]}" cy="${town[1]}" r="86" fill="rgba(74,222,128,0.06)" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="7 4"/>`;
+        out += `<text x="${town[0] + 38}" y="${town[1] - 26}" font-size="9.5" fill="#fef08a" font-weight="700">500m Living Ring</text>`;
+        out += `<text x="${town[0] + 64}" y="${town[1] - 74}" font-size="9.5" fill="#86efac" font-weight="700">2km Working Landscape (TESSERA 10m)</text>`;
+      }
+
+      // Curving feeder / commute / shopping desire lines
+      hubs.forEach(([x, y, lbl]) => {
+        const mx = ((x + town[0]) / 2 + (y > town[1] ? 10 : -10)).toFixed(1);
+        const my = ((y + town[1]) / 2 - 8).toFixed(1);
+        out += `<path d="M${x},${y} Q${mx},${my} ${town[0]},${town[1]}" fill="none" stroke="${stageKey === "tessera" ? "#4ade80" : "#38bdf8"}" stroke-width="${stageKey === "tessera" ? 2.4 : 1.7}" stroke-opacity="0.82"/>`;
+        if (stageKey === "tessera") {
+          out += `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="rgba(134,239,172,0.45)" stroke-width="1" stroke-dasharray="3 2"/>`;
+        }
+        out += `<circle cx="${x}" cy="${y}" r="5.2" fill="${stageKey === "tessera" ? "#4ade80" : "#38bdf8"}" stroke="#050a14" stroke-width="1.2"/>`;
+        out += `<text x="${x}" y="${y - 9}" text-anchor="middle" font-size="9.5" fill="#e2e8f0" font-weight="600">${lbl}</text>`;
+      });
+
+      // Central hub
+      out += `<circle cx="${town[0]}" cy="${town[1]}" r="9.5" fill="#facc15" stroke="#050a14" stroke-width="1.5"/>`;
+      out += `<text x="${town[0]}" y="${town[1] + 22}" text-anchor="middle" font-size="10" fill="#fef08a" font-weight="800" stroke="#050a14" stroke-width="2.4" paint-order="stroke">Mandi · Clinic · School · Work Hub</text>`;
+      out += `<text x="300" y="24" text-anchor="middle" font-size="11" fill="${stageKey === "tessera" ? "#86efac" : "#7dd3fc"}" font-weight="800">${
+        stageKey === "tessera"
+          ? "TESSERA 10m + DELIBERATED CIVIC FLOWS: KNOWS LAND, WORK, ECOLOGY & LINK COSTS"
+          : "TODAY'S OPEN GEOGRAPHY: HUGS RIDGE & RIVER, KEEPS 224k PUBLIC HUBS INTACT"
+      }</text>`;
+    }
+
+    svg.innerHTML = out;
+  }
+
+  function initFutureDataExplorer() {
+    const btns = document.querySelectorAll("#futureStageBtns [data-future-stage]");
+    if (!btns.length) return;
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btns.forEach((b) => b.classList.toggle("active", b === btn));
+        renderFutureStage(btn.dataset.futureStage);
+      });
+    });
+    renderFutureStage("tessera");
+  }
+
+  /* ================================================================== */
   /* 8. Glossary                                                        */
   /* ================================================================== */
   function renderGlossary(filter) {
@@ -1093,6 +1364,7 @@
     initBond();
     initArith();
     initLab();
+    initFutureDataExplorer();
     initCompare();
     renderGlossary("");
     $("glossSearch").addEventListener("input", (e) => renderGlossary(e.target.value));

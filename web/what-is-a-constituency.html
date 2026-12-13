@@ -252,6 +252,40 @@
     .future-card.now { border-color: rgba(56, 189, 248, 0.45); }
     .future-card.next { border-color: rgba(34, 197, 94, 0.5); }
     .future-card.blind { border-color: rgba(248, 113, 113, 0.45); }
+    .future-explorer {
+      display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(300px, 1fr); gap: 14px;
+      margin-top: 14px; align-items: stretch;
+    }
+    @media (max-width: 960px) { .future-explorer { grid-template-columns: 1fr; } }
+    .future-canvas-box {
+      background: #08101d; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .future-stage-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .future-stage-btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: #cbd5e1; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .future-stage-btn:hover { border-color: var(--cyan); color: #fff; }
+    .future-stage-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #e0f2fe; }
+    .future-stage-btn[data-future-stage="tessera"].active {
+      background: rgba(34, 197, 94, 0.22); border-color: #22c55e; color: #dcfce7;
+    }
+    .future-stage-btn[data-future-stage="blind"].active {
+      background: rgba(239, 68, 68, 0.2); border-color: #f87171; color: #fee2e2;
+    }
+    .future-lens-svg { width: 100%; height: auto; display: block; border-radius: 8px; background: #050a14; }
+    .future-detail-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      font-size: 13px; line-height: 1.56; color: #cbd5e1;
+    }
+    .future-detail-box h3 { margin: 2px 0 6px; font-size: 15.5px; color: #fff; }
+    .future-detail-box ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+    .firewall-pill-bar {
+      padding: 8px 11px; border-radius: 8px; background: rgba(127, 29, 29, 0.28);
+      border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; font-size: 11.8px; line-height: 1.45;
+    }
   </style>
   <script defer src="/nav.js"></script>
   <script defer src="/help.js"></script>
@@ -738,13 +772,31 @@
       <h2>Software Only Looks Blind When You Give It Blind Polygons — Richer Open Data Builds Richer Constituencies</h2>
       <p class="muted" style="max-width:1100px;">
         A common worry is: <em>“Won't computer-drawn boundaries be robotic or cut right through living communities?”</em>
-        The opposite happens when rules read truthful, open geography instead of votes. Already today, our zero-human-discretion maps preserve <strong>96%–98% district continuity</strong> and keep <strong>224,429 everyday public mandis, hospitals, and schools</strong> attached to their villages. And we are only using a fraction of what open public geography can know next — strictly behind the <strong>Constitutional Data Firewall</strong>.
+        The opposite happens when rules read truthful, open geography instead of votes. Already today, zero-human-discretion rules preserve <strong>96%–98% district continuity</strong> and keep <strong>224,429 everyday public mandis, hospitals, and schools</strong> attached to their villages. And we are only using a fraction of what open public geography can know next — after open research, Census 2027, fine <strong>10m TESSERA</strong> satellite embeddings, and full public deliberation — always strictly behind the <strong>Constitutional Data Firewall</strong>.
       </p>
+
+      <div class="future-explorer">
+        <div class="future-canvas-box">
+          <div class="future-stage-tabs" id="futureStageBtns" role="tablist" aria-label="Compare data resolution stages">
+            <button type="button" class="future-stage-btn" data-future-stage="blind">1 · Blind / Backroom Polygons</button>
+            <button type="button" class="future-stage-btn" data-future-stage="today">2 · Today's 36-State Open Geography</button>
+            <button type="button" class="future-stage-btn active" data-future-stage="tessera">3 · Next-Gen Census 2027 + TESSERA 10m</button>
+          </div>
+          <svg id="futureLensSvg" class="future-lens-svg" viewBox="0 0 600 330" role="img" aria-label="Interactive comparison of Blind Polygons, Today's Open Geography, and Next-Gen TESSERA 10m Open Data"></svg>
+        </div>
+        <div class="future-detail-box">
+          <div id="futureLensDetail" aria-live="polite"></div>
+          <div class="firewall-pill-bar">
+            <strong>🛡️ Constitutional Data Firewall at Every Stage:</strong> Even at 10m resolution, election results, Form 20 booth tallies, party vote shares, voter rolls, incumbent addresses, religion, and non-statutory caste stay permanently blocked (<code>0</code> weight). Better constituencies come from knowing <em>land, resources, ecology, and daily public life</em> — never how people vote.
+          </div>
+        </div>
+      </div>
+
       <div class="future-3col">
         <div class="future-card blind">
           <div class="eyebrow" style="color:#fca5a5;">Stage 1 · Blind / Backroom Polygons</div>
           <h3>Arbitrary Lines or Partisan Cuts</h3>
-          <p>When lines are drawn in closed rooms or from blank geometry, watersheds get sliced, rural hinterlands get detached from their market towns, and citizens have zero way to check why a village landed where it did.</p>
+          <p>When lines are drawn in closed rooms or from blank geometry, watersheds get sliced, rural hinterlands get detached from their market towns, and citizens have zero way to verify why a village landed where it did.</p>
         </div>
         <div class="future-card now">
           <div class="eyebrow" style="color:#7dd3fc;">Stage 2 · Live Today Across All 36 States</div>
@@ -754,7 +806,7 @@
         <div class="future-card next">
           <div class="eyebrow" style="color:#86efac;">Stage 3 · Next-Gen Census 2027 + TESSERA 10m</div>
           <h3>Knowing Places, Work, Ecology &amp; Civic Links</h3>
-          <p>With Census 2027 blocks, open CC0 <strong>10m TESSERA</strong> satellite embeddings (<span data-help="tessera">500m living-condition &amp; 2km working-landscape rings</span>), and future publicly deliberated open datasets on where people work, shop, and share water or transit, the rules will know real civic link costs at neighbourhood resolution — still without ever reading a single vote or party column.</p>
+          <p>With Census 2027 blocks, open CC0 <strong>10m TESSERA</strong> satellite embeddings (<span data-help="tessera">500m living-condition &amp; 2km working-landscape rings</span>), and future publicly researched &amp; deliberated open datasets on where people work, shop, and share water or transit, the rules know real civic link costs at neighbourhood scale.</p>
         </div>
       </div>
     </section>

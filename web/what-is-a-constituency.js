@@ -260,6 +260,19 @@
     return rings.slice(0, maxRings || 2).map((r) => simplifyRing(r, eps));
   }
 
+  function extractLines(geom, eps) {
+    if (!geom || !geom.coordinates) return [];
+    const lines = [];
+    if (geom.type === "LineString" && geom.coordinates.length >= 2) {
+      lines.push(rdp(geom.coordinates, eps));
+    } else if (geom.type === "MultiLineString") {
+      for (const line of geom.coordinates) {
+        if (line && line.length >= 2) lines.push(rdp(line, eps));
+      }
+    }
+    return lines;
+  }
+
   function computeBbox(items) {
     let minX = Infinity;
     let minY = Infinity;
@@ -622,12 +635,13 @@
     app.loadingSlug = slug;
     dom.activeStateBadge.textContent = "Loading " + slug + " verified geometry…";
     const base = "/data/" + slug;
-    const [report, esreAudit, distGeo, acGeo, pcGeo] = await Promise.all([
+    const [report, esreAudit, distGeo, acGeo, pcGeo, ctxGeo] = await Promise.all([
       fetchJson(base + "/report.json"),
       fetchJson(base + "/esre_audit.json"),
       fetchJson(base + "/districts.geojson"),
       fetchJson(base + "/assembly.geojson"),
       fetchJson(base + "/parliament.geojson"),
+      fetchJson(base + "/context_layers.geojson").catch(() => null),
     ]);
 
     // Scale simplification epsilon by state geographic span so small UTs stay crisp and large states stay silky-fast
@@ -717,6 +731,20 @@
     }));
     esreRows.sort((a, b) => Number(b.certified) - Number(a.certified) || b.travel_min - a.travel_min);
 
+    const ctxRivers = [];
+    const ctxCores = [];
+    if (ctxGeo && Array.isArray(ctxGeo.features)) {
+      const epsCtx = span * 0.0055;
+      for (const f of ctxGeo.features) {
+        const lyr = f.properties && f.properties.layer;
+        if (lyr === "major_river") {
+          for (const ln of extractLines(f.geometry, epsCtx)) ctxRivers.push(ln);
+        } else if (lyr === "protected_core") {
+          for (const rg of extractRings(f.geometry, epsCtx, 1)) ctxCores.push(rg);
+        }
+      }
+    }
+
     const bundle = {
       slug,
       report,
@@ -724,6 +752,7 @@
       assembly,
       parliament,
       esreAudit: esreRows,
+      context: { rivers: ctxRivers.slice(0, 60), cores: ctxCores.slice(0, 35) },
       bbox: computeBbox(districts.length ? districts : assembly),
     };
     stateCache.set(slug, bundle);
@@ -1074,14 +1103,167 @@
     );
   }
 
-  // Act II: Coase–Hidalgo Living Constituency & Interactive Civic Link Cost
+  // Organic 35-village mountain-rimmed river-valley catchment model (cached once in normalized [0,1] coords)
+  let valleyCache = null;
+  function getValleyCatchment() {
+    if (valleyCache) return valleyCache;
+    const NC = 7;
+    const NR = 5;
+    function h01(a, b) {
+      const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453123;
+      return x - Math.floor(x);
+    }
+    function riverShift(ry) {
+      return 0.045 * Math.sin(ry * 1.15 + 0.35) - 0.02 * Math.cos(ry * 2.1);
+    }
+    const corners = [];
+    for (let ry = 0; ry <= NR; ry++) {
+      const row = [];
+      for (let cx = 0; cx <= NC; cx++) {
+        let x = 0.05 + (cx / NC) * 0.90;
+        let y = 0.14 + (ry / NR) * 0.68;
+        const dRiv = Math.abs(cx - 5);
+        if (cx > 0 && cx < NC) {
+          if (dRiv === 0) x += riverShift(ry);
+          else if (dRiv === 1) x += riverShift(ry) * 0.55;
+        }
+        if (cx > 0 && cx < NC) x += (h01(cx * 31 + ry * 71, 3) - 0.5) * 0.036;
+        if (ry > 0 && ry < NR) y += (h01(cx * 53 + ry * 19, 9) - 0.5) * 0.036;
+        row.push([x, y]);
+      }
+      corners.push(row);
+    }
+    const edgeCache = new Map();
+    function edgePts(c1, r1, c2, r2, isRiv) {
+      const fwd = c1 < c2 || (c1 === c2 && r1 < r2);
+      const aC = fwd ? c1 : c2, aR = fwd ? r1 : r2;
+      const bC = fwd ? c2 : c1, bR = fwd ? r2 : r1;
+      const k = aC + "," + aR + "-" + bC + "," + bR;
+      let pts = edgeCache.get(k);
+      if (!pts) {
+        const p0 = corners[aR][aC];
+        const p1 = corners[bR][bC];
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const amp = isRiv ? 0.011 : 0.0065;
+        const s = aC * 97 + aR * 233 + bC * 13 + bR * 41;
+        pts = [
+          p0,
+          [p0[0] + dx * 0.25 + nx * (h01(s, 1) - 0.5) * 2 * amp, p0[1] + dy * 0.25 + ny * (h01(s, 1) - 0.5) * 2 * amp],
+          [p0[0] + dx * 0.50 + nx * (h01(s, 2) - 0.5) * 2 * amp, p0[1] + dy * 0.50 + ny * (h01(s, 2) - 0.5) * 2 * amp],
+          [p0[0] + dx * 0.75 + nx * (h01(s, 3) - 0.5) * 2 * amp, p0[1] + dy * 0.75 + ny * (h01(s, 3) - 0.5) * 2 * amp],
+          p1,
+        ];
+        edgeCache.set(k, pts);
+      }
+      return fwd ? pts : pts.slice().reverse();
+    }
+
+    // Natural mountain-rimmed valley catchment (bounded NW by ridge crest, E by unbridged river gorge)
+    const inCatch = (c, r) => {
+      if (c >= 5) return false; // across unbridged eastern river gorge
+      if (c === 0 && r <= 2) return false; // high NW mountain escarpment
+      if (r === 0 && (c <= 1 || c >= 4)) return false; // northern crest & gorge bend
+      if (r === 4 && c <= 1) return false; // SW rocky bluff
+      return true;
+    };
+    const gpOf = (c, r) => {
+      if (!inCatch(c, r)) return "OUT";
+      if (c === 3 && r === 2) return "GP_TOWN";
+      if (r <= 1 && c <= 2) return "GP_NORTH";
+      if (r <= 1 && c >= 3) return "GP_NE_CANAL";
+      if (c <= 1 && r >= 2) return "GP_WEST";
+      if (c === 4 && r >= 2) return "GP_EAST_RIV";
+      return "GP_SOUTH";
+    };
+
+    const villages = [];
+    const borderSegs = [];
+    const gpBorders = [];
+    for (let r = 0; r < NR; r++) {
+      for (let c = 0; c < NC; c++) {
+        const top = edgePts(c, r, c + 1, r, false);
+        const right = edgePts(c + 1, r, c + 1, r + 1, c + 1 === 5);
+        const bottom = edgePts(c + 1, r + 1, c, r + 1, false);
+        const left = edgePts(c, r + 1, c, r, c === 5);
+        const ring = [...top.slice(0, -1), ...right.slice(0, -1), ...bottom.slice(0, -1), ...left.slice(0, -1)];
+        let sx = 0, sy = 0;
+        ring.forEach((p) => { sx += p[0]; sy += p[1]; });
+        const cx = sx / ring.length, cy = sy / ring.length;
+        const inside = inCatch(c, r);
+        const ridge = (c === 0 && r <= 2) || (r === 0 && c <= 1);
+        const canal = inside && c >= 2 && c <= 4 && r >= 1 && r <= 3;
+        const gp = gpOf(c, r);
+        villages.push({ c, r, ring, cx, cy, inside, ridge, canal, gp, isTown: c === 3 && r === 2 });
+
+        // Collect outer perimeter of the natural catchment directly from shared 4-segment village edges
+        if (inside) {
+          if (r === 0 || !inCatch(c, r - 1)) borderSegs.push(top);
+          if (c === NC - 1 || !inCatch(c + 1, r)) borderSegs.push(right);
+          if (r === NR - 1 || !inCatch(c, r + 1)) borderSegs.push(bottom);
+          if (c === 0 || !inCatch(c - 1, r)) borderSegs.push(left);
+        }
+        // Collect internal Gram Panchayat borders
+        if (c + 1 < NC && inCatch(c, r) && inCatch(c + 1, r) && gp !== gpOf(c + 1, r)) gpBorders.push(right);
+        if (r + 1 < NR && inCatch(c, r) && inCatch(c, r + 1) && gp !== gpOf(c, r + 1)) gpBorders.push(bottom);
+      }
+    }
+
+    // Continuous eastern meandering river gorge along seam cx = 5
+    const riverPts = [];
+    for (let r = 0; r < NR; r++) {
+      const seg = edgePts(5, r, 5, r + 1, true);
+      if (r === 0) riverPts.push(...seg);
+      else riverPts.push(...seg.slice(1));
+    }
+    // Extend river gently beyond top/bottom frame
+    riverPts.unshift([riverPts[0][0] + 0.02, 0.09]);
+    riverPts.push([riverPts[riverPts.length - 1][0] - 0.025, 0.87]);
+
+    const cellAt = (c, r) => villages[r * NC + c];
+    const town = cellAt(3, 2);
+
+    // Interior valley tributary stream joining the eastern river (bridged near central valley)
+    const tribPts = [
+      [cellAt(1, 0).cx - 0.02, cellAt(1, 0).cy],
+      [cellAt(2, 1).cx, cellAt(2, 1).cy + 0.01],
+      [cellAt(3, 1).cx + 0.02, cellAt(3, 1).cy + 0.03],
+      [cellAt(4, 2).cx + 0.01, cellAt(4, 2).cy - 0.01],
+      edgePts(5, 2, 5, 3, true)[1],
+    ];
+
+    // Contour-following irrigation canal command taking off from tributary into eastern & southern farmland
+    const canalPts = [
+      [cellAt(2, 1).cx + 0.01, cellAt(2, 1).cy + 0.02],
+      [cellAt(2, 2).cx, cellAt(2, 2).cy + 0.02],
+      [cellAt(3, 3).cx - 0.01, cellAt(3, 3).cy],
+      [cellAt(4, 3).cx, cellAt(4, 3).cy + 0.01],
+    ];
+
+    // Curving feeder roads connecting representative GP villages to the central Market Town / CHC / School
+    const gpAnchors = [
+      { label: "GP North (Farms & Dairy)", cell: cellAt(2, 0), mid: [cellAt(2, 1).cx + 0.02, cellAt(2, 1).cy], side: "L" },
+      { label: "GP West (Orchards)", cell: cellAt(1, 2), mid: [cellAt(2, 2).cx, cellAt(2, 2).cy - 0.02], side: "L" },
+      { label: "GP South (River Flats)", cell: cellAt(2, 4), mid: [cellAt(2, 3).cx + 0.02, cellAt(2, 3).cy + 0.01], side: "L" },
+      { label: "GP East (Tail-End Canal)", cell: cellAt(4, 3), mid: [cellAt(4, 2).cx - 0.01, cellAt(4, 2).cy + 0.03], side: "R" },
+      { label: "GP Northeast (Foothill Commons)", cell: cellAt(4, 1), mid: [cellAt(4, 1).cx - 0.04, cellAt(3, 1).cy + 0.04], side: "R" },
+    ];
+
+    valleyCache = { villages, borderSegs, gpBorders, riverPts, tribPts, canalPts, town, gpAnchors };
+    return valleyCache;
+  }
+
+  // Chapter 2: Organic Mountain-Rimmed River-Valley Catchment & Civic Link Cost Morph
   function renderAct2(w, h, t, elapsed, compact) {
-    const morph = app.manualMorph !== null ? app.manualMorph : smooth(clamp01((t - 0.32) / 0.48));
+    const morph = app.manualMorph !== null ? app.manualMorph : smooth(clamp01((t - 0.30) / 0.46));
     const lx = compact ? 14 : 22;
     const ly = 44;
     const lw = w - lx * 2;
     const lh = h - ly - 18;
     const cx = lx + lw * 0.5;
+    const toX = (nx) => lx + nx * lw;
+    const toY = (ny) => ly + ny * lh;
 
     if (app.manualMorph === null && dom.catchmentMorphRange) {
       dom.catchmentMorphRange.value = String(Math.round(morph * 100));
@@ -1089,105 +1271,191 @@
     const costPct = Math.round(lerp(84, 12, morph));
     if (dom.catchmentMorphVal) {
       dom.catchmentMorphVal.textContent =
-        (morph < 0.5 ? "Arbitrary Cut" : "Living Catchment") + " · " + costPct + "% Link Cost";
+        (morph < 0.5 ? "Arbitrary Cut" : "Organic Valley Catchment") + " · " + costPct + "% Link Cost";
       dom.catchmentMorphVal.style.color = morph < 0.5 ? PALETTE.coral : PALETTE.emerald;
     }
 
     drawRoundRect(ctx, lx, ly, lw, lh, 12);
-    ctx.fillStyle = PALETTE.panel;
+    ctx.fillStyle = "#091221";
     ctx.fill();
     ctx.strokeStyle = PALETTE.gridStrong;
     ctx.stroke();
 
-    // River / Canal Command layer
+    const vc = getValleyCatchment();
+    const cutX = toX(0.515); // Arbitrary straight line slicing right through valley GPs & canal
+
+    ctx.save();
+    drawRoundRect(ctx, lx + 2, ly + 2, lw - 4, lh - 4, 10);
+    ctx.clip();
+
+    // 1. Subtle NW mountain hillshade glow
+    const ridgeGrad = ctx.createRadialGradient(toX(0.10), toY(0.18), 8, toX(0.14), toY(0.24), lw * 0.34);
+    ridgeGrad.addColorStop(0, "rgba(180, 120, 48, 0.28)");
+    ridgeGrad.addColorStop(1, "rgba(180, 120, 48, 0)");
+    ctx.fillStyle = ridgeGrad;
+    ctx.fillRect(lx, ly, lw, lh);
+
+    // 2. Render all 35 organic 16-vertex cadastral village polygons
+    const gpFill = {
+      GP_TOWN: "rgba(244, 196, 48, 0.16)",
+      GP_NORTH: "rgba(92, 214, 141, 0.14)",
+      GP_NE_CANAL: "rgba(88, 196, 221, 0.14)",
+      GP_WEST: "rgba(56, 189, 248, 0.12)",
+      GP_EAST_RIV: "rgba(45, 212, 191, 0.14)",
+      GP_SOUTH: "rgba(134, 239, 172, 0.12)",
+      OUT: "rgba(30, 41, 59, 0.28)",
+    };
+    vc.villages.forEach((v) => {
+      const pts = v.ring.map((p) => [toX(p[0]), toY(p[1])]);
+      let fill = v.ridge ? "rgba(120, 82, 42, 0.22)" : "rgba(15, 23, 42, 0.45)";
+      if (v.inside) {
+        if (morph < 0.5) {
+          const rightOfCut = toX(v.cx) > cutX;
+          fill = rightOfCut ? "rgba(255, 107, 107, 0.15)" : "rgba(88, 196, 221, 0.13)";
+        } else {
+          fill = app.layerPanchayats ? (gpFill[v.gp] || "rgba(92, 214, 141, 0.14)") : "rgba(92, 214, 141, 0.13)";
+        }
+      }
+      drawPolygon(ctx, pts, fill, v.inside ? "rgba(148, 163, 184, 0.28)" : "rgba(71, 85, 105, 0.22)", 0.85, 1);
+      if (!v.ridge && !v.isTown) {
+        ctx.fillStyle = v.inside ? "rgba(226, 232, 240, 0.5)" : "rgba(100, 116, 139, 0.35)";
+        ctx.beginPath();
+        ctx.arc(toX(v.cx), toY(v.cy), 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 3. Topographic elevation contour arcs along NW mountain ridge
+    ctx.save();
+    for (let k = 0; k < 4; k++) {
+      ctx.strokeStyle = "rgba(253, 230, 138, " + (0.14 + k * 0.06) + ")";
+      ctx.lineWidth = k === 3 ? 1.3 : 0.9;
+      ctx.beginPath();
+      ctx.ellipse(toX(0.08), toY(0.18), lw * (0.24 - k * 0.048), lh * (0.28 - k * 0.055), -0.35, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(253, 230, 138, 0.78)";
+    ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
+    ctx.fillText("▲ MOUNTAIN RIDGE CREST (NATURAL BARRIER)", lx + 12, ly + lh * 0.15);
+    ctx.restore();
+
+    // 4. Internal Gram Panchayat seams (when layerPanchayats is ON)
+    if (app.layerPanchayats) {
+      ctx.save();
+      ctx.strokeStyle = morph >= 0.5 ? "rgba(92, 214, 141, 0.42)" : "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 3]);
+      vc.gpBorders.forEach((seg) => {
+        ctx.beginPath();
+        seg.forEach((p, idx) => (idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1]))));
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 5. Watershed: meandering unbridged eastern river gorge, interior bridged tributary & irrigation canal
     if (app.layerRivers) {
       ctx.save();
-      ctx.strokeStyle = "rgba(88, 196, 221, 0.52)";
-      ctx.lineWidth = 8;
       ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Wide unbridged eastern river gorge (follows exact village seam cx = 5!)
+      ctx.strokeStyle = "rgba(30, 58, 138, 0.65)";
+      ctx.lineWidth = 13;
       ctx.beginPath();
-      ctx.moveTo(lx + lw * 0.08, ly + lh * 0.78);
-      ctx.quadraticCurveTo(lx + lw * 0.46, ly + lh * 0.52, lx + lw * 0.9, ly + lh * 0.22);
+      vc.riverPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1]))));
       ctx.stroke();
 
-      // Animated water pulse droplets along river
-      for (let d = 0; d < 4; d += 1) {
-        const u = ((elapsed * 0.14 + d * 0.25) % 1);
-        const rx = (1 - u) * (1 - u) * (lx + lw * 0.08) + 2 * (1 - u) * u * (lx + lw * 0.46) + u * u * (lx + lw * 0.9);
-        const ry = (1 - u) * (1 - u) * (ly + lh * 0.78) + 2 * (1 - u) * u * (ly + lh * 0.52) + u * u * (ly + lh * 0.22);
-        drawGlowCircle(ctx, rx, ry, 3, "#bae6fd", 0.75);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+      ctx.lineWidth = 7;
+      ctx.stroke();
+
+      // Animated river pulse droplets along eastern gorge
+      const nRiv = vc.riverPts.length - 1;
+      for (let d = 0; d < 4; d++) {
+        const u = ((elapsed * 0.13 + d * 0.25) % 1) * nRiv;
+        const i = Math.min(nRiv - 1, Math.floor(u));
+        const f = u - i;
+        const rx = toX(lerp(vc.riverPts[i][0], vc.riverPts[i + 1][0], f));
+        const ry = toY(lerp(vc.riverPts[i][1], vc.riverPts[i + 1][1], f));
+        drawGlowCircle(ctx, rx, ry, 2.8, "#bae6fd", 0.78);
       }
+
+      // Interior tributary stream
+      ctx.strokeStyle = "rgba(88, 196, 221, 0.65)";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      vc.tribPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1]))));
+      ctx.stroke();
+
+      // Contour-aligned irrigation canal command
+      ctx.strokeStyle = "#67e8f9";
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([7, 4]);
+      ctx.beginPath();
+      vc.canalPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1]))));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Unbridged gorge label
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
+      ctx.fillText("UNBRIDGED RIVER GORGE", toX(0.76), toY(0.24));
+      ctx.fillText("(SEPARATES OUTER VALLEY)", toX(0.76), toY(0.285));
       ctx.restore();
-      ctx.fillStyle = PALETTE.cyan;
-      ctx.font = '700 10px ui-monospace, Menlo, monospace';
-      ctx.fillText("SHARED WATERSHED & IRRIGATION CANAL COMMAND", lx + lw * 0.49, ly + lh * 0.27);
     }
 
-    const hub = { x: lx + lw * 0.45, y: ly + lh * 0.52, label: "APMC Mandi · Govt Clinic · High School" };
-    const villages = [
-      { x: lx + lw * 0.2, y: ly + lh * 0.34, label: "GP North (Farms & Dairy)", side: "L" },
-      { x: lx + lw * 0.25, y: ly + lh * 0.69, label: "GP West (Pastures)", side: "L" },
-      { x: lx + lw * 0.67, y: ly + lh * 0.64, label: "GP East (Tail-End Canal)", side: "R" },
-      { x: lx + lw * 0.63, y: ly + lh * 0.31, label: "GP Hills (Forest Commons)", side: "R" },
-      { x: lx + lw * 0.42, y: ly + lh * 0.76, label: "GP South (River Ferry)", side: "L" },
-    ];
-
-    // Panchayat boundary halos
-    if (app.layerPanchayats) {
-      villages.forEach((v) => {
-        ctx.save();
-        ctx.strokeStyle = morph > 0.5 ? "rgba(92, 214, 141, 0.36)" : "rgba(148, 163, 184, 0.25)";
-        ctx.fillStyle = morph > 0.5 ? "rgba(92, 214, 141, 0.07)" : "rgba(148, 163, 184, 0.04)";
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(v.x, v.y, 26, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      });
-    }
-
-    // Daily civic dependency links
-    villages.forEach((v) => {
-      const sliced = morph < 0.5 && v.side === "R";
+    // 6. Curving feeder roads connecting GP villages to the central Market Town / CHC / High School
+    const tx = toX(vc.town.cx);
+    const ty = toY(vc.town.cy);
+    vc.gpAnchors.forEach((a) => {
+      const vx = toX(a.cell.cx);
+      const vy = toY(a.cell.cy);
+      const mx = toX(a.mid[0]);
+      const my = toY(a.mid[1]);
+      const sliced = morph < 0.5 && a.side === "R";
       if (app.layerHubs) {
         ctx.save();
         ctx.strokeStyle = sliced ? PALETTE.coral : PALETTE.emerald;
-        ctx.lineWidth = sliced ? 2.3 : 2;
+        ctx.lineWidth = sliced ? 2.4 : 2.1;
         if (sliced) ctx.setLineDash([6, 4]);
         ctx.beginPath();
-        ctx.moveTo(v.x, v.y);
-        ctx.lineTo(hub.x, hub.y);
+        ctx.moveTo(vx, vy);
+        ctx.quadraticCurveTo(mx, my, tx, ty);
         ctx.stroke();
         ctx.restore();
       }
-      drawGlowCircle(ctx, v.x, v.y, 6, sliced ? PALETTE.coral : PALETTE.cyan, 1);
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = "center";
-      ctx.fillText(v.label, v.x, v.y - 14);
-      ctx.textAlign = "left";
+      drawGlowCircle(ctx, vx, vy, 4.8, sliced ? PALETTE.coral : PALETTE.cyan, 1);
+      if (!compact) {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(a.label, vx, vy - 10);
+        ctx.textAlign = "left";
+      }
     });
 
+    // Central Valley Market Town + 3 Public Hubs
     if (app.layerHubs) {
-      drawGlowCircle(ctx, hub.x, hub.y, 11, PALETTE.gold, 1);
-      drawPill(ctx, hub.label, hub.x, hub.y + 25, PALETTE.gold, "center", lw * 0.7);
+      drawGlowCircle(ctx, tx, ty, 10, PALETTE.gold, 1);
+      drawPill(ctx, "APMC Mandi · Govt Clinic · High School", tx, ty + 22, PALETTE.gold, "center", lw * 0.56);
     }
 
+    // 7. Arbitrary Backroom Cut (< 0.5) vs Organic Multi-Segment Village-Edge Constituency Boundary (>= 0.5)
     if (morph < 0.52) {
       ctx.save();
       ctx.globalAlpha = clamp01(1 - morph * 1.45);
       ctx.strokeStyle = PALETTE.coral;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.4;
       ctx.setLineDash([9, 5]);
       ctx.beginPath();
-      ctx.moveTo(cx + 16, ly + 42);
-      ctx.lineTo(cx + 16, ly + lh - 56);
+      ctx.moveTo(cutX, ly + 42);
+      ctx.lineTo(cutX, ly + lh - 50);
       ctx.stroke();
       ctx.restore();
       drawPill(
         ctx,
-        "ARBITRARY BACKROOM LINE SLICES MARKET & STREAM → RED TAPE & FINGER-POINTING",
+        "ARBITRARY BACKROOM CUT SLICES PANCHAYATS, CANAL & MARKET ROADS → HIGH RED TAPE",
         cx,
         ly + 24,
         PALETTE.coral,
@@ -1195,17 +1463,31 @@
         lw - 24
       );
     } else {
-      const poly = [
-        [lx + lw * 0.11, ly + lh * 0.25],
-        [lx + lw * 0.69, ly + lh * 0.17],
-        [lx + lw * 0.81, ly + lh * 0.57],
-        [lx + lw * 0.72, ly + lh * 0.82],
-        [lx + lw * 0.16, ly + lh * 0.83],
-      ];
-      drawPolygon(ctx, poly, "rgba(92, 214, 141, 0.10)", PALETTE.emerald, 2.5, clamp01((morph - 0.5) * 2.4));
+      const alpha = clamp01((morph - 0.5) * 2.4);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      // Soft emerald outer halo along true village edges
+      ctx.strokeStyle = "rgba(92, 214, 141, 0.32)";
+      ctx.lineWidth = 7.5;
+      vc.borderSegs.forEach((seg) => {
+        ctx.beginPath();
+        seg.forEach((p, idx) => (idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1]))));
+        ctx.stroke();
+      });
+      // Crisp emerald constituency border snapped along real multi-segment village boundaries
+      ctx.strokeStyle = PALETTE.emerald;
+      ctx.lineWidth = 2.8;
+      vc.borderSegs.forEach((seg) => {
+        ctx.beginPath();
+        seg.forEach((p, idx) => (idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1]))));
+        ctx.stroke();
+      });
+      ctx.restore();
       drawPill(
         ctx,
-        "IDEAL GOVERNING UNIT: MINIMIZES CIVIC LINK COST (COASE 1937 + HIDALGO 2015)",
+        "RULE-BASED BOUNDARY SNAPS TO RIDGE CREST & RIVER GORGE — KEEPS VALLEY WHOLE (COASE + HIDALGO)",
         cx,
         ly + 24,
         PALETTE.emerald,
@@ -1214,8 +1496,10 @@
       );
     }
 
+    ctx.restore();
+
     // Responsive Civic Link Cost Gauge Bar at bottom
-    const barY = ly + lh - 34;
+    const barY = ly + lh - 32;
     const lblW = compact ? lw - 32 : Math.min(295, lw * 0.45);
     ctx.fillStyle = PALETTE.ink;
     ctx.font = '700 11px ui-monospace, Menlo, monospace';
@@ -1501,7 +1785,33 @@
     };
   }
 
-  // Act V: Objective 4-Gate Physical Isolation Proof (Dynamic Selected State)
+  function drawContextOverlay(b, mapRect) {
+    if (!app.layerRivers || !b || !b.context) return;
+    ctx.save();
+    if (b.context.cores && b.context.cores.length) {
+      b.context.cores.forEach((ring) => {
+        const pts = ring.map(([lon, lat]) => projectPoint(lon, lat, b.bbox, mapRect));
+        drawPolygon(ctx, pts, "rgba(34, 197, 94, 0.14)", "rgba(34, 197, 94, 0.42)", 0.85, 1);
+      });
+    }
+    if (b.context.rivers && b.context.rivers.length) {
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.58)";
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = "round";
+      b.context.rivers.forEach((line) => {
+        ctx.beginPath();
+        line.forEach(([lon, lat], idx) => {
+          const [px, py] = projectPoint(lon, lat, b.bbox, mapRect);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+
+  // Chapter 5: Objective 4-Gate Physical Isolation Proof (Dynamic Selected State)
   function renderAct5(w, h, t, elapsed, compact) {
     const { mapRect, infoRect } = mapAndInfoRects(w, h, compact);
     const b = app.bundle;
@@ -1544,6 +1854,7 @@
         });
       });
     });
+    drawContextOverlay(b, mapRect);
 
     const esreDist = b.districts.find((d) => d.is_esre);
     if (esreDist) {
@@ -1640,6 +1951,7 @@
         drawGlowCircle(ctx, cx, cy, acCount > 120 ? 1.8 : 2.6, PALETTE.gold, p);
       }
     });
+    drawContextOverlay(b, mapRect);
 
     ctx.fillStyle = PALETTE.cyan;
     ctx.font = '700 11.5px ui-monospace, Menlo, monospace';
@@ -1704,6 +2016,7 @@
         drawPolygon(ctx, pts, fill, stroke, acCount > 120 ? 0.65 : 1.0, 1);
       });
     });
+    drawContextOverlay(b, mapRect);
 
     b.parliament.forEach((pc, idx) => {
       const p = laggedStart(clamp01(t * 2.2), idx, b.parliament.length, 0.14);

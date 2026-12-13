@@ -1544,6 +1544,234 @@
     return { seatMap: m, moved, districtChanges };
   }
 
+  /* ---------------- 5. Organic Cadastral & Terrain Geometry (Pure Presentation) ---------------- */
+
+  function buildGeometry(world) {
+    const W = 600;
+    const H = 480;
+    const padX = 14;
+    const padY = 14;
+    const cw = (W - padX * 2) / COLS;
+    const ch = (H - padY * 2) / ROWS;
+    const riverSeam = (world && typeof world.riverCol === "number" ? world.riverCol : RIVER_COL) + 1;
+
+    function riverOffset(ry) {
+      return 18 * Math.sin(ry * 0.92 + 0.35) - 7 * Math.cos(ry * 1.7 + 0.2);
+    }
+
+    // Perturbed corner lattice (COLS+1) x (ROWS+1) with guaranteed non-crossing topology
+    const corners = [];
+    for (let ry = 0; ry <= ROWS; ry++) {
+      const row = [];
+      for (let cx = 0; cx <= COLS; cx++) {
+        let x = padX + cx * cw;
+        let y = padY + ry * ch;
+        const onOuterX = cx === 0 || cx === COLS;
+        const onOuterY = ry === 0 || ry === ROWS;
+
+        // Sympathetic S-bend meander around river seam so river follows true village boundaries
+        const dRiver = Math.abs(cx - riverSeam);
+        if (!onOuterX) {
+          if (dRiver === 0) x += riverOffset(ry);
+          else if (dRiver === 1) x += riverOffset(ry) * 0.52;
+          else if (dRiver === 2) x += riverOffset(ry) * 0.22;
+        }
+
+        // Smooth deterministic cadastral irregularity
+        const h1 = hash01(cx * 37 + ry * 97, 41) - 0.5;
+        const h2 = hash01(cx * 73 + ry * 53, 89) - 0.5;
+        if (!onOuterX) {
+          x += h1 * cw * 0.26 + Math.sin(ry * 1.15 + cx * 0.7) * 3.8;
+        } else {
+          // Gentle organic state perimeter curve
+          x += (cx === 0 ? 1 : -1) * (4 + Math.sin(ry * 1.05 + (cx === 0 ? 0.3 : 1.7)) * 4.5);
+        }
+        if (!onOuterY) {
+          y += h2 * ch * 0.28 + Math.cos(cx * 0.85 + ry * 0.9) * 3.8;
+        } else {
+          y += (ry === 0 ? 1 : -1) * (4 + Math.cos(cx * 0.8 + (ry === 0 ? 0.4 : 2.1)) * 4.2);
+        }
+        row.push([Number(x.toFixed(1)), Number(y.toFixed(1))]);
+      }
+      corners.push(row);
+    }
+
+    // Shared 4-segment organic edge polyline between adjacent lattice corners (zero gaps/overlaps)
+    const segCache = new Map();
+    function sharedEdge(c1, r1, c2, r2, isRiver) {
+      const fwd = c1 < c2 || (c1 === c2 && r1 < r2);
+      const aC = fwd ? c1 : c2;
+      const aR = fwd ? r1 : r2;
+      const bC = fwd ? c2 : c1;
+      const bR = fwd ? r2 : r1;
+      const key = `${aC},${aR}-${bC},${bR}`;
+      let pts = segCache.get(key);
+      if (!pts) {
+        const p0 = corners[aR][aC];
+        const p1 = corners[bR][bC];
+        const dx = p1[0] - p0[0];
+        const dy = p1[1] - p0[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const seed = aC * 131 + aR * 313 + bC * 17 + bR * 59;
+        const amp = isRiver ? 5.2 : 3.2;
+        const w1 = (hash01(seed, 3) - 0.5) * 2 * amp;
+        const w2 = (hash01(seed, 7) - 0.5) * 2 * amp;
+        const w3 = (hash01(seed, 11) - 0.5) * 2 * amp;
+        pts = [
+          p0,
+          [Number((p0[0] + dx * 0.25 + nx * w1).toFixed(1)), Number((p0[1] + dy * 0.25 + ny * w1).toFixed(1))],
+          [Number((p0[0] + dx * 0.50 + nx * w2).toFixed(1)), Number((p0[1] + dy * 0.50 + ny * w2).toFixed(1))],
+          [Number((p0[0] + dx * 0.75 + nx * w3).toFixed(1)), Number((p0[1] + dy * 0.75 + ny * w3).toFixed(1))],
+          p1,
+        ];
+        segCache.set(key, pts);
+      }
+      return fwd ? pts : pts.slice().reverse();
+    }
+
+    const cells = new Array(COLS * ROWS);
+    const sharedBorders = new Map(); // "u:v" -> polyline [[x,y], ...]
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const id = idOf(c, r);
+        const top = sharedEdge(c, r, c + 1, r, false);
+        const right = sharedEdge(c + 1, r, c + 1, r + 1, c + 1 === riverSeam);
+        const bottom = sharedEdge(c + 1, r + 1, c, r + 1, false);
+        const left = sharedEdge(c, r + 1, c, r, c === riverSeam);
+
+        const ring = [
+          ...top.slice(0, -1),
+          ...right.slice(0, -1),
+          ...bottom.slice(0, -1),
+          ...left.slice(0, -1),
+        ];
+
+        // Area-weighted centroid for labels, hubs & desire lines
+        let sx = 0;
+        let sy = 0;
+        for (let i = 0; i < ring.length; i++) {
+          sx += ring[i][0];
+          sy += ring[i][1];
+        }
+        const cx = Number((sx / ring.length).toFixed(1));
+        const cy = Number((sy / ring.length).toFixed(1));
+        const path = "M" + ring.map((p) => `${p[0]},${p[1]}`).join(" L") + " Z";
+        cells[id] = { id, c, r, ring, path, cx, cy };
+
+        if (c + 1 < COLS) {
+          const v = idOf(c + 1, r);
+          const k = id < v ? `${id}:${v}` : `${v}:${id}`;
+          sharedBorders.set(k, right);
+        }
+        if (r + 1 < ROWS) {
+          const v = idOf(c, r + 1);
+          const k = id < v ? `${id}:${v}` : `${v}:${id}`;
+          sharedBorders.set(k, bottom.slice().reverse());
+        }
+      }
+    }
+
+    // Continuous meandering river path along the exact village seam (col riverSeam-1 | riverSeam)
+    const riverPts = [];
+    for (let r = 0; r < ROWS; r++) {
+      const seg = sharedEdge(riverSeam, r, riverSeam, r + 1, true);
+      if (r === 0) riverPts.push(...seg);
+      else riverPts.push(...seg.slice(1));
+    }
+
+    // Foothill tributary stream flowing NE from SW hills (r=7,c=1) down into the main river around row 5
+    const tribStart = cells[idOf(1, 7)];
+    const tribMid1 = cells[idOf(3, 6)];
+    const tribMid2 = cells[idOf(5, 5)];
+    const tribJoin = sharedEdge(riverSeam, 5, riverSeam, 6, true)[2];
+    const tributaryPts = [
+      [tribStart.cx - 8, tribStart.cy + 10],
+      [tribMid1.cx - 4, tribMid1.cy + 6],
+      [tribMid2.cx, tribMid2.cy + 4],
+      tribJoin,
+    ];
+
+    // Smooth curved National Highway threading row 3 villages & crossing bridge at row 3
+    const nhPts = [];
+    for (let c = 0; c < COLS; c++) {
+      const cell = cells[idOf(c, 3)];
+      const dy = Math.sin(c * 0.72 + 0.3) * 6;
+      nhPts.push([cell.cx, Number((cell.cy + dy).toFixed(1))]);
+    }
+    nhPts.unshift([padX, nhPts[0][1] - 4]);
+    nhPts.push([W - padX, nhPts[nhPts.length - 1][1] + 5]);
+
+    // Regional roads connecting Pashchim Town (2,2) & Purva Town (7,2) to NH and hinterlands
+    const westTown = cells[idOf(2, 2)];
+    const eastTown = cells[idOf(7, 2)];
+    const localRoads = [
+      [
+        [cells[idOf(1, 0)].cx, cells[idOf(1, 0)].cy],
+        [westTown.cx, westTown.cy],
+        [cells[idOf(2, 3)].cx, cells[idOf(2, 3)].cy],
+        [cells[idOf(3, 5)].cx, cells[idOf(3, 5)].cy],
+        [cells[idOf(3, 7)].cx, cells[idOf(3, 7)].cy],
+      ],
+      [
+        [cells[idOf(6, 0)].cx, cells[idOf(6, 0)].cy],
+        [eastTown.cx, eastTown.cy],
+        [cells[idOf(7, 3)].cx, cells[idOf(7, 3)].cy],
+        [cells[idOf(6, 5)].cx, cells[idOf(6, 5)].cy],
+        [cells[idOf(6, 7)].cx, cells[idOf(6, 7)].cy],
+      ],
+    ];
+
+    // Topographic elevation contour rings over the SW hills (c <= 3, r >= 6)
+    const hillPeak = cells[idOf(1, 7)];
+    const hillContours = [
+      { elev: 450, rx: 146, ry: 82, cx: hillPeak.cx + 38, cy: hillPeak.cy - 14, rot: -10 },
+      { elev: 600, rx: 108, ry: 60, cx: hillPeak.cx + 22, cy: hillPeak.cy - 8, rot: -12 },
+      { elev: 750, rx: 72, ry: 40, cx: hillPeak.cx + 8, cy: hillPeak.cy - 2, rot: -14 },
+      { elev: 900, rx: 38, ry: 22, cx: hillPeak.cx - 4, cy: hillPeak.cy + 4, rot: -16 },
+    ];
+
+    // Helper: smooth SVG path through points via quadratic midpoint spline
+    function smoothPath(pts) {
+      if (!pts || pts.length < 2) return "";
+      let d = `M${pts[0][0]},${pts[0][1]}`;
+      if (pts.length === 2) return d + ` L${pts[1][0]},${pts[1][1]}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(1);
+        const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(1);
+        d += ` Q${pts[i][0]},${pts[i][1]} ${mx},${my}`;
+      }
+      const last = pts[pts.length - 1];
+      return d + ` L${last[0]},${last[1]}`;
+    }
+
+    function bridgeAtRow(r) {
+      const seg = sharedEdge(riverSeam, r, riverSeam, r + 1, true);
+      const mid = seg[2];
+      const dx = seg[3][0] - seg[1][0];
+      const dy = seg[3][1] - seg[1][1];
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI - 90;
+      return { x: mid[0], y: mid[1], angle: Number(angle.toFixed(1)) };
+    }
+
+    return {
+      width: W,
+      height: H,
+      cells,
+      sharedBorders,
+      riverPts,
+      riverPath: smoothPath(riverPts),
+      tributaryPath: smoothPath(tributaryPts),
+      nhPath: smoothPath(nhPts),
+      localRoadPaths: localRoads.map(smoothPath),
+      hillContours,
+      smoothPath,
+      bridgeAtRow,
+    };
+  }
+
   const API = {
     RULES,
     SCENARIOS,
@@ -1553,6 +1781,7 @@
     CELL_KM,
     edgeGovernance,
     buildWorld,
+    buildGeometry,
     allocateSeats,
     solvePlan,
     solveBaseline,
