@@ -8,9 +8,11 @@ Validates:
    - zero duplicate `id="..."` attributes
    - valid local asset references (`<script src>`, `<link href>`) and internal routes (`<a href>`)
    - zero unauthenticated CARTO tile URLs
-3. JavaScript AST / syntax (`node` V8 `vm.Script` + `acorn` when present, with pure-Python
+3. JavaScript AST / syntax (`node` V8 `vm.Script` for classic scripts + V8 `vm.SourceTextModule`
+   ES-module linker for `web/explainer/*.js` and `web/vendor/three.module.min.js`, with pure-Python
    tokenizer fallback):
-   - valid ES syntax across all `web/*.js`
+   - valid ES syntax and resolved static/dynamic imports & named exports across `web/*.js` and
+     `web/explainer/*.js`
    - every static `getElementById("...")` / `$("...")` in each page's script bundle resolves to
      an `id` in the host HTML AST or a dynamically emitted `id="..."` in the page's scripts
 4. Optional strict public copy & unified-guide checks (`--strict-copy` / `strict_copy=True`):
@@ -24,6 +26,7 @@ import argparse
 import ast
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -148,13 +151,28 @@ class HtmlAstChecker(HTMLParser):
 
 
 def find_node_binary() -> str | None:
-    """Find `node` in PATH or cached uv nodejs_wheel."""
+    """Find `node` via IOD_NODE, PATH, installed nodejs_wheel, or cached uv nodejs_wheel."""
+    env_node = os.environ.get("IOD_NODE", "").strip()
+    if env_node and Path(env_node).exists():
+        return env_node
     direct = shutil.which("node")
     if direct:
         return direct
+    try:
+        import nodejs_wheel  # type: ignore[import-not-found]
+
+        wheel_node = Path(nodejs_wheel.__file__).resolve().parent / "bin" / "node"
+        if wheel_node.exists():
+            return str(wheel_node)
+    except Exception:
+        pass
     cache_root = Path.home() / ".cache" / "uv" / "archive-v0"
     if cache_root.exists():
-        for pattern in ("*/bin/node", "*/lib/*/site-packages/nodejs_wheel/bin/node"):
+        for pattern in (
+            "*/bin/node",
+            "*/lib/*/site-packages/nodejs_wheel/bin/node",
+            "*/nodejs_wheel/bin/node",
+        ):
             matches = sorted(cache_root.glob(pattern))
             if matches:
                 return str(matches[-1])
@@ -411,7 +429,111 @@ def check_js_ast(web_dir: Path = WEB_DIR) -> tuple[list[str], dict[str, set[str]
         refs_by_js[js_file.name] = refs
         dyn_by_js[js_file.name] = dyn
 
+    explainer_dir = web_dir / "explainer"
+    if explainer_dir.exists():
+        for js_file in sorted(explainer_dir.glob("*.js")):
+            src = js_file.read_text(encoding="utf-8")
+            key = f"explainer/{js_file.name}"
+            if "basemaps.cartocdn.com" in src:
+                errors.append(f"Unauthenticated CARTO tile URL in {key}")
+            stripped = _strip_js_comments(src)
+            refs = set(re.findall(r'(?:document\.getElementById|\b\$)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', stripped))
+            dyn = set(re.findall(r'\bid=\\?["\']([A-Za-z0-9_-]+)\\?["\']', stripped))
+            dyn.update(re.findall(r'\.id\s*=\s*["\']([A-Za-z0-9_-]+)["\']', stripped))
+            refs_by_js[key] = refs
+            dyn_by_js[key] = dyn
+
     return errors, refs_by_js, dyn_by_js
+
+
+def check_js_modules(files: list[Path], web_root: Path = WEB_DIR) -> list[str]:
+    """Parse and link ES modules using Node V8 `vm.SourceTextModule` plus dynamic import checks."""
+    errors: list[str] = []
+    if not files:
+        return errors
+
+    web_root_resolved = Path(web_root).resolve()
+    resolved_files = [Path(f).resolve() for f in files]
+    node = find_node_binary()
+
+    if node:
+        linker_code = (
+            "const fs=require('fs'), path=require('path'), vm=require('vm');"
+            "const files=JSON.parse(process.argv[1]);"
+            "const webRoot=path.resolve(process.argv[2]);"
+            "const errs=[];"
+            "const cache=new Map();"
+            "const context=vm.createContext({});"
+            "function loadMod(filePath){"
+            "  const abs=path.resolve(filePath);"
+            "  if(cache.has(abs)) return cache.get(abs);"
+            "  if(!fs.existsSync(abs)) throw new Error('Missing module: '+abs);"
+            "  const code=fs.readFileSync(abs,'utf8');"
+            "  const mod=new vm.SourceTextModule(code,{identifier:abs,context});"
+            "  cache.set(abs,mod);"
+            "  return mod;"
+            "}"
+            "async function linker(specifier, referencingModule){"
+            "  let target;"
+            "  if(specifier.startsWith('/')){"
+            "    target=path.join(webRoot, specifier.slice(1));"
+            "  } else if(specifier.startsWith('./') || specifier.startsWith('../')){"
+            "    target=path.resolve(path.dirname(referencingModule.identifier), specifier);"
+            "  } else {"
+            "    throw new Error('Unsupported module specifier: '+specifier);"
+            "  }"
+            "  return loadMod(target);"
+            "}"
+            "(async()=>{"
+            "  for(const f of files){"
+            "    try{"
+            "      const m=loadMod(f);"
+            "      if(m.status==='unlinked'){ await m.link(linker); }"
+            "    } catch(e){"
+            "      errs.push(f+': '+(e && e.message ? e.message : String(e)));"
+            "    }"
+            "  }"
+            "  console.log(JSON.stringify(errs));"
+            "})();"
+        )
+        proc = subprocess.run(
+            [
+                node,
+                "--experimental-vm-modules",
+                "--no-warnings",
+                "-e",
+                linker_code,
+                json.dumps([str(f) for f in resolved_files]),
+                str(web_root_resolved),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        node_errs = json.loads(proc.stdout.strip() or "[]")
+        errors.extend(f"JS ES-module AST/link error: {e}" for e in node_errs)
+    else:
+        for mod_file in resolved_files:
+            if mod_file.exists():
+                errors.extend(_python_js_delimiter_check(mod_file, mod_file.read_text(encoding="utf-8")))
+
+    # Verify string-literal dynamic import("...") targets exist under web_root
+    for mod_file in resolved_files:
+        if not mod_file.exists() or "vendor" in mod_file.parts:
+            continue
+        stripped = _strip_js_comments(mod_file.read_text(encoding="utf-8"))
+        for spec in re.findall(r'\bimport\(\s*["\']([^"\']+)["\']\s*\)', stripped):
+            if spec.startswith("/"):
+                target = web_root_resolved / spec.lstrip("/")
+            elif spec.startswith("./") or spec.startswith("../"):
+                target = (mod_file.parent / spec).resolve()
+            else:
+                errors.append(f"Unsupported dynamic import specifier {spec!r} in {mod_file.name}")
+                continue
+            if not target.exists():
+                errors.append(f"Missing dynamic import target {spec!r} referenced in {mod_file.name}")
+
+    return errors
 
 
 def _is_valid_internal_route(href: str, web_dir: Path) -> bool:
@@ -430,12 +552,24 @@ def verify_public_ast(root: Path = ROOT, *, strict_copy: bool = False) -> list[s
     web_dir = root / "web"
     errors: list[str] = []
 
+    if os.environ.get("IOD_REQUIRE_NODE") == "1" and not find_node_binary():
+        errors.append("Node V8 required but not found")
+
     # 1. Python AST
     errors.extend(check_python_ast(root))
 
-    # 2. JS AST
+    # 2. JS AST (classic scripts + ES modules)
     js_errors, refs_by_js, dyn_by_js = check_js_ast(web_dir)
     errors.extend(js_errors)
+
+    module_files: list[Path] = []
+    explainer_dir = web_dir / "explainer"
+    if explainer_dir.exists():
+        module_files.extend(sorted(explainer_dir.glob("*.js")))
+    three_mod = web_dir / "vendor" / "three.module.min.js"
+    if three_mod.exists():
+        module_files.append(three_mod)
+    errors.extend(check_js_modules(module_files, web_dir))
 
     # 3. HTML DOM AST & cross-check with loaded scripts
     html_files = sorted(web_dir.glob("*.html"))
@@ -460,6 +594,7 @@ def verify_public_ast(root: Path = ROOT, *, strict_copy: bool = False) -> list[s
 
         # Local script & CSS asset checks
         loaded_js: list[str] = []
+        loads_explainer = False
         for src in parser.scripts:
             if src.startswith("/"):
                 asset = web_dir / src.lstrip("/")
@@ -467,6 +602,12 @@ def verify_public_ast(root: Path = ROOT, *, strict_copy: bool = False) -> list[s
                     errors.append(f"{hf.name} references missing script {src!r}")
                 elif asset.parent == web_dir:
                     loaded_js.append(asset.name)
+                elif src.startswith("/explainer/"):
+                    loads_explainer = True
+        if loads_explainer:
+            for key in sorted(refs_by_js):
+                if key.startswith("explainer/"):
+                    loaded_js.append(key)
         for href in parser.stylesheets:
             if href.startswith("/"):
                 asset = web_dir / href.lstrip("/")
@@ -520,7 +661,10 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
     node = find_node_binary()
-    print(f"AST verification PASSED (Python ast + HTML DOM AST + {'Node V8 JS AST' if node else 'Python JS lexer'}).")
+    print(
+        "AST verification PASSED (Python ast + HTML DOM AST + "
+        f"{'Node V8 JS AST + V8 ES-module linker' if node else 'Python JS lexer'})."
+    )
     return 0
 
 

@@ -53,9 +53,11 @@ Every state release in `runs/releases/<slug>-v1/` and `web/data/<slug>/` is veri
   - `prepare_public_sources.py` — Builds clean public reference Parquets in `runs/public-sources/` from live public endpoints.
   - `run_all_36.py` — Memory-safe parallel/sequential batch runner across all 36 States & UTs.
   - `build_india_overview_and_sim.py` — Generates `web/data/india/` overview bundles and per-state `sim_graph.json` for the in-browser live simulator.
+  - `build_explainer_data.py` — Builds `web/data/india/explainer.json` from verified `web/data/` releases and `spec/rules-india-v1.yaml` for the 8-chapter citizen explainer.
+  - `verify_public_ast.py` — Runs Python AST, HTML DOM AST, Node V8 JS AST (`vm.Script`), and V8 ES-module linker (`vm.SourceTextModule`) checks across all public files.
   - `train_and_publish_civic_slm.py` — Reproducible fine-tuning pipeline for the 0.5B multilingual Civic SLM (`Qwen2.5-0.5B`).
 - `data/dataverse-manifest.json` — Verified SHA-256 manifest pointing `open-delimitation fetch --dataverse` to Harvard Dataverse (`doi:10.7910/DVN/2ONWIA`).
-- `web/` & `api/` — Zero-build vanilla HTML/CSS/JS + Leaflet interactive 36-state portal (`web/app.js`, `web/simulator.js`, `web/shp-export.js`, `web/data/<slug>/`) and zero-dependency Vercel serverless API (`api/index.py`, `api/civic_gazetteer.json`).
+- `web/` & `api/` — Zero-build vanilla HTML/CSS/JS + Leaflet interactive 36-state portal (`web/app.js`, `web/simulator.js`, `web/shp-export.js`, `web/explainer/` 8-chapter ES-module citizen lab, `web/data/<slug>/`) and zero-dependency Vercel serverless API (`api/index.py`, `api/civic_gazetteer.json`).
 - `runner/` — Distributed volunteer verification worker specs.
 - `tests/` — Complete 60-test constitutional verification, firewall, ESRE, multilingual civic SLM, web API, and deterministic runner suite.
 
@@ -102,3 +104,16 @@ uv run pytest -v
 - **Upgrading to Census 2027 / TESSERA v2.1:** Keep the exact `atoms.parquet` / `edges.parquet` contract in `src/open_delimitation/datapack.py` (`morton`, `perimeter_m`, `has_high_pass`, `sc_pop`, `st_pop`, `apmc_hub_id`, `health_hub_id`, `school_hub_id`, LULC vector columns) and pass all newly ingested tables through `verify_clean_columns()` in `firewall.py`.
 - **Extending the web workbench (`web/`):** No bundler or Node build step is required; keep `web/` zero-build ES6/Leaflet so anyone can audit or host it statically, and keep `api/index.py` zero-external-dependency Python stdlib for fast Vercel cold starts.
 - **Never commit:** `runs/`, `.env`, `.local/`, `.archive/`, or any proprietary/unverified datasets. Keep all inputs 100% open, firewall-verified, and hash-reproducible.
+
+---
+
+## 6. Citizen Explainer Baseline (`/how-it-works#citizen-lab`)
+
+- **Canonical public explainer:** The 8-chapter plain-language story (`Neighbours → Boundary → Bridge → Population → Distance → Grouping → Hearing → Results`) in `web/explainer/` at `/how-it-works#citizen-lab` is the canonical public explainer for the platform. Treat the redesigned portfolio lab (`amitportal.github.io/#lab-delimitation`) as the minimum copy, clarity, and UX floor — future edits should improve on it, never regress it.
+- **Clear fictional vs. real distinction:** Chapters 1–4 use a clearly labelled illustrative Three.js mountain valley (with a 2D poster fallback when WebGL is unavailable); Chapters 5–8 display real research outputs.
+- **Single data pipeline & spec-driven rules:** All real numbers and polygons in the explainer must come exclusively from `scripts/build_explainer_data.py` → `web/data/india/explainer.json`, and all ESRE gate thresholds (`esre_thresholds`) must be read from `spec/rules-india-v1.yaml` rather than hardcoded in JS.
+- **Isolated `cl-` namespace:** Keep all explainer CSS classes prefixed with `cl-` and DOM IDs prefixed with `cl` (scoped under `#citizen-lab`) so styles never collide with the deeper walkthrough sections, and keep `web/how-it-works.html` and `web/what-is-a-constituency.html` byte-identical.
+- **Required AST + V8 verification:** After any change to `web/`, `scripts/`, or `api/`, verify with:
+  ```bash
+  uv run --with nodejs-wheel-binaries python scripts/verify_public_ast.py --strict-copy
+  ```
