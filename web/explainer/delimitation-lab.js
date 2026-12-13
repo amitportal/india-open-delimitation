@@ -411,7 +411,12 @@ export function createDelimitationLab(data) {
       }
     });
     viewer.mount(api);
+    let dragged = false;
     api.wrap.onclick = (e) => {
+      if (dragged) {
+        dragged = false;
+        return;
+      }
       if (!hits.length) return;
       const overlay = api.wrap.querySelector(".cl-canvas");
       const ctx = overlay.getContext("2d");
@@ -446,6 +451,7 @@ export function createDelimitationLab(data) {
     api.wrap.prepend(canvas, cameraButton, hint);
     canvas.onpointerdown = (e) => {
       if (overhead) return;
+      dragged = false;
       canvas.setPointerCapture(e.pointerId);
       drag = [e.clientX, e.clientY, yaw, pitch];
     };
@@ -454,6 +460,7 @@ export function createDelimitationLab(data) {
     };
     canvas.onpointermove = (e) => {
       if (!drag) return;
+      if (Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) > 5) dragged = true;
       yaw = Math.max(-0.68, Math.min(0.68, drag[2] - (e.clientX - drag[0]) * 0.005));
       pitch = Math.max(0.42, Math.min(1.28, drag[3] + (e.clientY - drag[1]) * 0.005));
       api.redraw();
@@ -655,8 +662,8 @@ export function createDelimitationLab(data) {
       syncChoice();
     }
     const terrain = act < 3 || act === 6;
-    if (terrain && visible) viewer.load();
-    const gl = terrain && viewer.scene;
+    if (visible) viewer.load();
+    const gl = viewer.scene;
     canvas.hidden = cameraButton.hidden = !gl;
     hint.hidden = !gl || overhead;
     ctx.clearRect(0, 0, w, h);
@@ -668,9 +675,119 @@ export function createDelimitationLab(data) {
           ? "India · research model"
           : "Himachal Pradesh · 2011 model";
     label(ctx, sceneName, 16, 24, w < 460 ? 11 : 13, "#bbd6e7", "left");
-    if (act === 3) return population(ctx, w, h, option, t, share);
-    if (act === 4 || act === 5) return himachal(ctx, w, h, hp, district, act === 5 ? seat : null, t, hits);
-    if (act === 7) return results(ctx, w, h, region, t);
+
+    // Chapter 4: Population parity (3D plinths + moving village block when WebGL ready; 2D fallback otherwise)
+    if (act === 3) {
+      if (!gl) return population(ctx, w, h, option, t, share);
+      const proj = gl.render({
+        w,
+        h,
+        yaw: overhead ? 0 : yaw + 0.03 * Math.sin(t * Math.PI * 2),
+        pitch: overhead ? 1.55 : pitch,
+        mode: "population",
+        share,
+      });
+      const values = populationSplit(share);
+      const westPos = proj(-3.1, 3.35, 0);
+      const eastPos = proj(3.1, 3.55, 0);
+      const westBase = proj(-3.1, -0.35, 2.2);
+      const eastBase = proj(3.1, -0.35, 2.2);
+      label(ctx, fmt(values[0]), westPos[0], westPos[1], w < 500 ? 19 : 25, mint);
+      label(ctx, fmt(values[1]), eastPos[0], eastPos[1], w < 500 ? 19 : 25, gold);
+      label(ctx, "West seat", westBase[0], westBase[1], 14, ink);
+      label(ctx, "East seat", eastBase[0], eastBase[1], 14, ink);
+      const bx = 3.1 * (1 - 2 * share);
+      const by = 2.75 + Math.sin(share * Math.PI) * 1.45 + 0.72;
+      tag(ctx, "+30,000 village", proj(bx, by, 0), ink, w, 28);
+      const bothOk = withinTolerance(values[0]) && withinTolerance(values[1]);
+      label(
+        ctx,
+        share > 0 && share < 1
+          ? "Reassigning one whole village"
+          : option || bothOk
+            ? "Both seats meet the 2,00,000 target"
+            : "Both seats are 15% off target",
+        w / 2,
+        h - 24,
+        w < 480 ? 12 : 14,
+        option || bothOk ? mint : red,
+      );
+      return;
+    }
+
+    // Chapters 5 & 6: Real Himachal Pradesh GIS in sunlit 3D Himalayan relief (2D fallback otherwise)
+    if (act === 4 || act === 5) {
+      if (!gl) return himachal(ctx, w, h, hp, district, act === 5 ? seat : null, t, hits);
+      const activeSeat = act === 5 ? seat : null;
+      const projGeo = gl.render({
+        w,
+        h,
+        yaw: overhead ? 0 : yaw + 0.03 * Math.sin(t * Math.PI * 2),
+        pitch: overhead ? 1.55 : pitch,
+        mode: "himachal",
+        hp,
+        district,
+        seat: activeSeat,
+        pcColors: colors,
+      });
+      const focus = activeSeat || district;
+      const regions = activeSeat ? hp.assembly : hp.districts;
+      const selected = (r) => (activeSeat ? r.pc_id === activeSeat.id : r.code === district.id);
+      regions.forEach((r) => {
+        const lift = selected(r) ? 1.55 : 0.9;
+        for (const ring of r.rings) {
+          const shape = new Path2D();
+          ring.forEach((pt, k) => {
+            const [px, py] = projGeo(pt, lift);
+            if (k) shape.lineTo(px, py);
+            else shape.moveTo(px, py);
+          });
+          shape.closePath();
+          hits.push({ shape, id: activeSeat ? r.pc_id : r.code });
+        }
+      });
+      const targetRegion = activeSeat || regions.find((r) => selected(r)) || regions[0];
+      const center = projGeo(targetRegion.centroid, 1.85);
+      tag(ctx, focus.name, center, ink, w, center[1] < 105 ? -44 : 42);
+      label(
+        ctx,
+        activeSeat ? "36 Assembly seats  →  7 Lok Sabha seats" : "12 districts  ·  1 smaller remote seat",
+        w / 2,
+        h - 24,
+        w < 480 ? 12 : 15,
+        mint,
+      );
+      return;
+    }
+
+    // Chapter 8: Results across all 36 States & UTs in 3D architectural columns (2D fallback otherwise)
+    if (act === 7) {
+      if (!gl) return results(ctx, w, h, region, t);
+      const proj = gl.render({
+        w,
+        h,
+        yaw: overhead ? 0 : yaw + 0.035 * Math.sin(t * Math.PI * 2),
+        pitch: overhead ? 1.55 : pitch,
+        mode: "results",
+        region,
+        t,
+      });
+      label(ctx, region.name, w / 2, 46, w < 500 ? 17 : 22, ink, "center", w - 28);
+      const colPalette = ["#acc0dc", mint, gold];
+      const colLabels = ["Base", "2011", "2026"];
+      (proj.columns || []).forEach((col) => {
+        const topPt = proj(col.x, col.y + 0.36, col.z);
+        const footPt = proj(col.x, 0.04, col.z + 1.15);
+        label(ctx, fmt(col.val), topPt[0], topPt[1], w < 500 ? 11 : 13, colPalette[col.i]);
+        label(ctx, colLabels[col.i], footPt[0], footPt[1], 10, "#cbd5e1");
+      });
+      const acHdr = proj(-3.4, 0.05, 2.35);
+      const pcHdr = proj(3.4, 0.05, 2.65);
+      label(ctx, "State Assembly", acHdr[0], acHdr[1], w < 500 ? 12 : 14, ink);
+      label(ctx, "Lok Sabha", pcHdr[0], pcHdr[1], w < 500 ? 12 : 14, ink);
+      label(ctx, "Baseline · 2011 equal-vote proposal · 2026 estimate", w / 2, h - 21, 11.5, "#b6c9db");
+      return;
+    }
 
     const closed = (act === 0 && option === 1) || (act === 2 && option === 0);
     const trip = t < 0.54 ? t / 0.54 : (1 - t) / 0.46;

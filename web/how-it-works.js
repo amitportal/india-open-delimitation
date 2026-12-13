@@ -397,6 +397,9 @@
     variant: null,
     amount: null,
     view: "full",
+    dim: "3d",
+    stage3d: null,
+    stage3dWorldKey: "",
     color: "seat",
     showBonds: false,
     showPop: false,
@@ -667,6 +670,190 @@
     out += `<text x="445" y="472" text-anchor="middle" font-size="10.5" fill="#e2e8f0" opacity="0.92" font-weight="700" letter-spacing="0.06em" pointer-events="none">PURVA DISTRICT</text>`;
     svg.innerHTML = out;
     drawLegend(plan, diff);
+    syncLab3D(plan, world, diff, geom, movedSet, edgeByKey);
+  }
+
+  function labVillageColor(v, plan, diff, owner, distOf) {
+    if (lab.color === "seat") return PALETTE[seatColorIndex(plan, diff, owner.get(v.id)) % PALETTE.length];
+    if (lab.color === "district") return distOf.get(v.id) === "W" ? "#1d4ed8" : "#b45309";
+    if (lab.color === "school") return hubColor(v.nearest_school_id);
+    if (lab.color === "mandi") return hubColor(v.nearest_apmc_id);
+    if (lab.color === "health") return hubColor(v.nearest_health_id);
+    const pct = Math.round(18 + v.irrigation_score * 48);
+    return `hsl(195, 78%, ${pct}%)`;
+  }
+
+  function syncLab3D(plan, world, diff, geom, movedSet, edgeByKey) {
+    const host = $("labMap3d");
+    const svg = $("labMap");
+    if (!host || !svg) return;
+    const G = window.IODGis3D;
+    const use3d = Boolean(lab.dim === "3d" && G && G.isWebGLAvailable());
+    host.classList.toggle("hidden", !use3d);
+    svg.classList.toggle("hidden", use3d);
+    if (!use3d) {
+      if (lab.stage3d) lab.stage3d.setVisible(false);
+      return;
+    }
+
+    const V = world.villages;
+    const owner = plan.owner;
+    const distOf = plan.alloc.districtOf;
+
+    if (!lab.stage3d) {
+      lab.stage3d = G.createStage(host, {
+        isGeo: false,
+        captureWheel: false,
+        yaw: -0.26,
+        pitch: 0.72,
+        hintText: "80-Village 3D Valley · Drag to rotate · Click village or boundary wall",
+        onFallback() {
+          lab.dim = "2d";
+          host.classList.add("hidden");
+          svg.classList.remove("hidden");
+          const btns = $("labDimBtns");
+          if (btns) btns.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.labDim === "2d"));
+        },
+        getTooltipHtml(feat) {
+          const p = (feat && feat.properties) || {};
+          const v = (lab.current && currentView(lab.current).world.villages[p.id]) || p;
+          const curPlan = lab.current && currentView(lab.current).plan;
+          const acNum = curPlan ? curPlan.owner.get(p.id) + 1 : "";
+          return `<strong>${esc(v.name || "Village")}</strong> · AC ${acNum}<br>${fmt(v.population || 0)} people · Elev ${v.mean_elevation_m || 0}m · Slope ${v.slope_deg || 0}°`;
+        },
+        getBoundaryTooltipHtml(p) {
+          return `<strong>Why This Line?</strong> ${esc(p.seat_a_name || "")} ↔ ${esc(p.seat_b_name || "")}<br>${esc(p.rule_title || "")}`;
+        },
+        onFeatureClick(feat) {
+          if (!feat || !feat.properties) return;
+          lab.selected = Number(feat.properties.id);
+          lab.selectedEdge = null;
+          drawLab();
+          renderInspect();
+        },
+        onBoundaryClick(p) {
+          if (!p || !p.edge_key) return;
+          lab.selectedEdge = String(p.edge_key);
+          lab.selected = null;
+          drawLab();
+          renderInspect();
+        },
+      });
+    }
+    lab.stage3d.setVisible(true);
+
+    const getColor = (feat) => {
+      const id = feat.properties.id;
+      const v = V[id];
+      return labVillageColor(v, plan, diff, owner, distOf);
+    };
+    const getHeight = (feat) => {
+      const id = feat.properties.id;
+      const v = V[id];
+      const base = 0.22 + G.terrainScoreFromProps(v) * 1.68;
+      const bump = movedSet.has(id) ? 0.24 : 0;
+      const selBump = lab.selected === id ? 0.16 : 0;
+      return base + bump + selBump;
+    };
+
+    if (!lab.stage3dWorldKey) {
+      lab.stage3dWorldKey = "built";
+      const villageFc = {
+        type: "FeatureCollection",
+        features: V.map((v) => {
+          const cell = geom.cells[v.id];
+          const ring = cell.ring.concat([cell.ring[0]]);
+          return {
+            type: "Feature",
+            properties: {
+              id: v.id,
+              name: v.name,
+              population: v.population,
+              mean_elevation_m: v.mean_elevation_m,
+              slope_deg: v.slope_deg,
+              sanctuary: Boolean(v.sanctuary),
+            },
+            geometry: { type: "Polygon", coordinates: [ring] },
+          };
+        }),
+      };
+      lab.stage3d.setGeoJSON(villageFc, {
+        bbox: [0, 0, 600, 480],
+        isGeo: false,
+        bevelEnabled: true,
+        simplifyTol: 0.005,
+        getColor,
+        getHeight,
+      });
+      const forestFc = {
+        type: "FeatureCollection",
+        features: V.filter((v) => v.sanctuary).map((v) => {
+          const cell = geom.cells[v.id];
+          return {
+            type: "Feature",
+            properties: { layer: "protected_core" },
+            geometry: { type: "Polygon", coordinates: [cell.ring.concat([cell.ring[0]])] },
+          };
+        }),
+      };
+      lab.stage3d.setForests(forestFc);
+    } else {
+      lab.stage3d.updateFeaturesStyle({ getColor, getHeight, animate: true, durationMs: 320 });
+    }
+
+    // Rivers + active irrigation canal
+    const riverFeats = [
+      { type: "Feature", properties: { layer: "major_river" }, geometry: { type: "LineString", coordinates: geom.riverPts } },
+    ];
+    if (world.canalCells && world.canalCells.length) {
+      const mainPts = world.canalCells.slice(0, 5).map((id) => [geom.cells[id].cx, geom.cells[id].cy]);
+      riverFeats.push({ type: "Feature", properties: { layer: "major_river" }, geometry: { type: "LineString", coordinates: mainPts } });
+    }
+    lab.stage3d.setRivers({ type: "FeatureCollection", features: riverFeats });
+
+    // District & AC boundary walls (clickable in 3D!)
+    const bndFeats = [];
+    geom.sharedBorders.forEach((pts, key) => {
+      const [u, v] = key.split(":").map(Number);
+      const isDist = distOf.get(u) !== distOf.get(v);
+      const isAc = !isDist && owner.get(u) !== owner.get(v);
+      if (!isDist && !isAc) return;
+      const e = edgeByKey.get(key);
+      const isBar = e && e.gov.barrier >= 0.4;
+      const isSel = lab.selectedEdge === key;
+      bndFeats.push({
+        type: "Feature",
+        properties: {
+          edge_key: key,
+          seat_a_name: V[u].name,
+          seat_b_name: V[v].name,
+          rule_title: isDist ? "District Wall (Pashchim | Purva)" : isBar ? `Natural Barrier (${e.gov.dominantLabel})` : "Assembly Seat Boundary",
+          delta_j: isDist ? 42 : isBar ? 32 : 16,
+          avg_barrier_affinity: isDist ? 0.9 : isBar ? e.gov.barrier : 0.2,
+          wall_color: isSel ? "#fde047" : isDist ? "#f8fafc" : isBar ? "#f97316" : "#fbbf24",
+          wall_emissive: isSel ? "#854d0e" : isDist ? "#475569" : isBar ? "#7c2d12" : "#713f12",
+        },
+        geometry: { type: "LineString", coordinates: pts },
+      });
+    });
+    lab.stage3d.setBoundaries({ type: "FeatureCollection", features: bndFeats });
+
+    // 3D Civic Hub buildings (mandis, hospitals, schools) + active bridges
+    const hubColors = { mandi: "#f59e0b", health: "#fb7185", school: "#38bdf8" };
+    const markers = world.hubs.map((h) => {
+      const v = V[E.idOf(h.c, h.r)];
+      const cell = geom.cells[v.id];
+      const liftY = 0.25 + G.terrainScoreFromProps(v) * 1.68;
+      return { coord: [cell.cx, cell.cy], kind: h.kind, color: hubColors[h.kind] || "#fbbf24", y: liftY, height: 0.42 };
+    });
+    (world.bridgedRows || []).forEach((r) => {
+      const br = geom.bridgeAtRow(r);
+      markers.push({ coord: [br.x, br.y], kind: "hub", color: "#fde047", y: 0.85, height: 0.28 });
+    });
+    lab.stage3d.setMarkers(markers);
+    if (lab.selected != null) {
+      lab.stage3d.highlightFeature((f) => f && f.properties && f.properties.id === lab.selected);
+    }
   }
 
   function drawLegend(plan, diff) {
@@ -1013,6 +1200,21 @@
       drawLab();
       renderInspect();
     });
+    const labDimBtns = $("labDimBtns");
+    if (labDimBtns) {
+      const hasGL = Boolean(window.IODGis3D && window.IODGis3D.isWebGLAvailable());
+      if (!hasGL) {
+        lab.dim = "2d";
+        labDimBtns.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.labDim === "2d"));
+      }
+      labDimBtns.addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-lab-dim]");
+        if (!b) return;
+        lab.dim = b.dataset.labDim === "3d" && window.IODGis3D && window.IODGis3D.isWebGLAvailable() ? "3d" : "2d";
+        labDimBtns.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.labDim === lab.dim));
+        drawLab();
+      });
+    }
     $("labResult").addEventListener("click", (ev) => {
       const b = ev.target.closest("[data-set-view]");
       if (!b) return;
@@ -1328,11 +1530,315 @@
     }
 
     svg.innerHTML = out;
+    syncFuture3D(stageKey);
+  }
+
+  const future3dState = {
+    enabled: true,
+    stageKey: "tessera",
+    ready: false,
+    loading: false,
+    THREE: null,
+    renderer: null,
+    scene: null,
+    camera: null,
+    groups: null,
+    yaw: -0.34,
+    pitch: 0.72,
+    dirty: true,
+  };
+
+  function renderFuture3DFrame() {
+    const f = future3dState;
+    if (!f.ready || !f.renderer || !f.enabled) return;
+    const host = $("futureLens3d");
+    if (!host || host.classList.contains("hidden")) return;
+    const w = host.clientWidth || 580;
+    const h = host.clientHeight || 330;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    f.renderer.setSize(w, h, false);
+    f.renderer.setPixelRatio(dpr);
+    const aspect = Math.max(0.5, w / Math.max(1, h));
+    const spanH = 10.6;
+    const spanW = spanH * aspect;
+    f.camera.left = -spanW * 0.5;
+    f.camera.right = spanW * 0.5;
+    f.camera.top = spanH * 0.5;
+    f.camera.bottom = -spanH * 0.5;
+    const d = 24;
+    f.camera.position.set(d * Math.cos(f.pitch) * Math.sin(f.yaw), d * Math.sin(f.pitch) + 0.5, d * Math.cos(f.pitch) * Math.cos(f.yaw));
+    f.camera.lookAt(0, 0.45, 0);
+    f.camera.updateProjectionMatrix();
+
+    f.groups.blind.visible = f.stageKey === "blind";
+    f.groups.today.visible = f.stageKey === "today";
+    f.groups.tessera.visible = f.stageKey === "tessera";
+    f.renderer.render(f.scene, f.camera);
+    f.dirty = false;
+  }
+
+  function buildFuture3DScene(T, host) {
+    host.innerHTML = "";
+    host.classList.add("gis3d-host");
+    const canvas = document.createElement("canvas");
+    canvas.className = "gis3d-canvas";
+    canvas.setAttribute("aria-label", "3D GIS comparison of Blind Polygons, Today's Open Geography, and TESSERA 10m");
+    host.appendChild(canvas);
+
+    const hint = document.createElement("div");
+    hint.className = "gis3d-hud";
+    hint.innerHTML = `<div class="gis3d-hint">3D Data Resolution Lens · Drag to rotate</div>`;
+    host.appendChild(hint);
+
+    const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    const scene = new T.Scene();
+    const sun = new T.DirectionalLight(0xfff1d6, 2.05);
+    sun.position.set(-9, 16, 8);
+    sun.castShadow = true;
+    scene.add(sun, new T.HemisphereLight(0xe0f2fe, 0x334155, 1.38));
+
+    const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 100);
+
+    // Shared stratified base plinth
+    for (const [y, h, c] of [
+      [-0.12, 0.24, "#243b4f"],
+      [-0.36, 0.24, "#886946"],
+      [-0.66, 0.36, "#425365"],
+    ]) {
+      const m = new T.Mesh(new T.BoxGeometry(13.6, h, 8.6), new T.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true }));
+      m.position.y = y;
+      scene.add(m);
+    }
+
+    const blind = new T.Group();
+    const today = new T.Group();
+    const tessera = new T.Group();
+    scene.add(blind, today, tessera);
+
+    // Stage 1: Blind flat slabs sliced by an arbitrary straight red wall
+    const slabMat = new T.MeshStandardMaterial({ color: "#475569", roughness: 0.78, flatShading: true });
+    const leftSlab = new T.Mesh(new T.BoxGeometry(6.1, 0.42, 7.6), slabMat);
+    leftSlab.position.set(-3.2, 0.21, 0);
+    const rightSlab = new T.Mesh(new T.BoxGeometry(6.1, 0.42, 7.6), slabMat);
+    rightSlab.position.set(3.2, 0.21, 0);
+    const cutWall = new T.Mesh(
+      new T.BoxGeometry(0.18, 1.55, 7.8),
+      new T.MeshStandardMaterial({ color: "#ef4444", emissive: "#7f1d1d", emissiveIntensity: 0.65, transparent: true, opacity: 0.9 })
+    );
+    cutWall.position.set(0, 0.9, 0);
+    blind.add(leftSlab, rightSlab, cutWall);
+
+    // Helper: sculpted valley terrain mesh shared by Stage 2 (Today) & Stage 3 (TESSERA 10m)
+    function elevAt(x, z) {
+      const ridge = Math.max(0, 2.2 * Math.exp(-(((x + 4.4) ** 2) / 6.5 + ((z + 2.4) ** 2) / 5.5)));
+      const rivX = 2.6 + Math.sin(z * 0.72) * 0.75;
+      const gorge = 0.65 * Math.exp(-(((x - rivX) ** 2) / 0.42));
+      const plateau = x > rivX + 0.6 ? 0.55 : 0;
+      return Math.max(0.02, 0.42 + ridge + plateau - gorge);
+    }
+
+    function addTerrainAndHubs(targetGrp, isTessera) {
+      const nx = 34;
+      const nz = 22;
+      const pos = [];
+      const col = [];
+      const tmpC = new T.Color();
+      for (let j = 0; j < nz; j++) {
+        for (let i = 0; i < nx; i++) {
+          const x0 = -6.2 + (i / nx) * 12.4;
+          const x1 = -6.2 + ((i + 1) / nx) * 12.4;
+          const z0 = -3.8 + (j / nz) * 7.6;
+          const z1 = -3.8 + ((j + 1) / nz) * 7.6;
+          const xm = (x0 + x1) * 0.5;
+          const zm = (z0 + z1) * 0.5;
+          const y00 = elevAt(x0, z0);
+          const y10 = elevAt(x1, z0);
+          const y11 = elevAt(x1, z1);
+          const y01 = elevAt(x0, z1);
+          const rivX = 2.6 + Math.sin(zm * 0.72) * 0.75;
+          const isRiver = Math.abs(xm - rivX) < 0.48;
+          const isRidge = y00 > 1.35;
+          const isTown = Math.hypot(xm + 0.6, zm - 0.1) < 1.15;
+          let hex = "#4b8262";
+          if (isRiver) hex = "#0ea5e9";
+          else if (isRidge) hex = "#8b795e";
+          else if (isTown) hex = "#d97706";
+          else if (isTessera) {
+            const h = Math.abs(Math.sin(i * 12.98 + j * 78.23) * 43758.5) % 1;
+            hex = h > 0.68 ? "#84cc16" : h > 0.36 ? "#22c55e" : "#14b8a6";
+          } else {
+            hex = xm > rivX ? "#64748b" : "#3f7d65";
+          }
+          tmpC.set(hex);
+          pos.push(x0, y00, z0, x0, y01, z1, x1, y11, z1, x1, y11, z1, x1, y10, z0, x0, y00, z0);
+          for (let k = 0; k < 6; k++) col.push(tmpC.r, tmpC.g, tmpC.b);
+        }
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+      geo.computeVertexNormals();
+      const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 }));
+      mesh.receiveShadow = true;
+      targetGrp.add(mesh);
+
+      // Glowing organic boundary wall following the eastern river gorge!
+      const wallVerts = [];
+      for (let s = 0; s < 24; s++) {
+        const z0 = -3.7 + (s / 24) * 7.4;
+        const z1 = -3.7 + ((s + 1) / 24) * 7.4;
+        const x0 = 2.6 + Math.sin(z0 * 0.72) * 0.75;
+        const x1 = 2.6 + Math.sin(z1 * 0.72) * 0.75;
+        const y0 = elevAt(x0, z0) + 0.08;
+        const y1 = elevAt(x1, z1) + 0.08;
+        wallVerts.push(x0, y0, z0, x1, y1, z1, x1, y1 + 0.85, z1, x1, y1 + 0.85, z1, x0, y0 + 0.85, z0, x0, y0, z0);
+      }
+      const wGeo = new T.BufferGeometry();
+      wGeo.setAttribute("position", new T.Float32BufferAttribute(wallVerts, 3));
+      wGeo.computeVertexNormals();
+      targetGrp.add(
+        new T.Mesh(
+          wGeo,
+          new T.MeshStandardMaterial({
+            color: isTessera ? "#4ade80" : "#f97316",
+            emissive: isTessera ? "#166534" : "#9a3412",
+            emissiveIntensity: 0.55,
+            side: T.DoubleSide,
+            transparent: true,
+            opacity: 0.88,
+          })
+        )
+      );
+
+      // 3D Civic Hubs (Mandi, Hospital, School)
+      for (const [hx, hz, colHex] of [
+        [-0.6, 0.1, "#f59e0b"],
+        [-2.7, -0.7, "#38bdf8"],
+        [-2.2, 1.5, "#fb7185"],
+        [0.4, 1.9, "#22c55e"],
+      ]) {
+        const y = elevAt(hx, hz);
+        const body = new T.Mesh(new T.BoxGeometry(0.45, 0.42, 0.38), new T.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.55 }));
+        body.position.set(hx, y + 0.21, hz);
+        const roof = new T.Mesh(new T.ConeGeometry(0.36, 0.28, 4), new T.MeshStandardMaterial({ color: colHex, roughness: 0.45 }));
+        roof.rotation.y = Math.PI * 0.25;
+        roof.position.set(hx, y + 0.54, hz);
+        targetGrp.add(body, roof);
+      }
+
+      if (isTessera) {
+        // 500m living-condition ring + 2km working-landscape ring + 10m micro-voxels around Market Town
+        const ty = elevAt(-0.6, 0.1) + 0.16;
+        const ring500 = new T.Mesh(
+          new T.RingGeometry(0.95, 1.12, 36),
+          new T.MeshBasicMaterial({ color: "#4ade80", side: T.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        ring500.rotation.x = -Math.PI / 2;
+        ring500.position.set(-0.6, ty, 0.1);
+        const ring2k = new T.Mesh(
+          new T.RingGeometry(2.35, 2.52, 44),
+          new T.MeshBasicMaterial({ color: "#38bdf8", side: T.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        ring2k.rotation.x = -Math.PI / 2;
+        ring2k.position.set(-0.6, ty + 0.04, 0.1);
+        targetGrp.add(ring500, ring2k);
+
+        // Raised 10m TESSERA land-use micro-voxels
+        const voxCols = ["#84cc16", "#22c55e", "#f59e0b", "#38bdf8", "#a855f7"];
+        for (let k = 0; k < 28; k++) {
+          const ang = (k / 28) * Math.PI * 2;
+          const rad = 1.3 + (k % 3) * 0.55;
+          const vx = -0.6 + Math.cos(ang) * rad;
+          const vz = 0.1 + Math.sin(ang) * rad * 0.82;
+          if (vx > 2.1) continue;
+          const vy = elevAt(vx, vz);
+          const vh = 0.18 + (k % 4) * 0.09;
+          const vox = new T.Mesh(
+            new T.BoxGeometry(0.26, vh, 0.26),
+            new T.MeshStandardMaterial({ color: voxCols[k % voxCols.length], roughness: 0.45 })
+          );
+          vox.position.set(vx, vy + vh * 0.5, vz);
+          targetGrp.add(vox);
+        }
+      }
+    }
+
+    addTerrainAndHubs(today, false);
+    addTerrainAndHubs(tessera, true);
+
+    let drag = null;
+    canvas.addEventListener("pointerdown", (ev) => {
+      drag = [ev.clientX, ev.clientY, future3dState.yaw, future3dState.pitch];
+    });
+    canvas.addEventListener("pointermove", (ev) => {
+      if (!drag) return;
+      future3dState.yaw = Math.max(-1.1, Math.min(1.1, drag[2] - (ev.clientX - drag[0]) * 0.006));
+      future3dState.pitch = Math.max(0.36, Math.min(1.42, drag[3] + (ev.clientY - drag[1]) * 0.005));
+      renderFuture3DFrame();
+    });
+    canvas.addEventListener("pointerup", () => {
+      drag = null;
+    });
+    canvas.addEventListener("pointerleave", () => {
+      drag = null;
+    });
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => renderFuture3DFrame()).observe(host);
+    }
+
+    future3dState.THREE = T;
+    future3dState.renderer = renderer;
+    future3dState.scene = scene;
+    future3dState.camera = camera;
+    future3dState.groups = { blind, today, tessera };
+    future3dState.ready = true;
+    renderFuture3DFrame();
+  }
+
+  function syncFuture3D(stageKey) {
+    future3dState.stageKey = stageKey || "tessera";
+    const host = $("futureLens3d");
+    const svg = $("futureLensSvg");
+    const btn = $("btnFutureDim");
+    if (!host || !svg) return;
+    const G = window.IODGis3D;
+    const use3d = Boolean(future3dState.enabled && G && G.isWebGLAvailable());
+    host.classList.toggle("hidden", !use3d);
+    svg.classList.toggle("hidden", use3d);
+    if (btn) btn.textContent = use3d ? "🗺️ 2D Diagram" : "🏔️ 3D View";
+    if (!use3d) return;
+
+    if (future3dState.ready) {
+      renderFuture3DFrame();
+    } else if (!future3dState.loading) {
+      future3dState.loading = true;
+      G.loadThree()
+        .then((T) => buildFuture3DScene(T, host))
+        .catch(() => {
+          future3dState.enabled = false;
+          host.classList.add("hidden");
+          svg.classList.remove("hidden");
+          if (btn) btn.textContent = "🏔️ 3D View";
+        });
+    }
   }
 
   function initFutureDataExplorer() {
     const btns = document.querySelectorAll("#futureStageBtns [data-future-stage]");
     if (!btns.length) return;
+    const dimBtn = $("btnFutureDim");
+    if (dimBtn) {
+      if (!(window.IODGis3D && window.IODGis3D.isWebGLAvailable())) {
+        future3dState.enabled = false;
+      }
+      dimBtn.addEventListener("click", () => {
+        if (!(window.IODGis3D && window.IODGis3D.isWebGLAvailable())) return;
+        future3dState.enabled = !future3dState.enabled;
+        syncFuture3D(future3dState.stageKey);
+      });
+    }
     btns.forEach((btn) => {
       btn.addEventListener("click", () => {
         btns.forEach((b) => b.classList.toggle("active", b === btn));

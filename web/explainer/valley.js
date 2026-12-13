@@ -59,6 +59,9 @@ export function createValley(T, canvas) {
   sun.shadow.bias = -0.0003;
   sun.shadow.normalBias = 0.025;
 
+  const valleyGroup = new T.Group();
+  scene.add(valleyGroup);
+
   let seed = 7382;
   function random() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -78,7 +81,7 @@ export function createValley(T, canvas) {
     tri(a, b, c, fill);
     tri(c, d, a, fill);
   }
-  function batch() {
+  function batch(targetGroup = valleyGroup) {
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -86,7 +89,7 @@ export function createValley(T, canvas) {
     positions.length = colors.length = 0;
     const mesh = new T.Mesh(geo, lit);
     mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
+    targetGroup.add(mesh);
     return mesh;
   }
   function box(x, y, z, w, h, d, fill) {
@@ -284,38 +287,332 @@ export function createValley(T, canvas) {
     vehicle.castShadow = false;
     return vehicle;
   });
-  let lastBridge;
-  function render({ w, h, yaw, pitch, closed, progress }) {
-    if (lastBridge !== closed) {
-      renderer.shadowMap.needsUpdate = true;
-      lastBridge = closed;
+
+  // Shared stratified plinth helper for 3D chapters 4, 5, 6, and 8 (same WebGLRenderer)
+  function addPlinthTo(grp, w, d) {
+    for (const [y, h, fill] of [
+      [-0.08, 0.16, "#2c465c"],
+      [-0.24, 0.18, "#886946"],
+      [-0.44, 0.24, "#b58d5f"],
+      [-0.76, 0.4, "#3f5366"],
+      [-1.08, 0.24, "#213444"],
+    ]) {
+      const m = new T.Mesh(
+        new T.BoxGeometry(w, h, d),
+        new T.MeshStandardMaterial({ color: fill, roughness: 0.82, flatShading: true }),
+      );
+      m.position.y = y;
+      m.receiveShadow = y > -0.15;
+      grp.add(m);
     }
-    bridge.visible = !closed;
+  }
+
+  // Chapter 4: 3D Population parity plinths + moving +30,000 village block
+  const popGroup = new T.Group();
+  popGroup.visible = false;
+  scene.add(popGroup);
+  addPlinthTo(popGroup, 13.6, 7.2);
+  const westCol = new T.Mesh(
+    new T.BoxGeometry(3.6, 1, 3.0),
+    new T.MeshStandardMaterial({ color: "#4ac9a8", roughness: 0.55, flatShading: true }),
+  );
+  westCol.position.set(-3.1, 0, 0);
+  westCol.castShadow = westCol.receiveShadow = true;
+  const eastCol = new T.Mesh(
+    new T.BoxGeometry(3.6, 1, 3.0),
+    new T.MeshStandardMaterial({ color: "#f3c358", roughness: 0.55, flatShading: true }),
+  );
+  eastCol.position.set(3.1, 0, 0);
+  eastCol.castShadow = eastCol.receiveShadow = true;
+  const targetBandGeo = new T.BoxGeometry(11.4, 0.06, 3.6);
+  const targetBand = new T.Mesh(
+    targetBandGeo,
+    new T.MeshBasicMaterial({ color: "#f5f8fd", transparent: true, opacity: 0.35 }),
+  );
+  targetBand.position.set(0, 2.75, 0);
+  const moveBlock = new T.Group();
+  const moveCore = new T.Mesh(
+    new T.BoxGeometry(3.48, 0.42, 2.88),
+    new T.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.42, flatShading: true }),
+  );
+  moveCore.castShadow = true;
+  moveBlock.add(moveCore);
+  for (const [hx, hz, col] of [
+    [-0.95, -0.55, "#e96336"],
+    [0.05, -0.3, "#d24926"],
+    [0.95, 0.45, "#ff7643"],
+    [-0.65, 0.62, "#b53720"],
+  ]) {
+    const hBody = new T.Mesh(
+      new T.BoxGeometry(0.45, 0.28, 0.38),
+      new T.MeshStandardMaterial({ color: "#fff4cd", roughness: 0.65 }),
+    );
+    hBody.position.set(hx, 0.34, hz);
+    const hRoof = new T.Mesh(
+      new T.ConeGeometry(0.36, 0.24, 4),
+      new T.MeshStandardMaterial({ color: col, roughness: 0.55 }),
+    );
+    hRoof.rotation.y = Math.PI * 0.25;
+    hRoof.position.set(hx, 0.58, hz);
+    moveBlock.add(hBody, hRoof);
+  }
+  popGroup.add(westCol, eastCol, targetBand, moveBlock);
+
+  // Chapters 5 & 6: Real Himachal Pradesh 3D GIS Relief (built lazily from explainer.json)
+  const hpGroup = new T.Group();
+  hpGroup.visible = false;
+  scene.add(hpGroup);
+  let hpBuilt = null;
+
+  function ensureHimachal3D(hp, pcColors) {
+    if (hpBuilt) return hpBuilt;
+    const [left, bottom, right, top] = hp.bbox;
+    const cx = (left + right) * 0.5;
+    const cy = (bottom + top) * 0.5;
+    const cosLat = Math.cos((cy * Math.PI) / 180);
+    const scale = Math.min(13.8 / ((right - left) * cosLat), 8.6 / (top - bottom));
+    const toWorld = ([lon, lat]) => [(lon - cx) * cosLat * scale, -(lat - cy) * scale];
+    const halfW = ((right - left) * cosLat * scale) * 0.5;
+    const halfD = ((top - bottom) * scale) * 0.5;
+    addPlinthTo(hpGroup, halfW * 2 + 1.4, halfD * 2 + 1.4);
+
+    const distGroup = new T.Group();
+    const acGroup = new T.Group();
+    hpGroup.add(distGroup, acGroup);
+
+    const buildRegionMesh = (r, baseH, colorHex) => {
+      const shapes = [];
+      for (const ring of r.rings) {
+        if (!ring || ring.length < 3) continue;
+        const sh = new T.Shape();
+        ring.forEach((pt, idx) => {
+          const [wx, wz] = toWorld(pt);
+          if (idx === 0) sh.moveTo(wx, -wz);
+          else sh.lineTo(wx, -wz);
+        });
+        sh.closePath();
+        shapes.push(sh);
+      }
+      if (!shapes.length) return null;
+      const geo = new T.ExtrudeGeometry(shapes, {
+        depth: 1.0,
+        steps: 1,
+        curveSegments: 1,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.018,
+        bevelSegments: 1,
+      });
+      geo.rotateX(-Math.PI / 2);
+      geo.computeVertexNormals();
+      const mat = new T.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.58,
+        metalness: 0.06,
+        flatShading: true,
+      });
+      const mesh = new T.Mesh(geo, mat);
+      mesh.scale.y = baseH;
+      mesh.castShadow = mesh.receiveShadow = true;
+
+      // Top outline
+      const segs = [];
+      for (const ring of r.rings) {
+        for (let k = 0; k < ring.length; k++) {
+          const a = toWorld(ring[k]);
+          const b = toWorld(ring[(k + 1) % ring.length]);
+          segs.push(a[0], 0, a[1], b[0], 0, b[1]);
+        }
+      }
+      const lGeo = new T.BufferGeometry();
+      lGeo.setAttribute("position", new T.Float32BufferAttribute(segs, 3));
+      const line = new T.LineSegments(
+        lGeo,
+        new T.LineBasicMaterial({ color: "#0b1e31", transparent: true, opacity: 0.72 }),
+      );
+      line.position.y = baseH + 0.02;
+      return { mesh, line, baseH, r };
+    };
+
+    const elevFromCentroid = ([lon, lat], isEsre) => {
+      const north = Math.max(0, Math.min(1, (lat - bottom) / Math.max(0.01, top - bottom)));
+      const east = Math.max(0, Math.min(1, (lon - left) / Math.max(0.01, right - left)));
+      return 0.34 + north * 0.72 + east * 0.68 + (isEsre ? 0.55 : 0);
+    };
+
+    const distItems = [];
+    for (const d of hp.districts) {
+      const isEsre = hp.esre_audit.some((e) => e.id === d.code && e.certified);
+      const item = buildRegionMesh(d, elevFromCentroid(d.centroid, isEsre), "#54829a");
+      if (item) {
+        distGroup.add(item.mesh, item.line);
+        distItems.push(item);
+      }
+    }
+
+    const acItems = [];
+    for (const a of hp.assembly) {
+      const pcIdx = Math.max(0, hp.parliament.findIndex((p) => p.id === a.pc_id));
+      const item = buildRegionMesh(a, elevFromCentroid(a.centroid, a.is_esre) * 0.82, pcColors[pcIdx % pcColors.length]);
+      if (item) {
+        item.pcIdx = pcIdx;
+        acGroup.add(item.mesh, item.line);
+        acItems.push(item);
+      }
+    }
+
+    hpBuilt = { toWorld, distGroup, acGroup, distItems, acItems };
+    return hpBuilt;
+  }
+
+  // Chapter 8: 3D State Results Seat Columns (Baseline / 2011 Proposal / 2026 Estimate)
+  const resGroup = new T.Group();
+  resGroup.visible = false;
+  scene.add(resGroup);
+  addPlinthTo(resGroup, 13.8, 7.6);
+  const resPalette = ["#acc0dc", "#68e4c4", "#ffd06d"];
+  const resCols = [];
+  for (let grpIdx = 0; grpIdx < 2; grpIdx++) {
+    for (let i = 0; i < 3; i++) {
+      const mesh = new T.Mesh(
+        new T.BoxGeometry(1.55, 1, 1.55),
+        new T.MeshStandardMaterial({ color: resPalette[i], roughness: 0.48, flatShading: true }),
+      );
+      const x = (grpIdx === 0 ? -3.4 : 3.4) + (i - 1) * 1.9;
+      mesh.position.set(x, 0, grpIdx === 0 ? -0.25 : 0.25);
+      mesh.castShadow = mesh.receiveShadow = true;
+      resGroup.add(mesh);
+      resCols.push({ mesh, x, z: mesh.position.z, grpIdx, i });
+    }
+  }
+
+  let lastBridge;
+  let lastMode;
+  function setCameraView(w, h, yaw, pitch, spanMult = 1.0) {
     const dpr = min(window.devicePixelRatio || 1, 1.7);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr))
       renderer.setSize(w * dpr, h * dpr, false);
-    const span = max(
-      17.5 * cos(yaw) + 11 * abs(sin(yaw)),
-      ((11 * sin(pitch) + 16 * abs(sin(yaw)) * sin(pitch) + 4 * cos(pitch) + 1.2) * w) / h,
-    );
+    const span =
+      max(
+        17.5 * cos(yaw) + 11 * abs(sin(yaw)),
+        ((11 * sin(pitch) + 16 * abs(sin(yaw)) * sin(pitch) + 4 * cos(pitch) + 1.2) * w) / h,
+      ) * spanMult;
     const tall = (span * h) / w;
     Object.assign(camera, { left: -span / 2, right: span / 2, top: tall / 2, bottom: -tall / 2 });
     camera.position.set(25 * cos(pitch) * sin(yaw), 25 * sin(pitch) + 0.7, 25 * cos(pitch) * cos(yaw));
     camera.lookAt(0, 0.7, 0);
     camera.updateProjectionMatrix();
-    buses.forEach((bus, i) => {
-      bus.visible = !!progress;
-      if (!progress) return;
-      const u = progress[i];
-      bus.position.copy(roadPoint(paths[i], u));
-      const dir = paths[i].getTangentAt(u);
-      bus.rotation.y = Math.atan2(dir.x, dir.z);
-    });
+  }
+
+  function render({ w, h, yaw, pitch, closed, progress, mode = "valley", share = 0, hp = null, district = null, seat = null, pcColors = null, region = null, t = 1 }) {
+    valleyGroup.visible = mode === "valley";
+    popGroup.visible = mode === "population";
+    hpGroup.visible = mode === "himachal";
+    resGroup.visible = mode === "results";
+
+    if (lastMode !== mode || (mode === "valley" && lastBridge !== closed)) {
+      renderer.shadowMap.needsUpdate = true;
+      lastMode = mode;
+      lastBridge = closed;
+    }
+
+    if (mode === "valley") {
+      bridge.visible = !closed;
+      setCameraView(w, h, yaw, pitch, 1.0);
+      buses.forEach((bus, i) => {
+        bus.visible = !!progress;
+        if (!progress) return;
+        const u = progress[i];
+        bus.position.copy(roadPoint(paths[i], u));
+        const dir = paths[i].getTangentAt(u);
+        bus.rotation.y = Math.atan2(dir.x, dir.z);
+      });
+      renderer.render(scene, camera);
+      return (x, z, lift = 0) => {
+        const v = new T.Vector3(x, elevation(x, z) + lift, z).project(camera);
+        return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
+      };
+    }
+
+    if (mode === "population") {
+      setCameraView(w, h, yaw, pitch, 0.94);
+      const unitH = 2.75 / 200000;
+      const westBaseH = 170000 * unitH;
+      const eastBaseH = 200000 * unitH;
+      westCol.scale.y = westBaseH;
+      westCol.position.y = westBaseH * 0.5;
+      eastCol.scale.y = eastBaseH;
+      eastCol.position.y = eastBaseH * 0.5;
+      const bx = 3.1 * (1 - 2 * share);
+      const by = (eastBaseH + (westBaseH - eastBaseH) * share) + 0.24 + sin(share * PI) * 1.45;
+      moveBlock.position.set(bx, by, 0);
+      renderer.render(scene, camera);
+      return (x, y, z = 0) => {
+        const v = new T.Vector3(x, y, z).project(camera);
+        return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
+      };
+    }
+
+    if (mode === "himachal" && hp) {
+      const built = ensureHimachal3D(hp, pcColors || ["#e19b57", "#43c7b4", "#6aaafa", "#bda2ef", "#db7a99", "#8fbf61", "#79cada"]);
+      const isSeat = Boolean(seat);
+      built.distGroup.visible = !isSeat;
+      built.acGroup.visible = isSeat;
+      setCameraView(w, h, yaw, pitch, 0.96);
+
+      if (!isSeat) {
+        for (const it of built.distItems) {
+          const active = district && it.r.code === district.id;
+          const hVal = active ? it.baseH + 0.72 : it.baseH;
+          it.mesh.scale.y = hVal;
+          it.line.position.y = hVal + 0.02;
+          it.mesh.material.color.set(active ? "#ffd06d" : "#4b7b96");
+          it.mesh.material.emissive.set(active ? "#6b4705" : "#000000");
+          it.line.material.color.set(active ? "#ffffff" : "#0b1e31");
+        }
+      } else {
+        for (const it of built.acItems) {
+          const active = it.r.pc_id === seat.id;
+          const hVal = active ? it.baseH + 0.68 : it.baseH * 0.85;
+          it.mesh.scale.y = hVal;
+          it.line.position.y = hVal + 0.02;
+          it.mesh.material.emissive.set(active ? "#1f3a52" : "#000000");
+          it.mesh.material.opacity = active ? 1.0 : 0.72;
+          it.mesh.material.transparent = !active;
+          it.line.material.color.set(active ? "#ffffff" : "#0b1e31");
+        }
+      }
+      renderer.render(scene, camera);
+      return (lonLat, lift = 0.8) => {
+        const [wx, wz] = built.toWorld(lonLat);
+        const v = new T.Vector3(wx, lift, wz).project(camera);
+        return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
+      };
+    }
+
+    // mode === "results"
+    setCameraView(w, h, yaw, pitch, 0.94);
+    const acVals = region ? [region.current_ac, region.proposed_ac_2011, region.approx_ac_2026] : [1, 1, 1];
+    const pcVals = region ? [region.current_pc, region.proposed_pc_2011, region.approx_pc_2026] : [1, 1, 1];
+    const maxAc = Math.max(1, ...acVals);
+    const maxPc = Math.max(1, ...pcVals);
+    const colHeights = [];
+    for (const c of resCols) {
+      const vals = c.grpIdx === 0 ? acVals : pcVals;
+      const mx = c.grpIdx === 0 ? maxAc : maxPc;
+      const grow = min(1, max(0.08, t * 2.8 - c.i * 0.14));
+      const hVal = max(0.22, (vals[c.i] / mx) * 3.15 * grow);
+      c.mesh.scale.y = hVal;
+      c.mesh.position.y = hVal * 0.5;
+      colHeights.push({ x: c.x, y: hVal, z: c.z, val: vals[c.i], grpIdx: c.grpIdx, i: c.i });
+    }
     renderer.render(scene, camera);
-    return (x, z, lift = 0) => {
-      const v = new T.Vector3(x, elevation(x, z) + lift, z).project(camera);
+    const proj3 = (x, y, z = 0) => {
+      const v = new T.Vector3(x, y, z).project(camera);
       return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
     };
+    proj3.columns = colHeights;
+    return proj3;
   }
   return { render };
 }

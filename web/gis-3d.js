@@ -764,15 +764,16 @@
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
       geo.computeVertexNormals();
-      const col = isStrong ? 0xf97316 : 0xfbbf24;
+      const col = p.wall_color || (isStrong ? 0xf97316 : 0xfbbf24);
+      const emi = p.wall_emissive || (isStrong ? 0x7c2d12 : 0x713f12);
       const mat = new THREE.MeshStandardMaterial({
-        color: col,
-        emissive: isStrong ? 0x7c2d12 : 0x713f12,
+        color: new THREE.Color(col),
+        emissive: new THREE.Color(emi),
         emissiveIntensity: 0.48,
         roughness: 0.4,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.9,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.userData = {
@@ -921,12 +922,16 @@
       onFallback: opts.onFallback || null,
     };
 
-    // Build DOM skeleton inside containerEl
+    // Build DOM skeleton inside containerEl (preserving an explicit options.canvas if provided)
+    const adoptedCanvas = opts.canvas || null;
+    if (adoptedCanvas && adoptedCanvas.parentElement === containerEl) {
+      containerEl.removeChild(adoptedCanvas);
+    }
     containerEl.innerHTML = "";
     containerEl.classList.add("gis3d-host");
 
-    const canvas = document.createElement("canvas");
-    canvas.className = "gis3d-canvas";
+    const canvas = adoptedCanvas || document.createElement("canvas");
+    canvas.classList.add("gis3d-canvas");
     canvas.setAttribute("aria-label", opts.ariaLabel || "Interactive 3D GIS Map");
     containerEl.appendChild(canvas);
 

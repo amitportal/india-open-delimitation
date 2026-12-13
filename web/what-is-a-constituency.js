@@ -585,6 +585,12 @@
     // Interactive canvas hover / hitboxes
     hitTargets: [],
     hoveredTarget: null,
+    // 3D GIS stage for real-map chapters (5-8)
+    indiaGeo: null,
+    stage3dEnabled: true,
+    stage3d: null,
+    stage3dKey: "",
+    stage3dStyleKey: "",
   };
 
   // ---------- DOM Handles ----------
@@ -595,6 +601,9 @@
     stageSubtitle: document.getElementById("stageSubtitle"),
     activeStateBadge: document.getElementById("activeStateBadge"),
     canvas: document.getElementById("stageCanvas"),
+    stage3dWrap: document.getElementById("stage3dWrap"),
+    stage3dCanvas: document.getElementById("stage3dCanvas"),
+    btnStage3dView: document.getElementById("btnStage3dView"),
     tooltip: document.getElementById("stageTooltip"),
     actBadge: document.getElementById("actBadge"),
     actFormula: document.getElementById("actFormula"),
@@ -764,6 +773,7 @@
       parliament,
       esreAudit: esreRows,
       context: { rivers: ctxRivers.slice(0, 60), cores: ctxCores.slice(0, 35) },
+      rawGeo: { districts: distGeo, assembly: acGeo, parliament: pcGeo, context: ctxGeo },
       bbox: computeBbox(districts.length ? districts : assembly),
     };
     stateCache.set(slug, bundle);
@@ -1052,6 +1062,212 @@
     else if (app.actIndex === 5) renderAct6(w, h, t, compact);
     else if (app.actIndex === 6) renderAct7(w, h, t, compact);
     else renderAct8(w, h, t, elapsed, compact);
+
+    syncTheatre3D(w, h, t, compact);
+  }
+
+  function syncTheatre3D(w, h, t, compact) {
+    const wrap = dom.stage3dWrap;
+    if (!wrap) return;
+    const G = window.IODGis3D;
+    const isMapAct = app.actIndex >= 4 && app.actIndex <= 7;
+    const can3d = Boolean(app.stage3dEnabled && isMapAct && G && G.isWebGLAvailable());
+    const hasData = app.actIndex === 7 ? Boolean(app.indiaGeo) : Boolean(app.bundle && app.bundle.rawGeo);
+
+    if (!can3d || !hasData) {
+      wrap.classList.add("hidden");
+      if (app.stage3d) app.stage3d.setVisible(false);
+      return;
+    }
+
+    const { mapRect } = mapAndInfoRects(w, h, compact);
+    wrap.style.left = Math.round(mapRect.x) + "px";
+    wrap.style.top = Math.round(mapRect.y) + "px";
+    wrap.style.right = "auto";
+    wrap.style.bottom = "auto";
+    wrap.style.width = Math.max(160, Math.round(mapRect.w)) + "px";
+    wrap.style.height = Math.max(160, Math.round(mapRect.h)) + "px";
+    wrap.style.zIndex = "5";
+    wrap.classList.remove("hidden");
+
+    if (!app.stage3d) {
+      app.stage3d = G.createStage(wrap, {
+        canvas: dom.stage3dCanvas,
+        captureWheel: false,
+        hintText: "3D GIS · Drag to rotate · Click region",
+        yaw: -0.26,
+        pitch: 0.78,
+        onFallback() {
+          app.stage3dEnabled = false;
+          wrap.classList.add("hidden");
+          if (dom.btnStage3dView) {
+            dom.btnStage3dView.classList.remove("active");
+            dom.btnStage3dView.textContent = "🗺️ 2D Map";
+          }
+        },
+        getTooltipHtml(feat) {
+          const p = (feat && feat.properties) || {};
+          if (app.actIndex === 7) {
+            return `<strong>${escapeHtml(p.name || p.slug || "State")}</strong><br>${Number(p.approx_pc_2026 || 0)} PCs (2026) · IoU ${Number(p.mean_district_iou || 0).toFixed(1)}%<br>Click to load live`;
+          }
+          if (app.actIndex === 4) {
+            return `<strong>${escapeHtml(p.district_name || "District")}</strong>${p.is_esre ? " ★ ESRE" : ""}<br>AC seats: ${p.ac_seats ?? "—"} · IoU ${(Number(p.area_iou || 0) * 100).toFixed(1)}%`;
+          }
+          return `<strong>${escapeHtml(p.display_name || p.name || "Constituency")}</strong><br>${Number(p.population || 0).toLocaleString()} residents · ${escapeHtml(p.designation_label || p.category || "GEN")}`;
+        },
+        onFeatureClick(feat) {
+          const p = (feat && feat.properties) || {};
+          extendDwellOnInteraction();
+          if (app.actIndex === 7 && p.slug) {
+            selectState(String(p.slug), true);
+            goToAct(5, 0);
+          } else if (app.actIndex === 4 && p.district_code !== undefined) {
+            app.selectedEsreId = String(p.district_code);
+            renderEsreDistrictPills();
+            renderFrame();
+          }
+        },
+      });
+    }
+    app.stage3d.setVisible(app.inViewport);
+
+    const b = app.bundle;
+    const frozen = app.actIndex === 6 && t > 0.42;
+    const geoKey =
+      app.actIndex === 7
+        ? "india"
+        : app.actIndex === 4
+          ? `${b.slug}:dist`
+          : `${b.slug}:ac:${app.actIndex}`;
+
+    if (app.stage3dKey !== geoKey) {
+      app.stage3dKey = geoKey;
+      app.stage3dStyleKey = "";
+      if (app.actIndex === 7) {
+        app.stage3d.setGeoJSON(app.indiaGeo, {
+          getColor: (f) => {
+            const p = f.properties || {};
+            if (p.slug === app.selectedSlug) return "#f4c430";
+            return Number(p.esre_seats || 0) > 0 ? "#38bdf8" : "#34d399";
+          },
+          getHeight: (f) => {
+            const p = f.properties || {};
+            const base = 0.22 + Math.min(1.55, Math.sqrt(Number(p.approx_pc_2026 || 1)) * 0.14);
+            return p.slug === app.selectedSlug ? base + 0.55 : base;
+          },
+        });
+        app.stage3d.setRivers(null);
+        app.stage3d.setForests(null);
+        app.stage3d.setComparisonOutlines(null);
+        app.stage3d.setMarkers(null);
+      } else if (app.actIndex === 4) {
+        app.stage3d.setGeoJSON(b.rawGeo.districts, {
+          getColor: (f) => {
+            const p = f.properties || {};
+            if (p.is_esre) return "#f4c430";
+            if (app.pocketDistrictAttack && String(p.district_code) === String(app.selectedEsreId)) return "#ff6b6b";
+            if (String(p.district_code) === String(app.selectedEsreId)) return "#58c4dd";
+            return "#3b6580";
+          },
+          getHeight: (f) => {
+            const p = f.properties || {};
+            const base = 0.25 + G.terrainScoreFromProps(p) * 1.1;
+            return p.is_esre ? base + 0.65 : String(p.district_code) === String(app.selectedEsreId) ? base + 0.35 : base;
+          },
+        });
+        const ctxF = b.rawGeo.context && Array.isArray(b.rawGeo.context.features) ? b.rawGeo.context.features : [];
+        app.stage3d.setRivers({ type: "FeatureCollection", features: ctxF.filter((x) => x.properties?.layer === "major_river") });
+        app.stage3d.setForests({ type: "FeatureCollection", features: ctxF.filter((x) => x.properties?.layer === "protected_core") });
+        app.stage3d.setComparisonOutlines(null);
+        app.stage3d.setMarkers(null);
+      } else {
+        app.stage3d.setGeoJSON(b.rawGeo.assembly, {
+          getColor: (f, idx) => {
+            const p = f.properties || {};
+            if (app.actIndex === 6) {
+              if (!frozen) return "#475569";
+              if (p.category === "SC") return "#a855f7";
+              if (p.category === "ST") return "#f4c430";
+              if (p.women_reserved) return "#34d399";
+              return "#64748b";
+            }
+            return p.is_esre ? "#f4c430" : PC_COLORS[idx % PC_COLORS.length];
+          },
+          getHeight: (f) => 0.2 + G.terrainScoreFromProps(f.properties) * 1.35,
+        });
+        const ctxF = b.rawGeo.context && Array.isArray(b.rawGeo.context.features) ? b.rawGeo.context.features : [];
+        app.stage3d.setRivers({ type: "FeatureCollection", features: ctxF.filter((x) => x.properties?.layer === "major_river") });
+        app.stage3d.setForests({ type: "FeatureCollection", features: ctxF.filter((x) => x.properties?.layer === "protected_core") });
+        app.stage3d.setComparisonOutlines(app.actIndex === 6 ? b.rawGeo.parliament : null);
+        if (app.actIndex === 5 && app.showMarketHubs) {
+          app.stage3d.setMarkers(
+            b.assembly.slice(0, 48).map((ac) => ({ coord: ac.centroid, kind: "hub", color: "#f4c430", height: 0.3 }))
+          );
+        } else {
+          app.stage3d.setMarkers(null);
+        }
+      }
+      return;
+    }
+
+    // Dynamic lightweight style updates without rebuilding geometry
+    const styleKey =
+      app.actIndex === 7
+        ? `ind:${app.selectedSlug}`
+        : app.actIndex === 4
+          ? `esre:${app.selectedEsreId}:${app.pocketDistrictAttack}`
+          : app.actIndex === 5
+            ? `ac:${app.showMarketHubs}`
+            : `pc:${frozen}`;
+    if (app.stage3dStyleKey !== styleKey) {
+      app.stage3dStyleKey = styleKey;
+      if (app.actIndex === 7) {
+        app.stage3d.updateFeaturesStyle({
+          getColor: (f) => {
+            const p = f.properties || {};
+            if (p.slug === app.selectedSlug) return "#f4c430";
+            return Number(p.esre_seats || 0) > 0 ? "#38bdf8" : "#34d399";
+          },
+          getHeight: (f) => {
+            const p = f.properties || {};
+            const base = 0.22 + Math.min(1.55, Math.sqrt(Number(p.approx_pc_2026 || 1)) * 0.14);
+            return p.slug === app.selectedSlug ? base + 0.55 : base;
+          },
+        });
+      } else if (app.actIndex === 4) {
+        app.stage3d.updateFeaturesStyle({
+          getColor: (f) => {
+            const p = f.properties || {};
+            if (p.is_esre) return "#f4c430";
+            if (app.pocketDistrictAttack && String(p.district_code) === String(app.selectedEsreId)) return "#ff6b6b";
+            if (String(p.district_code) === String(app.selectedEsreId)) return "#58c4dd";
+            return "#3b6580";
+          },
+          getHeight: (f) => {
+            const p = f.properties || {};
+            const base = 0.25 + G.terrainScoreFromProps(p) * 1.1;
+            return p.is_esre ? base + 0.65 : String(p.district_code) === String(app.selectedEsreId) ? base + 0.35 : base;
+          },
+        });
+      } else if (app.actIndex === 5) {
+        app.stage3d.setMarkers(
+          app.showMarketHubs
+            ? b.assembly.slice(0, 48).map((ac) => ({ coord: ac.centroid, kind: "hub", color: "#f4c430", height: 0.3 }))
+            : null
+        );
+      } else if (app.actIndex === 6) {
+        app.stage3d.updateFeaturesStyle({
+          getColor: (f) => {
+            const p = f.properties || {};
+            if (!frozen) return "#475569";
+            if (p.category === "SC") return "#a855f7";
+            if (p.category === "ST") return "#f4c430";
+            if (p.women_reserved) return "#34d399";
+            return "#64748b";
+          },
+        });
+      }
+    }
   }
 
   // Act I: Open Cryptographic Trust vs. Closed Commission Rooms
@@ -2391,6 +2607,16 @@
       }, 2200);
     });
 
+    if (dom.btnStage3dView) {
+      dom.btnStage3dView.addEventListener("click", () => {
+        app.stage3dEnabled = !app.stage3dEnabled;
+        dom.btnStage3dView.classList.toggle("active", app.stage3dEnabled);
+        dom.btnStage3dView.setAttribute("aria-pressed", String(app.stage3dEnabled));
+        dom.btnStage3dView.textContent = app.stage3dEnabled ? "🏔️ 3D GIS" : "🗺️ 2D Map";
+        renderFrame();
+      });
+    }
+
     // Keyboard shortcuts (ignored while typing or when walkthrough canvas is off-screen)
     window.addEventListener("keydown", (ev) => {
       if (!app.inViewport) return;
@@ -2591,6 +2817,7 @@
       ]);
       app.summary = summary;
       app.billSummary = billSummary;
+      app.indiaGeo = statesGeo;
 
       // Populate all 36 States & Union Territories dropdown
       dom.expStateSelect.innerHTML = "";
