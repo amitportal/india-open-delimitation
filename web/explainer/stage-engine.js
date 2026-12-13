@@ -33,6 +33,7 @@ export class StageController {
     this.narrationEl = dom.narration;
     this.scrubberEl = dom.scrubber;
     this.playBtnEl = dom.playBtn;
+    this.holdBtnEl = dom.holdBtn || null;
     this.speedBtnEl = dom.speedBtn;
     this.actPillsEl = dom.actPills;
     this.sandboxEl = dom.sandbox;
@@ -50,6 +51,9 @@ export class StageController {
     this.elapsed = 0;
     this.speed = 1;
     this.isPlaying = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.holdChapter = false;
+    this.isDwelling = false;
+    this.dwellRemaining = 0;
     this.inViewport = !("IntersectionObserver" in window);
     this.rafId = 0;
     this.lastTs = 0;
@@ -65,10 +69,19 @@ export class StageController {
       this.setPlaying(!this.isPlaying);
     });
 
+    if (this.holdBtnEl) {
+      this.holdBtnEl.addEventListener("click", () => {
+        this.holdChapter = !this.holdChapter;
+        this._syncHoldButton();
+      });
+    }
+
     this.scrubberEl.addEventListener("input", () => {
       this.setPlaying(false);
       const val = Number(this.scrubberEl.value);
       this.actProgress = clamp01(val / 100);
+      this.isDwelling = false;
+      this.dwellRemaining = 0;
       this.theatre?.onSeek?.();
       this.renderFrame();
     });
@@ -125,6 +138,12 @@ export class StageController {
     this.playBtnEl.setAttribute("aria-pressed", String(this.isPlaying));
   }
 
+  _syncHoldButton() {
+    if (!this.holdBtnEl) return;
+    this.holdBtnEl.textContent = this.holdChapter ? "Held" : "Hold";
+    this.holdBtnEl.setAttribute("aria-pressed", String(this.holdChapter));
+  }
+
   mount(theatre) {
     if (this.theatre && typeof this.theatre.unmount === "function") {
       this.theatre.unmount();
@@ -134,6 +153,8 @@ export class StageController {
     if (shell) shell.dataset.lab = theatre.id;
     this.actIndex = 0;
     this.actProgress = this.isPlaying ? 0 : (theatre.preview ?? 0.9);
+    this.isDwelling = false;
+    this.dwellRemaining = 0;
     this.scrubberEl.value = String(Math.round(this.actProgress * 100));
     this.elapsed = 0;
 
@@ -187,6 +208,7 @@ export class StageController {
 
     this._syncActMeta(false);
     this._syncPlayButton();
+    this._syncHoldButton();
     this.updateSize();
   }
 
@@ -198,6 +220,8 @@ export class StageController {
       ? (this.isPlaying ? 0 : (this.theatre?.preview ?? 0.9))
       : progress;
     this.actProgress = clamp01(resolvedProgress);
+    this.isDwelling = false;
+    this.dwellRemaining = 0;
     this.scrubberEl.value = String(Math.round(this.actProgress * 100));
     this._syncActMeta(userInitiated);
     this.renderFrame();
@@ -250,13 +274,28 @@ export class StageController {
     this.lastTs = ts;
     if (this.theatre && this.inViewport && this.isPlaying && !document.hidden) {
       this.elapsed += dt * this.speed;
-      const act = this.theatre.acts[this.actIndex];
-      const duration = (act && act.durationSec) || 13.5;
-      this.actProgress += (dt * this.speed) / duration;
-      if (this.actProgress >= 1) {
-        this.actIndex = (this.actIndex + 1) % this.theatre.acts.length;
-        this.actProgress = 0;
-        this._syncActMeta(false);
+      const acts = this.theatre.acts;
+      const act = acts[this.actIndex];
+      if (this.isDwelling) {
+        this.actProgress = 1;
+        if (!this.holdChapter) {
+          this.dwellRemaining -= dt;
+          if (this.dwellRemaining <= 0) {
+            this.actIndex = (this.actIndex + 1) % acts.length;
+            this.actProgress = 0;
+            this.isDwelling = false;
+            this.dwellRemaining = 0;
+            this._syncActMeta(false);
+          }
+        }
+      } else {
+        const duration = (act && act.durationSec) || 13.5;
+        this.actProgress += (dt * this.speed) / duration;
+        if (this.actProgress >= 1) {
+          this.actProgress = 1;
+          this.isDwelling = true;
+          this.dwellRemaining = this.actIndex === acts.length - 1 ? 18.0 : 3.6;
+        }
       }
       this.scrubberEl.value = String(Math.round(this.actProgress * 100));
       this.renderFrame();

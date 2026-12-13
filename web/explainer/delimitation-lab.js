@@ -322,7 +322,8 @@ export function createDelimitationLab(data) {
         `<div class="cl-gate"><span>Rule level</span><b>${esc(d.rule_level || "—")}</b></div>` +
         `<div class="cl-gate"><span>Confidence</span><b>${esc(confPct)}</b></div>` +
         `<div class="cl-gate cl-fact-row"><span>Canonical key</span><b class="cl-fact-key">${esc(key)}</b></div>` +
-        `</div>`;
+        `</div>` +
+        `<div class="cl-state-actions"><a class="cl-link" href="#itCellDefenseBox">See how a 678-post bot campaign collapses ↓</a></div>`;
       return;
     }
     // Fallback offline keyword classifier
@@ -331,7 +332,8 @@ export function createDelimitationLab(data) {
     output.innerHTML =
       `<span class="cl-fallback-badge">Offline keyword demo — live parser unreachable</span>` +
       `<strong style="color:${headingColor}">${esc(off.verdict)}</strong> ` +
-      `${esc(off.reason)}`;
+      `${esc(off.reason)}` +
+      `<div class="cl-state-actions"><a class="cl-link" href="#itCellDefenseBox">See how a 678-post bot campaign collapses ↓</a></div>`;
   }
 
   function requestLiveHearing(messageText, { duplicateDemo = false, immediate = false } = {}) {
@@ -400,6 +402,14 @@ export function createDelimitationLab(data) {
   function buildSandbox(el, controls) {
     panel = el;
     api = controls;
+    panel.addEventListener("click", (ev) => {
+      const watchLink = ev.target && ev.target.closest && ev.target.closest("[data-watch-slug]");
+      if (!watchLink) return;
+      const slug = watchLink.getAttribute("data-watch-slug");
+      if (slug) {
+        window.dispatchEvent(new CustomEvent("iod:select-state", { detail: { slug } }));
+      }
+    });
     viewer.mount(api);
     api.wrap.onclick = (e) => {
       if (!hits.length) return;
@@ -545,6 +555,7 @@ export function createDelimitationLab(data) {
           `<div class="cl-state-actions">` +
           `<a class="cl-link" href="/state/${encodeURIComponent(region.slug)}">Open this state's map →</a>` +
           `<a class="cl-link" href="/bill-2026/state/${encodeURIComponent(region.slug)}">See it under the 2026 law →</a>` +
+          `<a class="cl-link" href="#constituencyTheatre" data-watch-slug="${encodeURIComponent(region.slug)}">Watch this state build live ↓</a>` +
           `</div>`;
       }
     }

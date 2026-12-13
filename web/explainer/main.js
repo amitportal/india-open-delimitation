@@ -16,6 +16,7 @@ async function initCitizenLab() {
   const playBtn = document.getElementById("clPlay");
   const prevBtn = document.getElementById("clPrev");
   const nextBtn = document.getElementById("clNext");
+  const holdBtn = document.getElementById("clHold");
   const speedBtn = document.getElementById("clSpeed");
   const pills = document.getElementById("clPills");
   const sandbox = document.getElementById("clSandbox");
@@ -38,6 +39,7 @@ async function initCitizenLab() {
       narration,
       scrubber,
       playBtn,
+      holdBtn,
       speedBtn,
       actPills: pills,
       sandbox,

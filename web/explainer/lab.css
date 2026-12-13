@@ -306,8 +306,9 @@
 
 #citizen-lab .cl-transport {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 #citizen-lab .cl-btn {
@@ -353,9 +354,15 @@
   color: #050811;
 }
 
+#citizen-lab .cl-btn[aria-pressed="true"]:not(.primary) {
+  border-color: var(--amber);
+  background: rgba(234, 179, 8, 0.2);
+  color: #fef08a;
+}
+
 #citizen-lab .cl-scrubber {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 90px;
+  min-width: 72px;
   accent-color: var(--accent);
   cursor: pointer;
 }
