@@ -5,10 +5,13 @@
  */
 
 const TIMELINE_YEARS = ["1971", "1981", "1991", "2001", "2011", "2026", "2051"];
+const BILL_VALID_SECTIONS = new Set(["studio", "simulate", "downloads", "rules", "audit", "docket"]);
+const WB = window.IODWorkbench;
 
 const bState = {
   view: "india", // "india" | "state"
   slug: null,
+  section: null,
   vintage: "2026",
   animTimer: null,
   animSpeedMs: 1500,
@@ -27,76 +30,18 @@ const bState = {
   indiaBaseLayer: null,
   indiaLayer: null,
 
-  // State Workbench
-  stateBasemap: "google_hybrid",
-  tier: "ac",
-  stateColorMode: "deviation",
-  compareMode: "overlay",
-  map: null,
-  baseLayer: null,
-  layers: { main: null, compare: null, highlight: null },
-
   summary: null,
   statesFc: null,
-  stateData: {},
 };
 
-const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
-const fmtLakh = (n) => `${(Number(n || 0) / 100000).toFixed(2)}L`;
-const fmtCrore = (n) => `${(Number(n || 0) / 10000000).toFixed(2)} Cr`;
+let billWb = null;
+let billDocket = null;
 
-async function fetchJson(url) {
-  const r = await fetch(url);
-  if (!r.ok) return null;
-  return r.json();
-}
+const { fmt, fmtLakh, fmtCrore, fetchJson } = WB;
 
-/* 100% Zero-API-Key Basemaps (Never uses unauthenticated CARTO endpoints) */
+/* 100% Zero-API-Key Basemaps (Shared via IODWorkbench) */
 function makeBasemap(kind) {
-  if (kind === "google_hybrid") {
-    return L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
-      maxZoom: 20,
-      attribution: "Map data &copy; Google Hybrid",
-    });
-  }
-  if (kind === "google_roadmap") {
-    return L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
-      maxZoom: 20,
-      attribution: "Map data &copy; Google Roadmap",
-    });
-  }
-  if (kind === "esri_light") {
-    return L.layerGroup([
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-        maxZoom: 16,
-        attribution: "Tiles &copy; Esri Light Gray Canvas",
-      }),
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
-        maxZoom: 16,
-      }),
-    ]);
-  }
-  if (kind === "esri_topo") {
-    return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 19,
-      attribution: "Tiles &copy; Esri World Topo",
-    });
-  }
-  if (kind === "osm") {
-    return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors",
-    });
-  }
-  return L.layerGroup([
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16,
-      attribution: "Tiles &copy; Esri Dark Gray Canvas",
-    }),
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16,
-    }),
-  ]);
+  return WB.buildBasemapLayer(kind, bState.slug || "gujarat").layer;
 }
 
 function iouColor(iouPct) {
@@ -662,41 +607,115 @@ function downloadBillAuditCsv() {
   a.click();
 }
 
-/* ==================== STATE ANTI-GERRYMANDERING WORKBENCH ==================== */
+/* ==================== STATE ANTI-GERRYMANDERING WORKBENCH (SHARED IODWorkbench) ==================== */
 
-async function openStateView(slug) {
+function renderBillStateKpis(ws) {
+  const report = ws.data.report;
+  const meta = ws.meta;
+  const sim = ws.simResult?.summary || null;
+  if (!meta || !report) return;
+
+  const w71 = meta.timeline?.["1971"]?.vote_worth ?? 1.0;
+  document.getElementById("bsKpiPop").textContent = `${fmtCrore(meta.pop_1971)} → ${fmtCrore(meta.pop_2011)}`;
+  document.getElementById("bsKpiPopNote").textContent = sim
+    ? `LIVE SIM (${sim.runtimeMs}ms) · 2026: ${fmtCrore(meta.pop_2026)}`
+    : `2026: ${fmtCrore(meta.pop_2026)} · 2051: ${fmtCrore(meta.pop_2051_proj)}`;
+
+  const acCnt = sim ? sim.acSeats : meta.bill2026_ac_seats;
+  document.getElementById("bsKpiAc").textContent = meta.has_legislative_assembly
+    ? `${meta.current_ac_seats} → ${acCnt}`
+    : `0 MLAs (${sim ? sim.acSeats : meta.bill2026_mapped_ac_units} UT divs)`;
+  document.getElementById("bsKpiAcNote").textContent = sim
+    ? `SIM max dev ±${sim.maxAcDev}% (${sim.pctBordersChanged}% shifted)`
+    : `Intra-state AC quota: ${fmt(Math.round(report.non_esre_ac_quota))}`;
+
+  const pcCnt = sim ? sim.pcSeats : meta.bill2026_pc_seats;
+  document.getElementById("bsKpiPc").textContent = `${meta.current_pc_seats} → ${pcCnt}`;
+  document.getElementById("bsKpiPcNote").textContent = sim
+    ? `SIM max dev ±${sim.maxPcDev}% · ${sim.lockSeatQuota ? "2026 Law Locked" : `${sim.params.pcRatio} ACs/PC`}`
+    : `Intra-state PC quota: ${fmt(Math.round(report.pc_quota))}`;
+
+  document.getElementById("bsKpiDev").textContent = sim
+    ? `AC ±${sim.maxAcDev}% · PC ±${sim.maxPcDev}%`
+    : `AC ±${report.max_non_esre_ac_deviation_pct}% · PC ±${report.max_pc_deviation_pct}%`;
+
+  const rs = report.reservations_summary || {};
+  if (sim) {
+    document.getElementById("bsKpiRes").textContent = `PC: ${sim.pcSc} SC / ${sim.pcSt} ST / ${sim.pcWomen} W`;
+    document.getElementById("bsKpiResNote").textContent = `AC: ${sim.acSc} SC / ${sim.acSt} ST / ${sim.acWomen} W · Cycle ${sim.params.womenCycle}`;
+  } else {
+    document.getElementById("bsKpiRes").textContent = `PC: ${rs.pc_sc || 0} SC / ${rs.pc_st || 0} ST / ${rs.pc_women || 0} W`;
+    document.getElementById("bsKpiResNote").textContent = `AC: ${rs.ac_sc || 0} SC / ${rs.ac_st || 0} ST / ${rs.ac_women || 0} W · Adj SC PCs: ${rs.pc_adjacent_sc_pairs || 0}`;
+  }
+
+  document.getElementById("bsKpiWorth").textContent = `${w71.toFixed(2)}× → ${meta.vote_worth_2051.toFixed(2)}×`;
+  document.getElementById("bsKpiWorthNote").textContent = `2011: ${meta.vote_worth_2011.toFixed(2)}× · 2026: ${meta.vote_worth_2026.toFixed(2)}×`;
+
+  const hf = document.getElementById("billHashFooter");
+  if (hf) {
+    hf.textContent = sim
+      ? `${meta.name} LIVE SIM HASH: ${sim.simHash.slice(0, 20)}… (Frozen: ${(report.frozen_assignments_sha256 || "").slice(0, 14)}…)`
+      : report.frozen_assignments_sha256
+      ? `${meta.name} Frozen SHA-256: ${report.frozen_assignments_sha256.slice(0, 24)}…`
+      : "All 36 States & UTs Verified · Zero Manual Line-Drawing";
+  }
+}
+
+function buildBillUrl() {
+  const sp = new URLSearchParams();
+  let path = "/bill-2026";
+  if (bState.view === "state" && bState.slug) {
+    path = bState.section ? `/bill-2026/state/${bState.slug}/${bState.section}` : `/bill-2026/state/${bState.slug}`;
+    const ws = billWb ? billWb.state : { tier: "ac", compareMode: "overlay", basemap: "google_hybrid", districtFilter: "" };
+    if (ws.tier !== "ac") sp.set("tier", ws.tier);
+    if (ws.compareMode !== "overlay") sp.set("compare", ws.compareMode);
+    if (ws.basemap !== "google_hybrid") sp.set("basemap", ws.basemap);
+    if (ws.districtFilter) sp.set("district", ws.districtFilter);
+  }
+  const qs = sp.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+function syncBillUrl(mode = "replace") {
+  const url = buildBillUrl();
+  const chip = document.getElementById("billUrlChip");
+  if (chip) chip.textContent = url;
+  if (window.location.pathname + window.location.search === url) return;
+  try {
+    if (mode === "push") window.history.pushState({}, "", url);
+    else window.history.replaceState({}, "", url);
+  } catch {
+    // ignore file:// history limits
+  }
+}
+
+async function openStateView(slug, section = null) {
   stopTimelineAnimation();
+  const changedState = bState.view !== "state" || bState.slug !== slug;
   bState.view = "state";
   bState.slug = slug;
+  bState.section = section && BILL_VALID_SECTIONS.has(section) ? section : null;
+
   document.getElementById("billIndiaView").classList.add("hidden");
   document.getElementById("billStateView").classList.remove("hidden");
   document.getElementById("btnBillAllIndia").classList.add("active");
   const eqTab = document.getElementById("navEqualVoteTab");
   if (eqTab) eqTab.href = `/state/${slug}`;
+  document.querySelectorAll(".state-nav").forEach((el) => {
+    el.classList.remove("hidden");
+    el.classList.toggle("active", el.dataset.section === bState.section);
+  });
   const sel = document.getElementById("billStateSelect");
   if (sel) sel.value = slug;
 
   const meta = bState.summary.states.find((s) => s.slug === slug);
+  document.title = `${meta ? meta.name : slug} — 2026 Law Rule-Based Fair Intra-State Map`;
   document.getElementById("billCrumbState").textContent = meta ? meta.name : slug;
   document.getElementById("bsRulesStateName").textContent = meta ? meta.name : slug;
-  document.getElementById("billUrlChip").textContent = `/bill-2026/state/${slug}`;
   document.getElementById("billCompareIdealLink").href = `/state/${slug}`;
+  syncBillUrl("replace");
 
-  const [report, ac, pc, dist, esre, distRep, ens, curAc, curPc, curDist] = await Promise.all([
-    fetchJson(`/data/bill2026/${slug}/report.json`),
-    fetchJson(`/data/bill2026/${slug}/assembly.geojson`),
-    fetchJson(`/data/bill2026/${slug}/parliament.geojson`),
-    fetchJson(`/data/bill2026/${slug}/districts.geojson`),
-    fetchJson(`/data/bill2026/${slug}/esre_audit.json`),
-    fetchJson(`/data/bill2026/${slug}/district_report.json`),
-    fetchJson(`/data/bill2026/${slug}/ensemble_audit.json`),
-    fetchJson(`/data/${slug}/current_assembly.geojson`),
-    fetchJson(`/data/${slug}/current_parliament.geojson`),
-    fetchJson(`/data/${slug}/current_districts.geojson`),
-  ]);
-  bState.stateData = { report, ac, pc, dist, esre, distRep, ens, curAc, curPc, curDist, meta };
-
-  if (meta && report) {
+  if (meta) {
     const kerala = bState.summary.states.find((s) => s.slug === "kerala");
     const gapTxt = meta.pc_malapportionment_gap_2026 < 0
       ? `denied ${Math.abs(meta.pc_malapportionment_gap_2026)} Lok Sabha seats relative to its fair share of an 824-seat house`
@@ -705,266 +724,43 @@ async function openStateView(slug) {
       : `near its exact proportional share of an 824-seat house`;
     const w71 = meta.timeline?.["1971"]?.vote_worth ?? 1.0;
     document.getElementById("stateInjusticeBar").innerHTML =
-      `<strong>Inter-State Audit for ${meta.name}:</strong> Under the enacted Dec 2026 Bill (<code>Current × 1.5</code>, frozen on 1971 ratios until 2051), ` +
-      `${meta.name} gets <strong>${meta.bill2026_pc_seats} PCs</strong> (vs. <strong>${meta.equal_vote_pc_2011} PCs</strong> under our 2011 Equal-Vote benchmark and ` +
-      `<strong>${meta.equal_vote_pc_2026} PCs</strong> at 2026 population). It is ${gapTxt}. Since 1971, ${meta.name}'s population grew from ` +
+      `<strong>2026 Law Context for ${meta.name}:</strong> Under the enacted Dec 2026 Law (<code>Current × 1.5</code>, keeping 1971 state ratios until 2051), ` +
+      `${meta.name} gets <strong>${meta.bill2026_pc_seats} PCs</strong> (vs. <strong>${meta.equal_vote_pc_2011} PCs</strong> under 2011 Equal-Vote and ` +
+      `<strong>${meta.equal_vote_pc_2026} PCs</strong> at 2026 population — ${gapTxt}). Since 1971, ${meta.name}'s population grew from ` +
       `<strong>${fmtCrore(meta.pop_1971)}</strong> to <strong>${fmtCrore(meta.pop_2026)}</strong> (2026) and projected <strong>${fmtCrore(meta.pop_2051_proj)}</strong> (2051), ` +
-      `shifting its ballot weight from <strong>${w71.toFixed(2)}×</strong> (1971) → <strong>${meta.vote_worth_2026.toFixed(2)}×</strong> (2026) → <strong>${meta.vote_worth_2051.toFixed(2)}×</strong> (2051)` +
+      `shifting ballot weight from <strong>${w71.toFixed(2)}×</strong> (1971) → <strong>${meta.vote_worth_2026.toFixed(2)}×</strong> (2026) → <strong>${meta.vote_worth_2051.toFixed(2)}×</strong> (2051)` +
       `${kerala ? ` (${meta.vote_worth_vs_kerala_2026.toFixed(2)}× of Kerala in 2026: ${fmtLakh(meta.pop_per_pc_2026)}/MP vs. ${fmtLakh(kerala.pop_per_pc_2026)}/MP)` : ""}. ` +
-      `<em>The deterministic map below designs ungerrymandered governance units strictly within this enacted seat count.</em>`;
-
-    document.getElementById("bsKpiPop").textContent = `${fmtCrore(meta.pop_1971)} → ${fmtCrore(meta.pop_2011)}`;
-    document.getElementById("bsKpiPopNote").textContent = `2026: ${fmtCrore(meta.pop_2026)} · 2051: ${fmtCrore(meta.pop_2051_proj)}`;
-    document.getElementById("bsKpiAc").textContent = meta.has_legislative_assembly
-      ? `${meta.current_ac_seats} → ${meta.bill2026_ac_seats}`
-      : `0 MLAs (${meta.bill2026_mapped_ac_units} UT divs)`;
-    document.getElementById("bsKpiAcNote").textContent = `Intra-state AC quota: ${fmt(Math.round(report.non_esre_ac_quota))}`;
-    document.getElementById("bsKpiPc").textContent = `${meta.current_pc_seats} → ${meta.bill2026_pc_seats}`;
-    document.getElementById("bsKpiPcNote").textContent = `Intra-state PC quota: ${fmt(Math.round(report.pc_quota))}`;
-    document.getElementById("bsKpiDev").textContent = `AC ±${report.max_non_esre_ac_deviation_pct}% · PC ±${report.max_pc_deviation_pct}%`;
-    const rs = report.reservations_summary || {};
-    document.getElementById("bsKpiRes").textContent = `PC: ${rs.pc_sc || 0} SC / ${rs.pc_st || 0} ST / ${rs.pc_women || 0} W`;
-    document.getElementById("bsKpiResNote").textContent = `AC: ${rs.ac_sc || 0} SC / ${rs.ac_st || 0} ST / ${rs.ac_women || 0} W · Adj SC PCs: ${rs.pc_adjacent_sc_pairs || 0}`;
-    document.getElementById("bsKpiWorth").textContent = `${w71.toFixed(2)}× → ${meta.vote_worth_2051.toFixed(2)}×`;
-    document.getElementById("bsKpiWorthNote").textContent = `2011: ${meta.vote_worth_2011.toFixed(2)}× · 2026: ${meta.vote_worth_2026.toFixed(2)}×`;
-    const hf = document.getElementById("billHashFooter");
-    if (hf && report.frozen_assignments_sha256) {
-      hf.textContent = `${meta.name} Frozen SHA-256: ${report.frozen_assignments_sha256.slice(0, 24)}…`;
-    }
+      `<em>Below, deterministic open rules build ungerrymandered living-geography boundaries inside this seat count — click any seat or orange border line to see why.</em>`;
   }
 
-  renderStateMap(true);
-  renderSeatList();
-  renderStateRulesAndAudits();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function renderStateRulesAndAudits() {
-  const { report, esre, distRep, ens } = bState.stateData;
-  const rg = document.getElementById("bsRulesGrid");
-  if (rg) {
-    const cards = report?.citizen_rules || [];
-    rg.innerHTML = cards
-      .map(
-        (c) => `
-        <div class="rule-card">
-          <div class="rc-head"><span class="rc-id">${c.id}</span><span class="rc-lvl">${c.level}</span></div>
-          <div class="rc-line">${c.one_line_rule}</div>
-          <div class="rc-ben"><strong>Why it helps residents:</strong> ${c.citizen_benefit}</div>
-          <div class="rc-ben" style="margin-top:4px;color:#7dd3fc;"><strong>Anchor:</strong> ${c.constitutional_anchor}</div>
-        </div>`
-      )
-      .join("");
+  if (changedState) {
+    await billWb.loadState(slug, meta);
+  } else {
+    billWb.invalidateSize();
+    billWb.renderAll(false);
   }
 
-  const esreBody = document.getElementById("bsEsreTableBody");
-  if (esreBody) {
-    const rows = Array.isArray(esre) ? esre : [];
-    esreBody.innerHTML = rows.length
-      ? rows
-          .map(
-            (r) => `
-            <tr>
-              <td><strong>${r.region_name}</strong></td>
-              <td>${fmt(r.population)}</td>
-              <td>${r.density_per_km2}/km²</td>
-              <td>${r.worst_season_travel_minutes} min</td>
-              <td>${(r.boundary_barrier_share * 100).toFixed(0)}%</td>
-              <td>${r.certified ? '<span class="badge badge-esre">CERTIFIED ESRE</span>' : '<span class="badge badge-ok">Standard ±10%</span>'}</td>
-            </tr>`
-          )
-          .join("")
-      : `<tr><td colspan="6" class="muted">No frontier ESRE exceptions triggered; all seats meet strict ±10% parity.</td></tr>`;
+  if (bState.section) {
+    const target = document.getElementById(bState.section);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  } else if (changedState) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  const distBody = document.getElementById("bsDistTableBody");
-  if (distBody) {
-    const dr = distRep?.districts || [];
-    distBody.innerHTML = dr
-      .map(
-        (d) => `
-        <tr>
-          <td><strong>${d.district_name}</strong></td>
-          <td>${d.ac_seats}</td>
-          <td>${fmt(d.original_population)} → ${fmt(d.proposed_population)}</td>
-          <td>${(d.area_iou * 100).toFixed(1)}%</td>
-          <td>${(d.internal_perimeter_retained_share * 100).toFixed(1)}%</td>
-        </tr>`
-      )
-      .join("");
-  }
-
-  const eb = document.getElementById("bsEnsembleBox");
-  if (eb) {
-    if (ens && ens.metrics && Object.keys(ens.metrics).length) {
-      eb.innerHTML = Object.entries(ens.metrics)
-        .map(
-          ([k, m]) => `
-          <div class="metric-box">
-            <div class="ml">${k.replaceAll("_", " ")}</div>
-            <div class="mv">${m.observed} <span style="font-size:11px;color:#93a6c2;">(μ=${m.mean}, z=${m.z_score})</span></div>
-          </div>`
-        )
-        .join("");
-    } else {
-      eb.innerHTML = `<div class="metric-box"><div class="ml">Neutrality Check</div><div class="mv">Single/Exact Plan (Certified Neutral)</div></div>`;
-    }
-  }
-}
-
-function activeStateFc() {
-  if (bState.tier === "pc") return bState.stateData.pc;
-  if (bState.tier === "dist") return bState.stateData.dist;
-  return bState.stateData.ac;
-}
-
-function inspectFeature(feat) {
-  const p = feat.properties || {};
-  if (bState.layers.highlight && bState.map) bState.map.removeLayer(bState.layers.highlight);
-  bState.layers.highlight = L.geoJSON(feat, { style: { color: "#ffffff", weight: 3.5, fillOpacity: 0.15 } }).addTo(bState.map);
-
-  document.getElementById("bsInspTitle").textContent = p.display_name || p.name || p.district_name || p.id;
-  document.getElementById("bsInspSub").textContent =
-    bState.tier === "ac"
-      ? `${p.id} · District: ${p.district_name} · Nested in PC: ${p.pc_name}`
-      : bState.tier === "pc"
-      ? `${p.id} · Contains ${p.ac_count} contiguous whole ACs`
-      : `District ${p.district_code} · Area IoU: ${((p.area_iou || 1) * 100).toFixed(1)}%`;
-
-  const pop = p.population ?? p.proposed_population ?? 0;
-  const dev = p.deviation_pct !== undefined ? `${Number(p.deviation_pct) >= 0 ? "+" : ""}${Number(p.deviation_pct).toFixed(2)}%` : "—";
-  const desig = p.designation_label || (p.is_esre ? "ESRE Frontier" : "—");
-  document.getElementById("bsInspMetrics").innerHTML = `
-    <div class="metric-box"><div class="ml">Population (2011)</div><div class="mv">${fmt(pop)}</div></div>
-    <div class="metric-box"><div class="ml">Intra-State Deviation</div><div class="mv">${dev}</div></div>
-    <div class="metric-box"><div class="ml">Post-Freeze Designation</div><div class="mv">${desig}</div></div>
-    <div class="metric-box"><div class="ml">Area (km²)</div><div class="mv">${fmt(Math.round(p.area_km2 || p.proposed_area_km2 || 0))}</div></div>
-  `;
-
-  const ov = p.current_overlaps || [];
-  document.getElementById("bsInspOverlaps").innerHTML = ov.length
-    ? `<strong>Overlapping Current ECI Seats:</strong><br>` + ov.map((o) => `<span class="overlap-chip">${o.name} (${o.share_pct}%)</span>`).join("")
-    : "";
-  document.getElementById("bsInspExplain").textContent = p.explanation || "";
-}
-
-function renderStateMap(fitBounds = false) {
-  const fc = activeStateFc();
-  if (!fc) return;
-  if (!bState.map) {
-    bState.map = L.map("map", { zoomControl: true, preferCanvas: true }).setView([22.5, 80.5], 6);
-    bState.baseLayer = makeBasemap(bState.stateBasemap).addTo(bState.map);
-  }
-  for (const k of ["main", "compare", "highlight"]) {
-    if (bState.layers[k]) {
-      bState.map.removeLayer(bState.layers[k]);
-      bState.layers[k] = null;
-    }
-  }
-
-  bState.layers.main = L.geoJSON(fc, {
-    style: (feat) => {
-      const p = feat.properties || {};
-      let fill = "#38bdf8";
-      if (bState.tier === "dist") {
-        fill = hashColor(String(p.district_code || p.district_name || "d"));
-      } else if (bState.stateColorMode === "deviation") {
-        fill = devColor(p.deviation_pct, p.is_esre);
-      } else if (bState.stateColorMode === "reservation") {
-        fill = resColor(p.category, p.women_reserved);
-      } else {
-        fill = hashColor(String(p.id || p.name || "s"));
-      }
-      return { color: "#0b111b", weight: 1.3, fillColor: fill, fillOpacity: 0.48 };
-    },
-    onEachFeature: (feat, layer) => {
-      const p = feat.properties || {};
-      const title = p.display_name || p.name || p.district_name;
-      const pop = p.population ?? p.proposed_population ?? 0;
-      layer.bindTooltip(`<strong>${title}</strong><br>Pop: ${fmt(pop)}${p.designation_label ? ` · ${p.designation_label}` : ""}`, { sticky: true });
-      layer.on("click", () => inspectFeature(feat));
-    },
-  }).addTo(bState.map);
-
-  if (bState.compareMode === "overlay") {
-    const curFc = bState.tier === "pc" ? bState.stateData.curPc : bState.tier === "ac" ? bState.stateData.curAc : null;
-    if (curFc) {
-      bState.layers.compare = L.geoJSON(curFc, {
-        interactive: false,
-        style: { color: "#f43f5e", weight: 1.8, dashArray: "5,4", fillOpacity: 0 },
-      }).addTo(bState.map);
-    }
-  }
-
-  if (fitBounds) {
-    const bounds = bState.layers.main.getBounds();
-    if (bounds.isValid()) bState.map.fitBounds(bounds, { padding: [18, 18] });
-  }
-
-  const leg = document.getElementById("bsLegend");
-  if (leg) {
-    leg.innerHTML =
-      bState.stateColorMode === "reservation"
-        ? `<span class="legend-item"><span class="swatch" style="background:#0ea5e9"></span>SC Reserved</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#a855f7"></span>ST Reserved</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#ec4899"></span>General (33% Women)</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#64748b"></span>General</span>` +
-          `<span class="legend-item"><span class="swatch" style="border:2px dashed #f43f5e;background:transparent"></span>Current ECI Borders</span>`
-        : `<span class="legend-item"><span class="swatch" style="background:#16a34a"></span>Within ±3%</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#22c55e"></span>±3–6%</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#eab308"></span>±6–8.5%</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>±8.5–10%</span>` +
-          `<span class="legend-item"><span class="swatch" style="background:#f97316"></span>Certified ESRE</span>` +
-          `<span class="legend-item"><span class="swatch" style="border:2px dashed #f43f5e;background:transparent"></span>Current ECI Borders</span>`;
-  }
-}
-
-function renderSeatList() {
-  const tbody = document.getElementById("bsSeatTableBody");
-  const fc = activeStateFc();
-  if (!tbody || !fc) return;
-  const q = (document.getElementById("bsSeatSearch")?.value || "").trim().toLowerCase();
-  const feats = fc.features.filter((f) => {
-    if (!q) return true;
-    const p = f.properties || {};
-    return `${p.display_name || ""} ${p.name || ""} ${p.district_name || ""} ${p.designation_label || ""}`.toLowerCase().includes(q);
-  });
-  tbody.innerHTML = feats
-    .slice(0, 250)
-    .map((f, idx) => {
-      const p = f.properties || {};
-      const name = p.display_name || p.name || p.district_name || p.id;
-      const pop = p.population ?? p.proposed_population ?? 0;
-      const dev = p.deviation_pct !== undefined ? `${Number(p.deviation_pct) >= 0 ? "+" : ""}${Number(p.deviation_pct).toFixed(1)}%` : "—";
-      return `<tr class="clickable-row" data-idx="${idx}">
-        <td><strong>${name}</strong></td>
-        <td>${fmt(pop)}</td>
-        <td>${dev}</td>
-        <td>${p.designation_label || "—"}</td>
-      </tr>`;
-    })
-    .join("");
-  tbody.querySelectorAll("tr[data-idx]").forEach((tr) => {
-    tr.addEventListener("click", () => {
-      const feat = feats[Number(tr.dataset.idx)];
-      if (!feat) return;
-      inspectFeature(feat);
-      const b = L.geoJSON(feat).getBounds();
-      if (b.isValid()) bState.map.fitBounds(b, { padding: [40, 40], maxZoom: 11 });
-    });
-  });
 }
 
 function openIndiaView() {
   bState.view = "india";
   bState.slug = null;
+  bState.section = null;
   document.getElementById("billStateView").classList.add("hidden");
   document.getElementById("billIndiaView").classList.remove("hidden");
   document.getElementById("btnBillAllIndia").classList.add("active");
   const eqTab = document.getElementById("navEqualVoteTab");
   if (eqTab) eqTab.href = "/india";
+  document.querySelectorAll(".state-nav").forEach((el) => el.classList.add("hidden"));
   const sel = document.getElementById("billStateSelect");
   if (sel) sel.value = "__india__";
+  document.title = "Rule-Based Fair Intra-State Delimitation (2026 Law · 1971 × 1.5) — India Open Delimitation";
   renderIndiaKpis();
   renderGovMap();
   renderGovTable();
@@ -979,10 +775,11 @@ function openIndiaView() {
 }
 
 function navigateTo(path, push = true) {
+  const cleanPath = String(path || "/bill-2026").split("?")[0].replace(/\/+$/, "") || "/bill-2026";
   if (push) window.history.pushState({}, "", path);
-  const m = path.match(/^\/bill-2026\/state\/([a-z0-9_-]+)/);
+  const m = cleanPath.match(/^\/bill-2026\/state\/([a-z0-9_-]+)(?:\/([a-z0-9_-]+))?$/);
   if (m) {
-    openStateView(m[1]);
+    openStateView(m[1], m[2] || null);
   } else {
     openIndiaView();
   }
@@ -1000,6 +797,27 @@ function bindEvents() {
   document.getElementById("billStateSelect").addEventListener("change", (e) => {
     const v = e.target.value;
     navigateTo(v === "__india__" ? "/bill-2026" : `/bill-2026/state/${v}`);
+  });
+  document.querySelectorAll(".state-nav").forEach((link) => {
+    link.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (bState.view === "state" && bState.slug) {
+        navigateTo(`/bill-2026/state/${bState.slug}/${link.dataset.section}`);
+      } else {
+        navigateTo(`/bill-2026/state/uttar-pradesh/${link.dataset.section}`);
+      }
+    });
+  });
+  document.getElementById("btnCopyBillLink")?.addEventListener("click", async () => {
+    const full = window.location.href;
+    try {
+      await navigator.clipboard.writeText(full);
+      const b = document.getElementById("btnCopyBillLink");
+      b.textContent = "Copied!";
+      setTimeout(() => (b.textContent = "Copy Link"), 1400);
+    } catch {
+      window.prompt("Copy link URL:", full);
+    }
   });
 
   // Part I Governance Map controls
@@ -1057,67 +875,33 @@ function bindEvents() {
   document.getElementById("globalSearch").addEventListener("input", renderGlobalComparison);
   document.getElementById("btnDlBillCsv").addEventListener("click", downloadBillAuditCsv);
 
-  // State Workbench controls
-  document.getElementById("bsTierBtns").querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.getElementById("bsTierBtns").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      bState.tier = btn.dataset.tier;
-      renderStateMap(false);
-      renderSeatList();
-    });
-  });
-  document.getElementById("bsColorMode").addEventListener("change", (e) => {
-    bState.stateColorMode = e.target.value;
-    renderStateMap(false);
-  });
-  document.getElementById("bsCompareMode").addEventListener("change", (e) => {
-    bState.compareMode = e.target.value;
-    renderStateMap(false);
-  });
-  document.getElementById("bsBasemapSelect").addEventListener("change", (e) => {
-    bState.stateBasemap = e.target.value;
-    if (bState.map && bState.baseLayer) {
-      bState.map.removeLayer(bState.baseLayer);
-      bState.baseLayer = makeBasemap(bState.stateBasemap).addTo(bState.map);
-    }
-  });
-  document.getElementById("bsSeatSearch").addEventListener("input", renderSeatList);
-  document.getElementById("btnBsDlGeo").addEventListener("click", () => {
-    const fc = activeStateFc();
-    if (!fc) return;
-    const blob = new Blob([JSON.stringify(fc)], { type: "application/geo+json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${bState.slug}_bill2026_${bState.tier}.geojson`;
-    a.click();
-  });
-  document.getElementById("btnBsDlShp").addEventListener("click", () => {
-    const fc = activeStateFc();
-    if (!fc || !window.IODShapefile) return;
-    window.IODShapefile.downloadShapefileZip(fc, `${bState.slug}_bill2026_${bState.tier}`);
-  });
-  document.getElementById("btnBsDlBundle").addEventListener("click", () => {
-    const { ac, pc, dist, curAc, curPc, curDist, meta } = bState.stateData;
-    if (!window.IODShapefile || !ac) return;
-    const layers = [
-      { fc: dist, baseName: `${bState.slug}_bill2026_districts` },
-      { fc: ac, baseName: `${bState.slug}_bill2026_assembly_ac` },
-      { fc: pc, baseName: `${bState.slug}_bill2026_parliament_pc` },
-    ];
-    if (curDist) layers.push({ fc: curDist, baseName: `${bState.slug}_current_lgd_districts` });
-    if (curAc) layers.push({ fc: curAc, baseName: `${bState.slug}_current_eci_assembly_ac` });
-    if (curPc) layers.push({ fc: curPc, baseName: `${bState.slug}_current_eci_parliament_pc` });
-    window.IODShapefile.downloadMultiLayerShpZip(
-      layers,
-      `${bState.slug}_bill2026_full_comparison_shapefiles`,
-      `India Open Delimitation — Enacted 2026 Bill (1971 Seat Base x 1.5) Anti-Gerrymandering Bundle for ${meta?.name || bState.slug}`
-    );
-  });
   window.addEventListener("popstate", () => navigateTo(window.location.pathname, false));
 }
 
 async function init() {
+  billWb = WB.createStateWorkbench({
+    regime: "bill2026",
+    dataPrefix: "/data/bill2026",
+    mapId: "map",
+    onSyncUrl: (mode) => syncBillUrl(mode),
+    onRenderKpis: renderBillStateKpis,
+    onRenderDone: () => billDocket && billDocket.refreshDocket(),
+  });
+  billWb.bindEvents();
+
+  billDocket = WB.initCivicDocket({
+    getActiveState: () => (bState.view === "state" ? bState.slug : ""),
+    onOpenState: async (slugKey) => {
+      navigateTo(`/bill-2026/state/${slugKey}/studio`);
+    },
+    onTestRule: async (slugKey, preset) => {
+      await openStateView(slugKey, "simulate");
+      billWb.applySimPreset(preset);
+      document.getElementById("simulate")?.scrollIntoView({ behavior: "smooth" });
+      await billWb.runLiveSimulation();
+    },
+  });
+
   bindEvents();
   const [summary, statesFc] = await Promise.all([
     fetchJson("/data/bill2026/india/summary.json"),
@@ -1126,7 +910,18 @@ async function init() {
   bState.summary = summary;
   bState.statesFc = statesFc;
   populateStateDropdown();
+  billDocket.populateStates(summary?.states || []);
+  billDocket.refreshDocket();
   renderGlobalComparison();
+
+  const sp = new URLSearchParams(window.location.search || "");
+  billWb.applyQuery({
+    tier: sp.get("tier"),
+    compare: sp.get("compare"),
+    basemap: sp.get("basemap"),
+    district: sp.get("district") || "",
+  });
+
   navigateTo(window.location.pathname, false);
 }
 

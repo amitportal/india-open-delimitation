@@ -207,6 +207,8 @@
   <script defer src="/nav.js"></script>
   <script defer src="/help.js"></script>
   <script defer src="/shp-export.js"></script>
+  <script defer src="/simulator.js"></script>
+  <script defer src="/workbench-shared.js"></script>
   <script defer src="/bill-2026.js"></script>
 </head>
 <body>
@@ -222,7 +224,7 @@
       <a class="nav-tab" id="navEqualVoteTab" href="/india">Equal-Vote Maps</a>
       <a class="nav-tab nav-tab-law active" id="btnBillAllIndia" href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
       <a class="nav-tab nav-tab-guide" id="navHowItWorks" href="/how-it-works">How It Works &amp; Interactive Guide</a>
-      <a class="nav-tab" id="navPublicHearing" href="/india#docket">Public Hearing</a>
+      <a class="nav-tab" id="navPublicHearing" href="#docket">Public Hearing</a>
     </nav>
     <div class="nav-actions">
       <label class="pill-select small">
@@ -235,10 +237,16 @@
         <summary>Jump To ▾</summary>
         <div class="nav-menu">
           <div class="nav-menu-label">On This Page</div>
+          <a class="state-nav hidden" data-section="studio" href="#studio">State Boundary Map</a>
+          <a class="state-nav hidden" data-section="simulate" href="#simulate">Test Rules Live (Simulator)</a>
+          <a class="state-nav hidden" data-section="downloads" href="#downloads">Download Shapefiles &amp; Packs</a>
+          <a class="state-nav hidden" data-section="rules" href="#rules">Active State Rulebook</a>
+          <a class="state-nav hidden" data-section="audit" href="#audit">Frontier &amp; Fairness Audit</a>
           <a href="#governancePrimarySection">Rule-Based Governance Maps (Part I)</a>
           <a href="#timelineStudio">1971–2051 Representation Shift</a>
           <a href="#global-comparison">Global Status (~8× Less Rep/Person)</a>
           <a href="#methodology">How Boundaries Are Computed</a>
+          <a href="#docket">Public Hearing &amp; Ledger</a>
           <div class="nav-menu-sep"></div>
           <a href="/how-it-works#lab">What-If Geography Lab →</a>
         </div>
@@ -274,13 +282,15 @@
       <section class="hero-gov-banner" id="governancePrimarySection">
         <div class="protest-header">
           <div>
-            <div class="eyebrow" style="color:#7dd3fc;">Part I · People's Rules-Based Delimitation · No Manual Line-Drawing Permitted · Based on 1971 Seat Distribution (Current × 1.5)</div>
-            <h1 class="hero-title" style="margin-bottom:2px;">Designing Constituencies as Optimal, Indivisible Units of Governance on Land — Stopping Backroom Gerrymandering Across All 36 States &amp; UTs</h1>
+            <div class="eyebrow" style="color:#7dd3fc;">Part I · Rule-Based Fair Intra-State Delimitation · Zero Manual Line-Drawing · Under the 2026 Law (1971 Seat Base × 1.5)</div>
+            <h1 class="hero-title" style="margin-bottom:2px;">Rule-Based Fair Intra-State Maps Across All 36 States &amp; UTs — Open Geography Draws the Lines, Never Politicians</h1>
           </div>
           <div class="hero-badges">
             <span class="badge badge-ok">36 / 36 States &amp; UTs Verified</span>
             <span class="badge badge-sc">Zero Manual Line-Drawing</span>
-            <a href="#timelineStudio" class="btn-dl secondary" style="border-color:rgba(248,113,113,0.6);color:#fecaca;">↓ Part II: Watch 1971–2051 Injustice Animation &amp; Global Status</a>
+            <a href="/how-it-works" class="btn-dl secondary">▶ How It Works &amp; What-If Lab</a>
+            <a href="#docket" class="btn-dl primary" id="heroJumpHearing">Submit Local Facts ↓</a>
+            <a href="#timelineStudio" class="btn-dl secondary" style="border-color:rgba(248,113,113,0.6);color:#fecaca;">↓ Part II: 1971–2051 Shift &amp; Global Status</a>
           </div>
         </div>
         <div class="protest-grid">
@@ -306,12 +316,12 @@
       </section>
 
       <section class="kpi-strip">
-        <div class="kpi"><div class="kpi-label">Enacted Seat Quotas (Current × 1.5)</div><div class="kpi-val" id="bKpiPc">543 → 824</div><div class="kpi-note">792 States + 32 UTs · 1971 ratios frozen till 2051</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="bill2026_law">Enacted Seat Quotas (Current × 1.5)</div><div class="kpi-val" id="bKpiPc">543 → 824</div><div class="kpi-note">792 States + 32 UTs · 1971 ratios frozen till 2051</div></div>
         <div class="kpi"><div class="kpi-label">State Assemblies (Current × 1.5)</div><div class="kpi-val" id="bKpiAc">4,123 → 6,188</div><div class="kpi-note">31 Legislatures + 5 UT sub-PC divisions</div></div>
-        <div class="kpi"><div class="kpi-label">Intra-State Anti-Gerrymandering</div><div class="kpi-val" id="bKpiSolved">36 / 36 States</div><div class="kpi-note">Strict ±10.0% parity · Zero manual line-drawing</div></div>
-        <div class="kpi"><div class="kpi-label">District Continuity Preserved</div><div class="kpi-val" style="color:#86efac;">97.99% IoU</div><div class="kpi-note">GP-intact CP-SAT · Living watersheds &amp; 224k hubs</div></div>
-        <div class="kpi"><div class="kpi-label">Post-Freeze Anti-Cracking Audit</div><div class="kpi-val" id="bKpiAdjSc">0 Adj. SC PCs</div><div class="kpi-note">303 Women PCs · 2,089 Women ACs · SHA-256 sealed</div></div>
-        <div class="kpi"><div class="kpi-label">Inter-State Equality Achieved</div><div class="kpi-val" style="color:#f87171;">0.0%</div><div class="kpi-note">See Part II below for 1971–2051 Injustice Audit ↓</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="deviation">Intra-State Parity</div><div class="kpi-val" id="bKpiSolved">36 / 36 States</div><div class="kpi-note">Strict ±10.0% parity · Zero manual line-drawing</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="iou">District Continuity Preserved</div><div class="kpi-val" style="color:#86efac;">97.99% IoU</div><div class="kpi-note">GP-intact CP-SAT · Living watersheds &amp; 224k hubs</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="reservation">Post-Freeze Anti-Cracking Audit</div><div class="kpi-val" id="bKpiAdjSc">0 Adj. SC PCs</div><div class="kpi-note">303 Women PCs · 2,089 Women ACs · SHA-256 sealed</div></div>
+        <div class="kpi"><div class="kpi-label">Inter-State Equality Achieved</div><div class="kpi-val" style="color:#f87171;">0.0%</div><div class="kpi-note">See Part II below for 1971–2051 representation shift ↓</div></div>
       </section>
 
       <!-- PRIMARY INTERACTIVE MAP #1: CLICK ANY STATE FOR UNGERRYMANDERED GOVERNANCE BOUNDARIES -->
@@ -528,14 +538,15 @@
     <div id="billStateView" class="view-root hidden">
       <div class="breadcrumb-bar">
         <div class="crumb-left">
-          <a href="/bill-2026" id="billCrumbBack" class="btn-dl ghost">← Back to 36-State Governance Maps &amp; 1971–2051 Audit</a>
+          <a href="/bill-2026" id="billCrumbBack" class="btn-dl ghost">← Back to All 36 States (2026 Law · 1.5×)</a>
           <span class="crumb-sep">/</span>
           <strong id="billCrumbState">State</strong>
-          <span class="badge" style="background:rgba(56,189,248,0.18);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);">People's Rules · Current × 1.5 Anti-Gerrymandering Redraw</span>
+          <span class="badge" style="background:rgba(56,189,248,0.18);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);">Rule-Based Fair Intra-State Map · Current × 1.5</span>
         </div>
         <div class="crumb-right">
-          <a id="billCompareIdealLink" href="/state/uttar-pradesh" class="btn-dl secondary">Compare with Ideal Equal-Vote Map →</a>
+          <a id="billCompareIdealLink" href="/state/uttar-pradesh" class="btn-dl secondary">Compare with Equal-Vote Map →</a>
           <span class="url-chip" id="billUrlChip">/bill-2026/state/uttar-pradesh</span>
+          <button type="button" class="btn-dl" id="btnCopyBillLink">Copy Link</button>
         </div>
       </div>
 
@@ -545,112 +556,324 @@
         <div class="kpi"><div class="kpi-label">Census 1971 → 2011 → 2051 Pop</div><div class="kpi-val" id="bsKpiPop">—</div><div class="kpi-note" id="bsKpiPopNote">Exact 2011 sum conserved across all tiers</div></div>
         <div class="kpi"><div class="kpi-label">Assembly Seats (Current × 1.5)</div><div class="kpi-val" id="bsKpiAc">—</div><div class="kpi-note" id="bsKpiAcNote">—</div></div>
         <div class="kpi"><div class="kpi-label">Parliament Seats (Current × 1.5)</div><div class="kpi-val" id="bsKpiPc">—</div><div class="kpi-note" id="bsKpiPcNote">—</div></div>
-        <div class="kpi"><div class="kpi-label">Intra-State Max Deviation</div><div class="kpi-val" id="bsKpiDev">—</div><div class="kpi-note" id="bsKpiDevNote">Strict ±10% intra-state parity enforced</div></div>
-        <div class="kpi"><div class="kpi-label">Post-Freeze Reservations</div><div class="kpi-val" id="bsKpiRes">—</div><div class="kpi-note" id="bsKpiResNote">SC / ST / 33% Women · 0 Adj. SC PCs</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="deviation">Intra-State Max Deviation</div><div class="kpi-val" id="bsKpiDev">—</div><div class="kpi-note" id="bsKpiDevNote">Strict ±10% intra-state parity enforced</div></div>
+        <div class="kpi"><div class="kpi-label" data-help="reservation">Post-Freeze Reservations</div><div class="kpi-val" id="bsKpiRes">—</div><div class="kpi-note" id="bsKpiResNote">SC / ST / 33% Women · 0 Adj. SC PCs</div></div>
         <div class="kpi"><div class="kpi-label">Vote Worth Trajectory (1971→2051)</div><div class="kpi-val" id="bsKpiWorth">—</div><div class="kpi-note" id="bsKpiWorthNote">—</div></div>
       </section>
 
-      <section class="studio-grid">
+      <!-- Live Simulation Active Banner -->
+      <div id="simActiveBanner" class="sim-active-banner hidden">
+        <div>
+          <strong>⚡ LIVE RULE SIMULATION ACTIVE</strong> — <span id="simActiveSummary"></span>
+        </div>
+        <div class="sim-active-actions">
+          <button type="button" class="btn-dl primary" id="btnDlSimShpTop">Download Simulated Map (.shp.zip)</button>
+          <button type="button" class="btn-dl secondary" id="btnResetFrozenTop">↺ Return to Verified Plan</button>
+        </div>
+      </div>
+
+      <section id="studio" class="studio-grid">
         <div class="map-panel">
           <div class="toolbar">
-            <div class="btn-group" id="bsTierBtns">
+            <div class="btn-group" id="tierButtons">
               <button type="button" data-tier="ac" class="active">Assembly (+50%)</button>
               <button type="button" data-tier="pc">Parliament (+50%)</button>
-              <button type="button" data-tier="dist">Districts</button>
+              <button type="button" data-tier="district">Districts</button>
             </div>
-            <label class="pill-select small">
-              <span>Color</span>
-              <select id="bsColorMode">
-                <option value="deviation" selected>Intra-State Parity (±10%)</option>
-                <option value="reservation">Post-Freeze SC/ST/Women</option>
-                <option value="distinct">Distinct Seat Colors</option>
-              </select>
-            </label>
-            <label class="pill-select small">
-              <span>Compare Current ECI</span>
-              <select id="bsCompareMode">
+            <span class="help-anchor" data-help="tier"></span>
+
+            <label class="pill-select small" id="compareWrap">
+              <span data-help="compare_mode">Compare</span>
+              <select id="compareMode">
                 <option value="overlay" selected>Overlay Current Borders</option>
-                <option value="off">Proposed Only</option>
+                <option value="swipe">Swipe Split (Current | Proposed)</option>
+                <option value="proposed">Proposed Only</option>
+                <option value="current">Current Official Only</option>
               </select>
             </label>
+
             <label class="pill-select small">
               <span>Basemap</span>
-              <select id="bsBasemapSelect">
-                <option value="google_hybrid" selected>Google Hybrid (Default)</option>
-                <option value="esri_dark">Esri Dark Gray Canvas</option>
-                <option value="esri_light">Esri Light Gray Canvas</option>
+              <select id="basemapSelect">
+                <option value="google_hybrid" selected>Google Hybrid (Satellite + Labels)</option>
                 <option value="google_roadmap">Google Roadmap</option>
-                <option value="esri_topo">Esri World Topo</option>
+                <option value="google_satellite">Google Satellite</option>
+                <option value="google_terrain">Google Terrain</option>
+                <option value="esri_dark">Esri Dark Gray Canvas</option>
+                <option value="esri_dark_nolabels">Esri Dark Canvas (No Labels)</option>
+                <option value="esri_light">Esri Light Gray Canvas</option>
+                <option value="opentopomap">OpenTopoMap (Contours)</option>
                 <option value="osm">OpenStreetMap</option>
+                <option value="esri_topo">Esri World Topo</option>
+                <option value="esri_hillshade">Esri World Hillshade</option>
+                <option value="bhuvan_nuis">ISRO Bhuvan (WMS)</option>
               </select>
             </label>
-            <button type="button" class="btn-dl primary" id="btnBsDlBundle">All 6 Comparison Layers (.zip)</button>
-            <button type="button" class="btn-dl" id="btnBsDlShp">Active Shapefile (.shp.zip)</button>
-            <button type="button" class="btn-dl secondary" id="btnBsDlGeo">GeoJSON</button>
+
+            <label class="pill-select small" id="colorWrap">
+              <span data-help="color_by">Color By</span>
+              <select id="colorMode">
+                <option value="deviation" selected>Intra-State Parity (±10%)</option>
+                <option value="reservation">Reservations (ST / SC / Women)</option>
+                <option value="district">District Continuity</option>
+              </select>
+            </label>
           </div>
+
+          <div class="toolbar sub-toolbar">
+            <label class="toggle"><input type="checkbox" id="chkGoogleLabels"> Place Labels on Top</label>
+            <label class="toggle" data-help="why_lines"><input type="checkbox" id="chkBoundaries" checked> "Why This Boundary?" Lines</label>
+            <label class="toggle" data-help="rivers_layer"><input type="checkbox" id="chkRivers"> Rivers &amp; Watersheds</label>
+            <label class="toggle" data-help="forests_layer"><input type="checkbox" id="chkForests"> Protected Wildlife Areas</label>
+            <label class="toggle"><input type="checkbox" id="chkHollow"> Outlines Only</label>
+            <label class="range-inline">
+              <span>Fill</span>
+              <input type="range" id="fillOpacity" min="0" max="85" value="36">
+              <span id="fillOpacityVal">36%</span>
+            </label>
+            <label class="pill-select small">
+              <span>Blend</span>
+              <select id="blendMode">
+                <option value="normal" selected>Normal</option>
+                <option value="screen">Screen</option>
+                <option value="multiply">Multiply</option>
+              </select>
+            </label>
+          </div>
+
           <div class="map-stage">
             <div id="map"></div>
+            <div id="swipeHud" class="swipe-hud hidden">
+              <div class="swipe-pill left">Current Official Borders</div>
+              <div class="swipe-pill right">2026 Law Rule-Based Map</div>
+              <div id="swipeLine" class="swipe-line"></div>
+              <input type="range" id="swipeSlider" class="swipe-slider" min="5" max="95" value="50" aria-label="Swipe between Current and Proposed boundaries">
+            </div>
           </div>
-          <div class="map-legend" id="bsLegend"></div>
+
+          <div class="map-legend" id="mapLegend"></div>
         </div>
 
         <aside class="inspector-panel">
-          <div class="card">
-            <div class="eyebrow">Selected Constituency Inspector (Click Any Polygon on Map)</div>
-            <h2 id="bsInspTitle">Click any constituency to inspect</h2>
-            <p class="muted" id="bsInspSub">Inspect exact population, intra-state parity deviation, post-freeze SC/ST/Women's designation, current ECI overlaps, and counterfactual boundary explanation.</p>
-            <div class="metric-grid" id="bsInspMetrics"></div>
-            <div class="overlap-box" id="bsInspOverlaps"></div>
-            <div class="muted" id="bsInspExplain" style="margin-top:10px;line-height:1.55;"></div>
+          <div class="card" id="inspectorCard">
+            <div class="eyebrow">Click Any Constituency, District, or Orange Boundary Line</div>
+            <h2 id="inspTitle">Inspect &amp; Question Any Border</h2>
+            <p id="inspBody" class="muted">
+              Satellite imagery and place labels let residents verify their own villages, roads, rivers, and towns directly on the map.
+              Click any seat to inspect intra-state parity, current ECI overlaps, land use, and Shapefile downloads—or click any <strong>orange boundary line</strong> to read why the rulebook placed the border there instead of moving a neighbouring village across it.
+            </p>
+            <div id="inspMetrics" class="metric-grid"></div>
+            <div id="inspOverlaps" class="overlap-box"></div>
+            <div id="inspActions" class="insp-actions"></div>
+            <div id="inspLulc" class="lulc-bars"></div>
           </div>
+
           <div class="card">
-            <div class="eyebrow">Search Constituencies in This State</div>
+            <div class="eyebrow">Find Your Constituency or District</div>
             <div class="search-row">
-              <input type="search" id="bsSeatSearch" placeholder="Find seat name, district, or SC/ST/Women status...">
+              <input type="search" id="seatSearch" placeholder="Search town, constituency, district, or SC/ST/Women...">
+              <select id="districtFilter" aria-label="Filter by District">
+                <option value="">All Districts</option>
+              </select>
             </div>
-            <div class="table-wrap" style="max-height:290px;">
+            <div class="table-wrap">
               <table class="seat-table">
                 <thead>
-                  <tr><th>Seat</th><th>Pop.</th><th>Dev%</th><th>Status</th></tr>
+                  <tr><th>Constituency / District</th><th>Pop.</th><th>Equality / Continuity</th><th>Category</th></tr>
                 </thead>
-                <tbody id="bsSeatTableBody"></tbody>
+                <tbody id="seatTableBody"></tbody>
               </table>
             </div>
           </div>
         </aside>
       </section>
 
+      <!-- ==================== LIVE RULE SIMULATOR (#simulate) ==================== -->
+      <section id="simulate" class="section-block card sim-studio">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Deliberate Behind a Veil of Ignorance · Test Universal Rules Under the 2026 Law</div>
+            <h2>Live Democratic Rule Simulator</h2>
+            <p class="muted" style="margin-bottom:0;">
+              Even when the 2026 Law locks a state's seat count to <code>Current × 1.5</code>, citizens can debate <strong>universal rules</strong> for how lines are drawn inside the state. Adjust equality margins, panchayat/river weights, or Women's rotation cycle below and recompute boundaries live in your browser.
+            </p>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="btn-dl ghost preset-btn" data-preset="default">Constitutional Default</button>
+            <button type="button" class="btn-dl ghost preset-btn" data-preset="tight_parity">Tighter Equality (±5%)</button>
+            <button type="button" class="btn-dl ghost preset-btn" data-preset="barriers_first">Rivers &amp; Hills First</button>
+            <button type="button" class="btn-dl ghost preset-btn" data-preset="expanded_no_esre">No Frontier Exemptions</button>
+          </div>
+        </div>
+
+        <div class="howto-strip" aria-label="How to use the simulator">
+          <span><span class="step-n">1</span>Change a universal rule below</span>
+          <span><span class="step-n">2</span>Press <b>Recompute Boundaries Live</b></span>
+          <span><span class="step-n">3</span>Compare colours &amp; border shifts</span>
+          <span><span class="step-n">4</span><b>Return to Verified Plan</b> to undo</span>
+          <a href="/how-it-works#lab">Want to see one school, canal or migration change instead? Try the What-If Lab →</a>
+        </div>
+
+        <div class="sim-grid">
+          <div class="sim-group">
+            <div class="dl-title">1. Seat Quota Lock, Parity &amp; Rotation</div>
+            <label class="toggle" style="margin-bottom:6px;">
+              <input type="checkbox" id="simLockQuota" checked>
+              <strong data-help="bill2026_law">Lock 2026 Law Seat Count (Current × 1.5)</strong>
+            </label>
+            <p class="muted" id="simLockQuotaNote" style="font-size:11.8px;margin:0 0 8px;">Locked to 2026 Law seat count. Uncheck to test Equal-Vote seat quotas instead.</p>
+            <label class="sim-field">
+              <span data-help="ac_target">Assembly Target Population (when unlocked): <strong id="simAcTargetVal">2,00,000</strong></span>
+              <input type="range" id="simAcTarget" min="120000" max="300000" step="10000" value="200000" disabled>
+            </label>
+            <label class="sim-field">
+              <span data-help="pc_ratio">Assembly Seats per Parliament Seat (when unlocked)</span>
+              <select id="simPcRatio" disabled>
+                <option value="4">4 ACs per PC</option>
+                <option value="5" selected>5 ACs per PC (Default)</option>
+                <option value="6">6 ACs per PC</option>
+              </select>
+            </label>
+            <label class="sim-field">
+              <span data-help="deviation">Max Intra-State Deviation: <strong id="simMaxDevVal">±10%</strong></span>
+              <input type="range" id="simMaxDev" min="5" max="15" step="1" value="10">
+            </label>
+            <label class="sim-field">
+              <span data-help="women_rotation">Women's One-Third Reservation Rotation</span>
+              <select id="simWomenCycle">
+                <option value="1" selected>Election Cycle 1 (First 1/3 Rotation)</option>
+                <option value="2">Election Cycle 2 (Second 1/3 Rotation)</option>
+                <option value="3">Election Cycle 3 (Final 1/3 Rotation)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sim-group">
+            <div class="dl-title">2. Governance Priorities (Applied Uniformly)</div>
+            <label class="sim-field">
+              <span data-help="w_pop">Population Equality Weight: <strong id="wPopVal">40</strong></span>
+              <input type="range" id="wPop" min="10" max="80" value="40">
+            </label>
+            <label class="sim-field">
+              <span data-help="w_gp">Keep Panchayats &amp; Talukas Whole: <strong id="wGpVal">25</strong></span>
+              <input type="range" id="wGp" min="0" max="50" value="25">
+            </label>
+            <label class="sim-field">
+              <span data-help="w_bar">Follow Rivers, Ridges &amp; Forests: <strong id="wBarVal">20</strong></span>
+              <input type="range" id="wBar" min="0" max="50" value="20">
+            </label>
+            <label class="sim-field">
+              <span data-help="w_coh">Shared Canals, Roads &amp; Civic Life: <strong id="wCohVal">15</strong></span>
+              <input type="range" id="wCoh" min="0" max="40" value="15">
+            </label>
+          </div>
+
+          <div class="sim-group">
+            <div class="dl-title">3. Remote &amp; Sparse Frontier Protection</div>
+            <label class="sim-field">
+              <span data-help="esre">Remote-Region Exception Policy</span>
+              <select id="simEsreMode">
+                <option value="standard" selected>Objective Physical Proof (4-Metric Gate)</option>
+                <option value="strict">Stricter Frontier Proof (Density ≤15, Travel ≥210m)</option>
+                <option value="off">Disabled (Strict ±10% Equality Everywhere)</option>
+              </select>
+            </label>
+            <label class="sim-field">
+              <span data-help="esre_density">Max Population Density: <strong id="simEsreDensVal">25 /km²</strong></span>
+              <input type="range" id="simEsreDens" min="10" max="60" step="5" value="25">
+            </label>
+            <label class="sim-field">
+              <span data-help="esre_travel">Min Worst-Season Travel Time: <strong id="simEsreTravVal">180 min</strong></span>
+              <input type="range" id="simEsreTrav" min="120" max="240" step="15" value="180">
+            </label>
+            <label class="sim-field">
+              <span data-help="esre_barrier">Min Natural Barrier Share: <strong id="simEsreBarVal">70%</strong></span>
+              <input type="range" id="simEsreBar" min="40" max="90" step="5" value="70">
+            </label>
+          </div>
+        </div>
+
+        <div class="sim-actions-bar">
+          <button type="button" class="btn-primary" id="btnRunSimulation">▶ Recompute Boundaries Live</button>
+          <button type="button" class="btn-dl" id="btnDlSimShp" disabled>Download Simulated Map (.shp.zip)</button>
+          <button type="button" class="btn-dl secondary" id="btnResetFrozen" disabled>↺ Return to Verified Plan</button>
+          <span id="simRunStatus" class="status-pill muted">Ready — runs deterministically inside your browser.</span>
+        </div>
+
+        <div id="simDiffMetrics" class="metric-grid sim-diff-grid hidden"></div>
+        <div class="sim-banner" id="simBanner">
+          Adjust any rule above and click "Recompute Boundaries Live" to see its statewide impact immediately.
+        </div>
+      </section>
+
+      <!-- ==================== DOWNLOAD HUB (#downloads) ==================== -->
+      <section id="downloads" class="section-block card download-hub">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Open Public Data · Standard GIS Shapefiles &amp; GeoJSON</div>
+            <h2>Download 2026 Law Boundary Maps &amp; Compare With Current Constituencies</h2>
+            <p class="muted" style="margin-bottom:0;">
+              Every layer is freely downloadable in standard ESRI Shapefile (<code>.shp.zip</code>) and GeoJSON formats with cryptographic provenance metadata. Full 36-state replication datapacks are archived on <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener">Harvard Dataverse (<code>doi:10.7910/DVN/2ONWIA</code>)</a>.
+            </p>
+          </div>
+        </div>
+        <div class="download-grid">
+          <div class="dl-card">
+            <div class="dl-title">1. Full State Layers (2026 Law Rule-Based vs. Current)</div>
+            <div class="dl-btn-row">
+              <button type="button" class="btn-dl primary" data-dl="state_bundle">All 6 Comparison Layers (.zip)</button>
+              <button type="button" class="btn-dl" data-dl="prop_ac">Proposed Assemblies (.shp.zip)</button>
+              <button type="button" class="btn-dl" data-dl="prop_pc">Proposed Parliament (.shp.zip)</button>
+              <button type="button" class="btn-dl" data-dl="prop_dist">Proposed Districts (.shp.zip)</button>
+              <button type="button" class="btn-dl secondary" data-dl="cur_ac">Current ECI Assemblies (.shp.zip)</button>
+              <button type="button" class="btn-dl secondary" data-dl="cur_pc">Current ECI Parliament (.shp.zip)</button>
+              <button type="button" class="btn-dl secondary" data-dl="cur_dist">Current Districts (.shp.zip)</button>
+              <button type="button" class="btn-dl ghost" data-dl="active_geojson">Active Map Layer (.geojson)</button>
+            </div>
+          </div>
+          <div class="dl-card">
+            <div class="dl-title">2. District Comparison Pack</div>
+            <p class="muted" style="font-size:12px;">Select any district to download its Proposed vs. Current boundaries together with every nested Assembly constituency inside it.</p>
+            <div class="dl-district-row">
+              <select id="dlDistrictSelect"></select>
+              <button type="button" class="btn-dl primary" id="btnDlDistrict">Download District Pack (.shp.zip)</button>
+              <button type="button" class="btn-dl" id="btnZoomDistrict">Zoom on Map</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Per-State Constitutional Rulebook & Impartiality Audit -->
-      <section class="section-block" id="bsRulesSection" style="margin-top:16px;">
+      <section class="section-block" id="rules" style="margin-top:16px;">
         <div class="section-head">
           <div>
             <div class="eyebrow">State Constitutional Rulebook · Enacted Current × 1.5 Anti-Gerrymandering Mode</div>
             <h2>Active Boundary Rules &amp; Safeguards Applied in <span id="bsRulesStateName">This State</span></h2>
           </div>
         </div>
-        <div class="rules-grid" id="bsRulesGrid"></div>
+        <div class="rules-grid" id="rulesGrid"></div>
       </section>
 
-      <section class="section-block two-col" id="bsAuditSection" style="margin-top:14px;">
+      <section class="section-block two-col" id="audit" style="margin-top:14px;">
         <div class="card">
           <div class="eyebrow">Objective 4-Metric Frontier Proof · Blocking Pocket-District Abuse</div>
-          <h2>Remote Sparse-Region (ESRE) Audit</h2>
+          <h2 data-help="esre">Remote Sparse-Region (ESRE) Audit</h2>
           <p class="muted" style="font-size:12.5px;">An under-populated frontier district receives an exception only when all four physical proofs pass simultaneously (density ≤ 25/km², worst-season travel ≥ 180 min, natural barrier ≥ 70%, outvoted risk ≥ 65%).</p>
           <div class="table-wrap tall">
             <table class="audit-table">
-              <thead><tr><th>District</th><th>Pop.</th><th>Density</th><th>Worst Travel</th><th>Barrier</th><th>Decision</th></tr></thead>
-              <tbody id="bsEsreTableBody"></tbody>
+              <thead><tr><th>District</th><th>Pop.</th><th data-help="esre_density">Density</th><th data-help="esre_travel">Worst Travel</th><th data-help="esre_barrier">Barrier</th><th>Decision</th></tr></thead>
+              <tbody id="esreTableBody"></tbody>
             </table>
           </div>
         </div>
         <div class="card">
           <div class="eyebrow">Geographic Continuity &amp; Neutral Ensemble Impartiality Verification</div>
-          <h2>District Overlap (IoU) &amp; Neutral Ensemble Audit</h2>
-          <div id="bsEnsembleBox" class="ensemble-grid"></div>
+          <h2 data-help="recom">District Overlap (IoU) &amp; Neutral Ensemble Audit</h2>
+          <div id="ensembleBox" class="ensemble-grid"></div>
           <div class="table-wrap tall">
             <table class="audit-table">
-              <thead><tr><th>District</th><th>Seats</th><th>Current → Proposed Pop</th><th>Area Overlap</th><th>Border Retained</th></tr></thead>
-              <tbody id="bsDistTableBody"></tbody>
+              <thead><tr><th>District</th><th>Seats</th><th>Current → Proposed Pop</th><th data-help="iou">Area Overlap</th><th data-help="border_retained">Border Retained</th></tr></thead>
+              <tbody id="distTableBody"></tbody>
             </table>
           </div>
         </div>
@@ -809,6 +1032,112 @@ uv run python scripts/enrich_bill2026_temporal_and_global.py</div>
             <a href="https://huggingface.co/datasets/amitportal/india-delimitation-discourse-dataset" target="_blank" rel="noopener">Hansard &amp; 1971–2051 Dataset (Hugging Face)</a> ·
             <a href="https://huggingface.co/amitportal/india-delimitation-discourse-classifier" target="_blank" rel="noopener">Distilled CIIS Classifier (Hugging Face)</a>
           </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OPEN MULTILINGUAL PUBLIC HEARING PORTAL (SHARED WITH MAIN PORTAL) ==================== -->
+    <section id="docket" class="section-block two-col civic-hearing-section" style="margin-top:18px;">
+      <div class="card">
+        <div class="eyebrow">Open Multilingual Public Hearing · Powered by Open Small Language Model</div>
+        <h2>Submit a Grievance, Local Fact, Question, or Rule Proposal in Your Language</h2>
+        <p class="muted">
+          Write freely in <strong>Hindi, Tamil, Bengali, Marathi, Telugu, Kannada, Malayalam, Gujarati, Odia, Punjabi, Assamese, Urdu, or English</strong>.
+          Our open civic language model parses your submission into structured local evidence, universal rule feedback, or a boundary question—while our <strong>Constitutional Anti-Rigging Firewall</strong> blocks partisan, incumbent, majoritarian, or vote-bank manipulation and deduplicates coordinated floods.
+        </p>
+
+        <details class="hearing-guide" id="hearingGuide">
+          <summary><span>💬 What can I say here, what gets blocked, and how are duplicates counted?</span><span class="hg-open">Show guide</span></summary>
+          <div class="hg-grid">
+            <div class="hg-card ok">
+              <div class="hg-title">✅ Local facts about the land (changes the map's inputs)</div>
+              <ul>
+                <li><b>Bridge</b> — “A new all-weather bridge over the Kosi links Supaul and … since March.”</li>
+                <li><b>Ferry</b> — “A government ferry runs all year between … ghat and … jetty.”</li>
+                <li><b>Seasonal closure</b> — “The road to … is shut by landslides from July to October.”</li>
+                <li><b>Shared canal / grazing land</b> — “These 6 villages take water from the same canal.”</li>
+                <li><b>Shared hospital, school or mandi</b> — “Villagers of … go to the CHC and mandi at …, not …”</li>
+                <li><b>Split panchayat / enclave</b> — “Our GP's villages are shown in two different blocks.”</li>
+              </ul>
+            </div>
+            <div class="hg-card">
+              <div class="hg-title">📜 Rule ideas &amp; ❓ questions</div>
+              <ul>
+                <li><b>Rule ideas</b> apply to <em>every</em> village in the state, e.g. “Use ±5% instead of ±10%” or “Give monsoon travel time more weight in hill districts.” Test them right away in the simulator above.</li>
+                <li><b>Questions</b>, e.g. “Why is our town in a different seat from our block?” get an explanation of the rule that decided it.</li>
+              </ul>
+            </div>
+            <div class="hg-card no">
+              <div class="hg-title">⛔ Always blocked</div>
+              <ul>
+                <li>Asking to help or hurt a party, MLA, MP, candidate or “vote bank”.</li>
+                <li>Asking to group or split people by religion or non-statutory caste.</li>
+                <li>Asking to move one locality into a named seat without a universal rule.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="hg-merge">
+            <span class="hg-key" data-help="fact_key">type of fact · state · place(s)</span>
+            <span><strong>Two opinions count as ONE record</strong> whenever they produce the same key — even in different languages, and even if sent 1,000 times. They stay separate when the <em>type</em>, <em>state</em> or <em>place</em> differs. Tip: write the official town/village/district name in English letters in the Place box.</span>
+            <a href="/how-it-works#hearing">Full guide &amp; “same or different?” tester →</a>
+          </div>
+        </details>
+
+        <div class="sample-chips" id="civicSampleChips" aria-label="Example multilingual citizen submissions">
+          <button type="button" class="chip-btn" data-sample="hi_bridge">हिन्दी · Bridge Fact</button>
+          <button type="button" class="chip-btn" data-sample="ta_hospital">தமிழ் · Hospital/School</button>
+          <button type="button" class="chip-btn" data-sample="bn_ferry">বাংলা · Year-Round Ferry</button>
+          <button type="button" class="chip-btn" data-sample="ml_rule">മലയാളം · Rule Proposal</button>
+          <button type="button" class="chip-btn" data-sample="en_query">English · Why This Border?</button>
+          <button type="button" class="chip-btn danger" data-sample="rigging_test">🛡️ Test Anti-Rigging Firewall</button>
+        </div>
+
+        <form id="civicHearingForm" class="docket-form">
+          <label><span data-help="hearing_message">Your Grievance, Local Observation, Question, or Rule Feedback (Any Indian Language or English)</span>
+            <textarea id="civicMessage" rows="3" placeholder="Example: Our village and the neighbouring block now share a permanent river bridge and daily government hospital, or: Tighten population equality to ±5% statewide..." required></textarea>
+          </label>
+          <div class="form-row">
+            <label><span data-help="hearing_state">State / UT (Optional — auto-detected if mentioned)</span>
+              <select id="civicStateSelect">
+                <option value="">Auto-detect from message</option>
+              </select>
+            </label>
+            <label><span data-help="hearing_locality">Village, Town, District, or Constituency (Recommended — English letters)</span>
+              <input type="text" id="civicLocality" placeholder="e.g., Supaul, Palani, Chamoli, Kuttanad">
+            </label>
+          </div>
+          <label><span data-help="hearing_link">Public Reference Link (Optional — news report, PWD/NHAI notice, government portal)</span>
+            <input type="url" id="civicSourceUrl" placeholder="https://...">
+          </label>
+          <div class="form-actions">
+            <button type="button" class="btn-dl" id="btnPreviewCivic" title="See how your text is understood and whether it would merge with an existing record — nothing is saved">👁 Preview (not submitted)</button>
+            <button type="submit" class="btn-primary" id="btnSubmitCivic">Parse &amp; Submit to Public Hearing</button>
+            <span id="docketStatus" class="status-pill"></span>
+          </div>
+        </form>
+
+        <div id="civicParseResult" class="parse-result hidden"></div>
+
+        <div class="hf-links-bar">
+          <span>Open Data, Civic AI &amp; Audit Trail:</span>
+          <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener">Harvard Dataverse Replication Archive</a>
+          <span>·</span>
+          <a href="https://huggingface.co/amitportal/india-delimitation-civic-slm" target="_blank" rel="noopener">Hugging Face SLM (0.5B)</a>
+          <span>·</span>
+          <a href="https://huggingface.co/datasets/amitportal/india-delimitation-civic-dataset" target="_blank" rel="noopener">13-Language Dataset</a>
+          <span>·</span>
+          <a href="https://huggingface.co/datasets/amitportal/india-delimitation-public-docket" target="_blank" rel="noopener">Public Hearing Ledger</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Transparent, Tamper-Evident Public Record · Zero Secret Deletions</div>
+        <h2>Live Public Hearing Ledger</h2>
+        <p class="muted" style="margin-bottom:10px;">
+          Every screened submission is logged openly with its language, matched geography, constitutional classification, and cryptographic receipt. Duplicate coordinated filings are merged into a single factual record so mobs and party machines cannot overwhelm honest local voices. Records below are grouped by their <span data-help="fact_key">merge key</span>.
+        </p>
+        <div id="docketList" class="docket-list">
+          <p class="muted">Loading public hearing ledger...</p>
         </div>
       </div>
     </section>

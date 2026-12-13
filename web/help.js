@@ -200,6 +200,16 @@
     status_verified: { t: "Verified fact", d: "Accepted with a public reference link; ready to be checked against official records." },
     status_queued: { t: "Queued for verification", d: "Accepted, but needs a public source before it can affect any calculation." },
     status_dedup: { t: "Merged duplicate", d: "Same merge key as an earlier submission, so it adds no extra weight — one fact counts once." },
+    bill2026_law: {
+      t: "2026 Law (1971 Seat Base × 1.5)",
+      d: "Locks each state's total Parliament and Assembly seat count to 1.5× its current (1971-based) allocation until 2051. Even inside that fixed seat count, open public rules prevent backroom gerrymandering inside every state.",
+      more: "/bill-2026",
+    },
+    tessera: {
+      t: "TESSERA 10m open earth observation",
+      d: "Public CC0 satellite embeddings capturing how land is actually lived on and worked at 10-metre resolution — 500m living-condition rings and 2km work/crop/water rings — making future boundaries even richer without ever seeing votes or party data.",
+      more: `${HIW}#future-data`,
+    },
   };
 
   /* ------------------------------------------------------------------ */
@@ -280,10 +290,66 @@
       },
     ],
     hiw: [
-      { t: "Start here", s: ["Read “The starting point” for the 8 steps from villages to seats."] },
+      { t: "Start here", s: ["Watch the 8-chapter visual walkthrough at the top, or jump straight to the 8-step pipeline."] },
       { t: "Try the Bond Calculator", s: ["Tick what two neighbouring villages share, and see how likely they are to stay together."] },
-      { t: "Run a What-If", s: ["Pick a scenario in the lab; compare “What must change” with “Full re-run”."] },
+      { t: "Run a What-If", s: ["Pick a scenario in the organic village lab; compare “What must change” with “Full re-run”."] },
       { t: "Prepare a Public Hearing submission", s: ["Use the checklist and the “Same or different?” checker before you submit."] },
+    ],
+    bill_india: [
+      {
+        t: "Inspect your state's fair intra-state map",
+        s: [
+          "Click any state on the Part I map (or pick it from the State menu at the top).",
+          "Even inside the 2026 law's fixed Current × 1.5 seat count, every boundary is drawn strictly by open public rules — zero manual line-drawing.",
+          "Inside a state you can click any orange “Why This Boundary?” line, swipe against today's borders, test rules live, or download Shapefiles.",
+        ],
+      },
+      {
+        t: "Understand the 1971–2051 representation shift (Part II)",
+        s: [
+          "Scroll to Part II and press Play on the 1971 → 2051 timeline to see how keeping 1971 state ratios shifts vote weights over 80 years.",
+          "Compare India's representation per MP against 16 peer democracies directly below.",
+        ],
+      },
+      {
+        t: "Compare with Equal-Vote Maps or submit local facts",
+        s: [
+          "Use the top tab bar to switch cleanly between Equal-Vote Maps and 2026 Law: Fair Intra-State Maps.",
+          "Scroll to Public Hearing at the bottom to report a local bridge, ferry, canal, or rule suggestion in any Indian language.",
+        ],
+        link: [`${HIW}#hearing`, "Public Hearing guide"],
+      },
+    ],
+    bill_state: [
+      {
+        t: "Ask “why is this boundary here?”",
+        s: [
+          "Keep “Why This Boundary?” lines switched on and click any orange line on the map.",
+          "Read which geographic or administrative rule placed the line there and how much worse the score (ΔJ) gets if neighbouring villages are swapped.",
+        ],
+        link: [`${HIW}#who`, "How bonds and barriers decide"],
+      },
+      {
+        t: "Compare with today's seats & with the Equal-Vote ideal",
+        s: [
+          "Use Compare → Swipe Split to drag between today's official ECI boundaries and the rule-based 2026 Law map.",
+          "Click “Compare with Equal-Vote Map” in the top bar to see the same state without the 1971 seat freeze.",
+        ],
+      },
+      {
+        t: "Test rules live under the 2026 Law seat count",
+        s: [
+          "Scroll to Live Democratic Rule Simulator.",
+          "Leave “Lock 2026 Law Seat Count” checked to test tighter parity (±5%) or stronger river/panchayat weights inside the enacted seat count — or uncheck it to compare Equal-Vote quotas.",
+        ],
+      },
+      {
+        t: "Submit a local fact in your language",
+        s: [
+          "Scroll to Public Hearing at the bottom, write in any of 13 Indian languages or English, and press Preview before submitting.",
+        ],
+        link: [`${HIW}#hearing`, "What you can say & how duplicates merge"],
+      },
     ],
   };
 
@@ -303,6 +369,20 @@
       { sel: "#seatSearch", t: "Search", b: "Find your village, town, constituency or district." },
       { sel: "#simulate", t: "Test rules live", b: "Change universal rules and recompute the whole state in your browser." },
       { sel: "#docket", t: "Public Hearing", b: "Report a bridge, ferry, closure or shared facility; ask a question; propose a rule." },
+    ],
+    bill_india: [
+      { sel: "#billStateSelect", t: "Choose your state", b: "Open any of the 36 states and UTs to inspect rule-based intra-state maps under the 2026 law." },
+      { sel: "#govMap", t: "Fair intra-state governance maps", b: "Click any state to inspect its boundaries, click orange “Why This Boundary?” lines, and download Shapefiles." },
+      { sel: "#timelineStudio", t: "1971–2051 timeline", b: "Watch how holding 1971 state seat shares constant changes vote weights over 80 years." },
+      { sel: "#docket", t: "Public Hearing", b: "Submit local bridges, ferries, canals, or rule proposals in any Indian language." },
+    ],
+    bill_state: [
+      { sel: "#tierButtons", t: "Pick a layer", b: "Switch between 2026 Law Assembly (+50%), Parliament (+50%), and District maps." },
+      { sel: "#compareMode", t: "Overlay or swipe", b: "Compare today's official ECI borders side by side with the rule-based proposal." },
+      { sel: "#map", t: "Inspect seats & orange lines", b: "Click any constituency to see overlaps & land use, or click an orange line to ask why the boundary sits there." },
+      { sel: "#inspectorCard", t: "Inspector & downloads", b: "See population equality, current seat overlaps, land-use bars, and Shapefile downloads." },
+      { sel: "#simulate", t: "Test rules live", b: "Test tighter parity or stronger barrier/panchayat weights locked to the 2026 Law seat count." },
+      { sel: "#docket", t: "Public Hearing", b: "Report verified local facts or rule ideas in any of 13 Indian languages or English." },
     ],
   };
 
@@ -478,6 +558,10 @@
         /* fall through */
       }
     }
+    const billStateView = document.getElementById("billStateView");
+    if (billStateView) {
+      return { key: !billStateView.classList.contains("hidden") ? "bill_state" : "bill_india" };
+    }
     const stateView = document.getElementById("stateView");
     const key = stateView && !stateView.classList.contains("hidden") ? "state" : "india";
     return { key };
@@ -512,13 +596,14 @@
           <dl class="help-gloss" id="iodHelpGloss"></dl>
         </div>
         <div data-help-pane="learn" class="hidden">
+          <a class="help-learn-card" href="${HIW}#constituencyTheatre"><strong>Interactive Visual Walkthrough (8 Chapters)</strong><span>Animated proof of what makes a fair constituency, using real state maps.</span></a>
           <a class="help-learn-card" href="${HIW}#start"><strong>The starting point</strong><span>8 steps from villages to seats, in plain language.</span></a>
           <a class="help-learn-card" href="${HIW}#inputs"><strong>What goes in — and what never does</strong><span>Every input, what it decides, and the data firewall.</span></a>
           <a class="help-learn-card" href="${HIW}#who"><strong>Who ends up in the same constituency?</strong><span>Bonds, barriers and the Bond Calculator.</span></a>
           <a class="help-learn-card" href="${HIW}#districts"><strong>Seats, districts &amp; markets</strong><span>How district lines and seat counts shape ACs.</span></a>
-          <a class="help-learn-card" href="${HIW}#lab"><strong>What-If Lab</strong><span>Move a school, build a canal, let families migrate — and see what changes.</span></a>
+          <a class="help-learn-card" href="${HIW}#lab"><strong>What-If Geography Lab</strong><span>Move a school, build a canal, let families migrate — and see what changes.</span></a>
+          <a class="help-learn-card" href="${HIW}#future-data"><strong>Why rules aren't random &amp; TESSERA 10m</strong><span>How open satellite &amp; civic data makes constituencies even richer.</span></a>
           <a class="help-learn-card" href="${HIW}#hearing"><strong>Public Hearing guide</strong><span>What you can say, what is blocked, how duplicates are merged.</span></a>
-          <a class="help-learn-card" href="/what-is-a-constituency"><strong>Visual Guide (8 acts)</strong><span>An animated story of what a constituency is.</span></a>
         </div>
       </div>
       <div class="help-drawer-foot" id="iodHelpFoot"></div>`;

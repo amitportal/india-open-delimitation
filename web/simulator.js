@@ -423,8 +423,13 @@
       wBarrier: Number(rawParams.wBarrier ?? 20),
       wCohesion: Number(rawParams.wCohesion ?? 15),
       womenCycle: Number(rawParams.womenCycle || 1),
+      lockSeatQuota: Boolean(rawParams.lockSeatQuota),
+      fixedPcSeats: Number(rawParams.fixedPcSeats || 0),
+      fixedTotalAcSeats: Number(rawParams.fixedTotalAcSeats || 0),
       isPc: false,
     };
+    const baseAcSeats = Number(rawParams.baseAcSeats || simGraph.baseline_ac_seats);
+    const basePcSeats = Number(rawParams.basePcSeats || simGraph.baseline_pc_seats);
 
     const blocks = simGraph.blocks;
     const n = blocks.length;
@@ -481,8 +486,12 @@
     const minTrav = params.esreMode === "strict" ? params.esreMinTravel * 1.25 : params.esreMinTravel;
     const minBar = params.esreMode === "strict" ? Math.min(0.95, params.esreMinBarrier + 0.1) : params.esreMinBarrier;
 
+    const totalPop = simGraph.population;
+    const isLockedQuota = params.lockSeatQuota && params.fixedPcSeats > 0 && params.fixedTotalAcSeats > 0;
+    const effectiveAcTarget = isLockedQuota ? totalPop / Math.max(1, params.fixedTotalAcSeats) : params.acTarget;
+
     for (const d of simGraph.esre_districts || []) {
-      const lowQuota = (1.0 - tol) * params.acTarget;
+      const lowQuota = (1.0 - tol) * effectiveAcTarget;
       const domRisk = Math.max(0, 1.0 - d.pop / Math.max(1, lowQuota));
       const pass =
         params.esreMode !== "off" &&
@@ -510,16 +519,23 @@
       }
     }
 
-    const totalPop = simGraph.population;
     const parityPop = parityNodes.reduce((a, i) => a + popArr[i], 0);
     const pcTarget = params.acTarget * params.pcRatio;
-    const kPc = Math.max(1, Math.round(totalPop / pcTarget));
-    const candAc = kPc * params.pcRatio;
-    let kParityAc =
-      Math.abs(parityPop / candAc - params.acTarget) / params.acTarget <= 0.06
-        ? candAc
-        : Math.max(1, Math.round(parityPop / params.acTarget));
-    kParityAc = Math.min(kParityAc, Math.max(1, parityNodes.length));
+    let kPc;
+    let desiredParityAc;
+    if (isLockedQuota) {
+      kPc = Math.max(1, Math.round(params.fixedPcSeats));
+      desiredParityAc = Math.max(1, Math.round(params.fixedTotalAcSeats) - esreGroups.size);
+    } else {
+      kPc = Math.max(1, Math.round(totalPop / pcTarget));
+      const candAc = kPc * params.pcRatio;
+      desiredParityAc =
+        Math.abs(parityPop / candAc - params.acTarget) / params.acTarget <= 0.06
+          ? candAc
+          : Math.max(1, Math.round(parityPop / params.acTarget));
+    }
+    const coarseBlockCapped = desiredParityAc > Math.max(1, parityNodes.length);
+    const kParityAc = Math.min(desiredParityAc, Math.max(1, parityNodes.length));
     const acQuota = parityPop / Math.max(1, kParityAc);
     const loAc = Math.floor(acQuota * (1.0 - tol));
     const hiAc = Math.ceil(acQuota * (1.0 + tol));
@@ -776,8 +792,11 @@
         simHash: simSha,
         acSeats: acObjs.length,
         pcSeats: pcObjs.length,
-        baseAcSeats: simGraph.baseline_ac_seats,
-        basePcSeats: simGraph.baseline_pc_seats,
+        baseAcSeats,
+        basePcSeats,
+        requestedAcSeats: desiredParityAc + esreGroups.size,
+        coarseBlockCapped,
+        lockSeatQuota: isLockedQuota,
         maxAcDev: Number(maxAcDev.toFixed(2)),
         maxPcDev: Number(maxPcDev.toFixed(2)),
         esreCount: esreCertified.size,
