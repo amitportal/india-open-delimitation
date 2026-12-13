@@ -2559,12 +2559,25 @@
     bindResizeAndVisibility();
 
     // Parse optional deep-link query (?chapter=1..8 or legacy ?act=1..8 & state=<slug>)
+    // Default to Chapter 6 (real verified state Assembly map & market hubs) so visitors scrolling past
+    // the introductory 3D valley story immediately see real state boundaries assembling live.
     const params = new URLSearchParams(window.location.search);
     const chParam = Number(params.get("chapter") || params.get("act"));
     if (chParam >= 1 && chParam <= ACTS.length) {
       app.actIndex = chParam - 1;
+    } else {
+      app.actIndex = 5;
     }
     const stateParam = (params.get("state") || "").trim().toLowerCase();
+
+    // Sync seamlessly when a visitor clicks "Watch this state build live ↓" inside #citizen-lab Chapter 8
+    window.addEventListener("iod:select-state", (ev) => {
+      const slug = ev && ev.detail && ev.detail.slug;
+      if (!slug) return;
+      selectState(slug, true);
+      if ([1, 2, 3].includes(app.actIndex)) goToAct(5, 0);
+      else goToAct(app.actIndex, 0);
+    });
 
     syncActMeta();
     syncPlayButton();

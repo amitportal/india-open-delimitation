@@ -326,45 +326,53 @@
     .civic-terrain-stage {
       position: relative;
       width: 100%;
-      height: 390px;
-      background: radial-gradient(circle at 50% 35%, #0c172a 0%, #040812 100%);
+      height: 410px;
+      background: linear-gradient(180deg, #10253b 0%, #0b192b 100%);
       overflow: hidden;
     }
-    @media (max-width: 680px) { .civic-terrain-stage { height: 310px; } }
+    @media (max-width: 680px) { .civic-terrain-stage { height: 320px; } }
     .civic-terrain-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .civic-overlay-canvas {
+      position: relative;
+      z-index: 2;
       display: block;
       width: 100%;
       height: 100%;
       cursor: grab;
       touch-action: none;
     }
-    .civic-terrain-canvas:active { cursor: grabbing; }
-    .civic-terrain-labels {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
+    .civic-overlay-canvas:active { cursor: grabbing; }
+    .clc-theory-details {
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 10px 14px;
     }
-    .civic-pin-lbl {
-      position: absolute;
-      transform: translate(-50%, -100%);
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10px;
-      font-weight: 700;
-      white-space: nowrap;
-      border: 1px solid rgba(148, 163, 184, 0.4);
-      background: rgba(5, 10, 20, 0.86);
-      color: #f1f5f9;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-      pointer-events: auto;
+    .clc-theory-details > summary {
       cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: #dbe6f5;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .civic-pin-lbl.hub { border-color: rgba(244, 196, 48, 0.72); color: #fef08a; }
-    .civic-pin-lbl.saddle { border-color: rgba(167, 139, 250, 0.75); color: #ddd6fe; }
-    .civic-pin-lbl.barrier { border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
-    .civic-pin-lbl.warn { border-color: rgba(248, 113, 113, 0.85); background: rgba(69, 10, 10, 0.9); color: #fecaca; }
+    .clc-theory-details > summary::after {
+      content: "▾";
+      color: var(--cyan);
+      font-size: 12px;
+    }
+    .clc-theory-details[open] > summary::after { content: "▴"; }
     .civic-terrain-legend {
       display: flex;
       flex-wrap: wrap;
@@ -602,7 +610,6 @@
   <script defer src="/help.js"></script>
   <script defer src="/what-is-a-constituency.js"></script>
   <script defer src="/whatif-engine.js"></script>
-  <script defer src="/vendor/three.min.js"></script>
   <script defer src="/how-it-works.js"></script>
 </head>
 <body class="hiw-page">
@@ -628,13 +635,12 @@
           <a href="#citizen-lab">★ The 8-chapter story</a>
           <div class="nav-menu-sep"></div>
           <div class="nav-menu-label">Go deeper</div>
-          <a href="#what-is-constituency">1. What Is a Constituency &amp; Link Costs?</a>
-          <a href="#constituencyTheatre">1b. Live 36-State Visual Walkthrough</a>
-          <a href="#start">2. From Villages to Seats (8 Steps)</a>
-          <a href="#inputs">3. What Goes In &amp; Data Firewall</a>
-          <a href="#who">4. Bonds, Barriers &amp; Seat Math</a>
-          <a href="#lab">5. Interactive What-If Lab</a>
-          <a href="#moving">6. When People Move</a>
+          <a href="#what-is-constituency">1. Optimal Size &amp; 3 Valleys</a>
+          <a href="#constituencyTheatre">2. Live 36-State Map Builder</a>
+          <a href="#start">3. From Villages to Seats (8 Steps)</a>
+          <a href="#inputs">4. What Goes In &amp; Data Firewall</a>
+          <a href="#who">5. Bonds, Barriers &amp; Seat Math</a>
+          <a href="#lab">6. Interactive What-If Lab &amp; Migration</a>
           <a href="#future-data">7. Why Rules Work &amp; TESSERA 10m</a>
           <a href="#hearing">8. Public Hearing &amp; IT-Cell Defense</a>
         </div>
@@ -670,23 +676,19 @@
         </p>
         <div class="hero-badges">
           <a class="btn-dl primary" href="#citizen-lab">▶ Start the 8-chapter story</a>
-          <button type="button" class="btn-dl secondary" id="btnHeroPlay">▶ Real-map walkthrough (all 36 States &amp; UTs)</button>
-          <button type="button" class="btn-dl secondary" id="btnCopyShareLink">🔗 Copy Link to This Chapter</button>
-          <a class="btn-dl ghost" href="#what-is-constituency">1 · What Is a Constituency? ↓</a>
+          <button type="button" class="btn-dl secondary" id="btnHeroPlay">🇮🇳 Watch any of 36 States build live</button>
+          <a class="btn-dl secondary" href="#lab">🧪 80-Village What-If Lab</a>
           <button type="button" class="btn-dl ghost" data-start-tour="hiw">🧭 1-Min Page Tour</button>
-          <a class="btn-dl ghost" href="/india">Open Equal-Vote Maps →</a>
-          <a class="btn-dl ghost" href="/bill-2026">Open 2026 Law Maps →</a>
         </div>
       </div>
       <nav class="hiw-toc" aria-label="On this page">
-        <a href="#citizen-lab"><span>★</span>The 8-chapter story</a>
-        <a href="#what-is-constituency"><span>1</span>What Is a Constituency?</a>
-        <a href="#constituencyTheatre"><span>1b</span>36-State Walkthrough</a>
-        <a href="#start"><span>2</span>8-Step Pipeline</a>
-        <a href="#inputs"><span>3</span>Inputs &amp; Firewall</a>
-        <a href="#who"><span>4</span>Bonds &amp; Seat Math</a>
-        <a href="#lab"><span>5</span>What-If Lab</a>
-        <a href="#moving"><span>6</span>When People Move</a>
+        <a href="#citizen-lab"><span>★</span>8-Chapter Story</a>
+        <a href="#what-is-constituency"><span>1</span>Optimal Size (3 Valleys)</a>
+        <a href="#constituencyTheatre"><span>2</span>36-State Map Builder</a>
+        <a href="#start"><span>3</span>8-Step Pipeline</a>
+        <a href="#inputs"><span>4</span>Inputs &amp; Firewall</a>
+        <a href="#who"><span>5</span>Bonds &amp; Seat Math</a>
+        <a href="#lab"><span>6</span>What-If Lab</a>
         <a href="#future-data"><span>7</span>Open Data &amp; TESSERA</a>
         <a href="#hearing"><span>8</span>Public Hearing &amp; Defense</a>
       </nav>
@@ -750,42 +752,40 @@
     </section>
 
     <div id="go-deeper" class="cl-go-deeper">
-      <h2>Go deeper: the full method on real maps</h2>
-      <p>Explore the 3D civic link-cost landscape, switch across all 36 States &amp; Union Territories in the real-map walkthrough, test the What-If Geography Lab, and inspect the Public Hearing defense below.</p>
+      <h2>Go deeper: from one valley to all 36 States &amp; Union Territories</h2>
+      <p>See why three surrounding valleys settle at one optimal seat size, watch any of India's 36 States build its real verified maps live, test the 80-village What-If Lab, and inspect how the Public Hearing neutralises coordinated bot campaigns.</p>
     </div>
 
-    <!-- ============ 1. FIRST — WHAT IS A CONSTITUENCY & CIVIC LINK COSTS? ============ -->
-    <section id="what-is-constituency" class="section-block card hiw-section" aria-label="What is a constituency and why governing units emerge from human ecology">
-      <div class="eyebrow">1 · First — What Is a Constituency? · Why Governing Units Emerge From Human Ecology</div>
-      <h2>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting <span data-help="civic_link_cost"></span></h2>
+    <!-- ============ 1. THREE NEIGHBOURING VALLEYS & OPTIMAL CONSTITUENCY SIZE ============ -->
+    <section id="what-is-constituency" class="section-block card hiw-section" aria-label="Why constituency size has an optimum across three neighbouring valleys">
+      <div class="eyebrow">1 · Going Deeper · Three Neighbouring Valleys &amp; Optimal Size</div>
+      <h2>Why not draw tiny seats — or merge whole regions into one giant seat? <span data-help="civic_link_cost"></span></h2>
       <p class="muted" style="max-width:1050px;">
-        Before looking at algorithms or numbers, ask a simpler question: <strong>why is there an optimum size and natural shape for a constituency — rather than tiny sliced boxes or one giant super-seat?</strong>
-        Explore the <strong>3D three-valley landscape</strong> below and sweep past the optimum to see how <em>both</em> arbitrary slicing and over-merging across gorges push <strong>civic link costs</strong> sharply up, while surrounding neighbourhoods must settle border saddles together rather than stopping at a selfish local minimum.
+        The two-village story above showed why a shared market and bridge pull neighbours together. In a real state, surrounding valleys contest border panchayats at the same time: slice too small and daily canals and hospital roads drown in red tape; let one town grab a border saddle and the neighbouring valley breaks; merge across an unbridged gorge and smaller communities get stranded hours away and outvoted.
       </p>
 
       <div class="civic-link-box" id="civicLinkBox">
         <div class="civic-link-grid">
           <div class="civic-terrain-wrap">
             <div class="civic-terrain-bar">
-              <div class="civic-cam-group" id="civicCameraBtns" role="group" aria-label="3D terrain camera angle">
-                <button type="button" class="sb-pill active" data-cam-view="oblique">🏔️ 3D Relief</button>
-                <button type="button" class="sb-pill" data-cam-view="top">🗺️ Top-Down Basins</button>
-                <button type="button" class="sb-pill" data-cam-view="gorge">🌊 Saddle &amp; Gorge</button>
+              <div class="civic-cam-group" id="civicCameraBtns" role="group" aria-label="3D diorama camera angle">
+                <button type="button" class="sb-pill active" data-cam-view="oblique">View in 3D</button>
+                <button type="button" class="sb-pill" data-cam-view="top">View from above</button>
+                <button type="button" class="sb-pill" data-cam-view="gorge">Focus on saddle &amp; gorge</button>
               </div>
-              <span class="civic-terrain-hint">Drag to tilt/rotate 3D terrain · Hover pins</span>
+              <span class="civic-terrain-hint">Illustrative 3-valley diorama · Drag to rotate</span>
             </div>
             <div class="civic-terrain-stage">
-              <canvas id="civicTerrainCanvas" class="civic-terrain-canvas" aria-label="Interactive 3D Three.js topographic terrain of three neighbouring valleys contesting constituency boundaries"></canvas>
-              <div id="civicTerrainLabels" class="civic-terrain-labels" aria-hidden="true"></div>
+              <canvas id="civicTerrainCanvas" class="civic-terrain-canvas" aria-hidden="true"></canvas>
+              <canvas id="civicOverlayCanvas" class="civic-overlay-canvas" aria-label="Three neighbouring valleys showing Pashchim Mandi, Saddle villages, Sangam Bazar, Unbridged River Gorge, and Purva Plateau Mandi"></canvas>
               <div class="stage-tooltip hidden" id="civicTerrainTooltip" role="status" aria-live="polite"></div>
             </div>
             <div class="civic-terrain-legend">
-              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#38bdf8;"></span>West Canal Basin</span>
-              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#4ade80;"></span>Central Confluence</span>
-              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#f59e0b;"></span>East Gorge Plateau</span>
-              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#22d3ee;"></span>Contour Canals &amp; Roads</span>
-              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#f87171;"></span>Severed Link</span>
-              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#a78bfa;"></span>Cross-Gorge Overload</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#38bdf8;"></span>West Canal Valley (Pashchim)</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#68e4c4;"></span>Central Confluence (Sangam)</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#ffd06d;"></span>East Plateau (Purva)</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#ff8064;"></span>Boundary / Cut Link</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#c3a1ff;"></span>Cross-Gorge Overload</span>
             </div>
           </div>
 
@@ -793,27 +793,27 @@
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <div>
-                  <div class="eyebrow" style="color:var(--cyan);margin:0;">Multi-Neighbourhood Equilibrium · Coase &amp; Hidalgo</div>
-                  <div style="font-size:14.8px;font-weight:800;color:#fff;margin:2px 0 6px;">Sweep Scale &amp; Boundaries Past the Optimum <span data-help="civic_link_cost"></span></div>
+                  <div class="eyebrow" style="color:var(--cyan);margin:0;">Multi-Valley Trade-Off</div>
+                  <div style="font-size:14.8px;font-weight:800;color:#fff;margin:2px 0 6px;">Try 5 ways to group the three valleys <span data-help="civic_link_cost"></span></div>
                 </div>
-                <button type="button" class="ctrl-btn primary" id="btnCivicLinkSweep" style="height:28px;font-size:11.2px;">▶ Sweep Full Curve</button>
+                <button type="button" class="ctrl-btn primary" id="btnCivicLinkSweep" style="height:28px;font-size:11.2px;">▶ Play sweep</button>
               </div>
               <div class="clc-preset-row" id="civicLinkPresets">
-                <button type="button" class="sb-pill danger" data-clc-preset="8">1 · Sliced Cuts (82%)</button>
-                <button type="button" class="sb-pill gold" data-clc-preset="30">2 · Greedy Local Min (39%)</button>
-                <button type="button" class="sb-pill active" data-clc-preset="56">3 · 3-Valley Optimum ★ (14%)</button>
-                <button type="button" class="sb-pill gold" data-clc-preset="80">4 · Cross-Gorge Grab (49% ↑)</button>
-                <button type="button" class="sb-pill danger" data-clc-preset="100">5 · Mega-Seat Overload (76% ↑↑)</button>
+                <button type="button" class="sb-pill danger" data-clc-preset="8">1 · Too sliced (82%)</button>
+                <button type="button" class="sb-pill gold" data-clc-preset="30">2 · Selfish grab (39% trap)</button>
+                <button type="button" class="sb-pill active" data-clc-preset="56">3 · Three valleys ★ (14%)</button>
+                <button type="button" class="sb-pill gold" data-clc-preset="80">4 · Across gorge (49% ↑)</button>
+                <button type="button" class="sb-pill danger" data-clc-preset="100">5 · One giant seat (76% ↑↑)</button>
               </div>
               <div class="sb-range-row" style="margin-top:8px;">
                 <div class="sb-range-meta">
-                  <span>Boundary Regime &amp; Constituency Scale</span>
+                  <span>Grouping choice across the 3 valleys</span>
                   <strong id="civicLinkSliderVal">56% · Joint 3-Valley Optimum ★</strong>
                 </div>
-                <input type="range" id="civicLinkSlider" min="0" max="100" value="56" aria-label="Sweep from sliced micro-cuts through local minimum and global optimum to over-merged mega-constituency">
+                <input type="range" id="civicLinkSlider" min="0" max="100" value="56" aria-label="Sweep from too sliced through selfish grab and three-valley optimum to one giant seat">
               </div>
               <div class="civic-curve-box">
-                <svg id="civicLinkSvg" class="civic-link-svg" viewBox="0 0 460 156" role="img" aria-label="Civic Link Cost optimization curve showing local minimum, global optimum, and rising cost when pushing past the optimum"></svg>
+                <svg id="civicLinkSvg" class="civic-link-svg" viewBox="0 0 460 156" role="img" aria-label="Civic Link Cost optimization curve showing local minimum trap, global optimum, and rising overload when merged too big"></svg>
               </div>
             </div>
             <div id="civicLinkReadout" aria-live="polite"></div>
@@ -821,48 +821,51 @@
         </div>
       </div>
 
-      <div class="essay-grid" id="companionEssay">
-        <article class="essay-card">
-          <div class="eyebrow">From Walking-Distance Circles to Multi-Valley Equilibrium</div>
-          <h3>Why Chosen Size Is an Optimum — Too Sliced Breeds Red Tape, Too Big Crushes Local Voice</h3>
-          <p>
-            <em>Constituency</em> comes from the Latin <em>constituere</em> (<em>con-</em> "together" + <em>statuere</em> "to stand, to establish")—a body of people standing together to build a shared life. Long before ballots or maps, human ecology shaped primary circles within walking distance where face-to-face tacit knowledge (Michael Polanyi; <strong>César Hidalgo's</strong> <span data-help="personbytes"><em>personbytes</em></span>) makes local coordination natural and direct.
-          </p>
-          <p>
-            When borders slice across shared canals, markets, or clinics, <strong>external red-tape friction</strong> spikes (<strong>Ronald Coase</strong>). Yet a single town optimizing only itself traps neighbours in a selfish local minimum, and merging distinct valleys across unbridged gorges drives <strong>internal overload &amp; voice dilution</strong> right back up. Open rules solve all neighbouring seats jointly at the true ecological minimum, then nest them cleanly tier by tier.
-          </p>
-          <div class="jump-acts-row">
-            <button type="button" class="sb-pill" data-jump-act="0">▶ Chapter 1: Cryptographic Trust</button>
-            <button type="button" class="sb-pill" data-jump-act="1">▶ Chapter 2: Civic Link Cost</button>
-            <button type="button" class="sb-pill" data-jump-act="2">▶ Chapter 3: Carrying Capacity</button>
-          </div>
-        </article>
+      <details class="clc-theory-details" id="companionEssay">
+        <summary>Why this U-curve happens: Ronald Coase's coordination costs, César Hidalgo's carrying capacity &amp; open rules behind a veil of ignorance</summary>
+        <div class="essay-grid" style="margin-top:12px;">
+          <article class="essay-card">
+            <div class="eyebrow">Human Ecology &amp; Carrying Capacity</div>
+            <h3>External Red Tape vs. Internal Overload</h3>
+            <p>
+              <em>Constituency</em> comes from the Latin <em>constituere</em> (<em>con-</em> "together" + <em>statuere</em> "to stand")—neighbours standing together to govern shared life. Within walking distance, face-to-face tacit knowledge (Michael Polanyi; <strong>César Hidalgo's</strong> <span data-help="personbytes"><em>personbytes</em></span>) keeps coordination direct.
+            </p>
+            <p>
+              When lines slice across shared canals, markets, or clinics, <strong>external red-tape friction</strong> spikes (<strong>Ronald Coase</strong>). Yet a single town optimizing only itself traps neighbours in a selfish local minimum, and merging across an unbridged gorge drives <strong>internal overload &amp; voice dilution</strong> right back up. Open rules solve all surrounding seats jointly at the bottom of the curve.
+            </p>
+            <div class="jump-acts-row">
+              <button type="button" class="sb-pill" data-jump-act="0">▶ Cryptographic Trust</button>
+              <button type="button" class="sb-pill" data-jump-act="1">▶ Civic Link Cost</button>
+              <button type="button" class="sb-pill" data-jump-act="2">▶ Carrying Capacity</button>
+            </div>
+          </article>
 
-        <article class="essay-card">
-          <div class="eyebrow">Disarming Capture Without Secret Rooms</div>
-          <h3>Open Rules Behind a Veil of Ignorance — Neither Politicians Nor Bots Can Rig Them</h3>
-          <p>
-            Inside a predefined state superstructure, contenders face a standing-army dilemma: even peaceful players race to game borders lest rivals shrink them first. Armies without guns—paid operatives and online bots—try to inflate civic link costs artificially by turning shared valleys into manufactured fears.
-          </p>
-          <p>
-            <strong>Open delimitation</strong> disarms that trap the way open cryptography creates trust among strangers: citizens debate <strong>universal public rules</strong> (never hand-drawn lines), a strict <span data-help="firewall"><strong>data firewall</strong></span> blocks votes and manufactured hatreds while collapsing coordinated floods into single verifiable physical facts, and deterministic open-source code lets anyone reproduce the exact same map.
-          </p>
-          <div class="jump-acts-row">
-            <button type="button" class="sb-pill" data-jump-act="3">▶ Chapter 4: Anti-Troll Firewall</button>
-            <button type="button" class="sb-pill" data-jump-act="4">▶ Chapter 5: 4-Gate Isolation</button>
-            <button type="button" class="sb-pill" data-jump-act="6">▶ Chapter 7: Post-Freeze Seal</button>
-            <button type="button" class="sb-pill" data-jump-act="7">▶ Chapter 8: All 36 States</button>
-          </div>
-        </article>
-      </div>
+          <article class="essay-card">
+            <div class="eyebrow">Disarming Capture Without Secret Rooms</div>
+            <h3>Universal Public Rules Behind a Veil of Ignorance</h3>
+            <p>
+              Inside closed rooms, even peaceful contenders race to game borders lest rivals shrink them first—while paid operatives and bots try to flood public consultations with manufactured grievances.
+            </p>
+            <p>
+              <strong>Open delimitation</strong> replaces discretion with verifiable rules: citizens debate <strong>universal public rules</strong>, a strict <span data-help="firewall"><strong>data firewall</strong></span> blocks votes, parties, religion, and non-statutory caste while collapsing coordinated floods into unique verifiable facts, and deterministic open-source code lets anyone reproduce the exact same map.
+            </p>
+            <div class="jump-acts-row">
+              <button type="button" class="sb-pill" data-jump-act="3">▶ Anti-Troll Firewall</button>
+              <button type="button" class="sb-pill" data-jump-act="4">▶ 4-Gate Isolation</button>
+              <button type="button" class="sb-pill" data-jump-act="6">▶ Post-Freeze Seal</button>
+              <button type="button" class="sb-pill" data-jump-act="7">▶ All 36 States</button>
+            </div>
+          </article>
+        </div>
+      </details>
     </section>
 
-    <!-- ============ 1b. INTERACTIVE 8-CHAPTER VISUAL WALKTHROUGH ============ -->
-    <section class="theatre-shell" id="constituencyTheatre" aria-label="Interactive 8-chapter visual walkthrough">
+    <!-- ============ 2. LIVE 36-STATE REAL-MAP BUILDER ============ -->
+    <section class="theatre-shell" id="constituencyTheatre" aria-label="Live 36-state real-map boundary builder">
       <div class="theatre-head">
         <div class="theatre-head-left">
-          <div class="eyebrow" style="margin-bottom:2px;color:var(--cyan);">1b · Live 36-State Visual Walkthrough · Switch States on the Right to Watch Real Boundaries Build Live <span data-help="live_state_morph"></span></div>
-          <h2 id="stageTitle">India Open Delimitation — From Open Public Rules to Verifiable Maps</h2>
+          <div class="eyebrow" style="margin-bottom:2px;color:var(--cyan);">2 · Watch Any State's Real Map Assemble Live · All 36 States &amp; UTs <span data-help="live_state_morph"></span></div>
+          <h2 id="stageTitle">Real Verified State Maps — Switch States on the Right to Watch Boundaries Build Live</h2>
           <span class="theatre-head-sub" id="stageSubtitle">Loading all 36 States &amp; Union Territories verified datasets…</span>
         </div>
         <div class="state-digest-chip" id="activeStateBadge" data-help="freeze">Himachal Pradesh · SHA-256 loading…</div>
@@ -904,6 +907,7 @@
               <span style="display:inline-flex;align-items:center;gap:3px;" data-help="chapter_hold"><button type="button" class="ctrl-btn" id="btnHoldChapter" aria-pressed="false">📌 Hold</button></span>
               <input type="range" class="scrubber" id="actScrubber" min="0" max="100" value="0" aria-label="Chapter progress scrubber">
               <button type="button" class="ctrl-btn" id="btnSpeed" aria-label="Playback speed">1× Speed</button>
+              <button type="button" class="ctrl-btn" id="btnCopyShareLink" title="Copy direct link to this state and stage">🔗 Share</button>
               <span class="kbd-hint">Keys (when in view): Space · ←/→ · 1–8</span>
             </div>
             <div class="chapter-wait-cue" id="chapterWaitCue" aria-live="polite"></div>
@@ -982,18 +986,18 @@
       </div>
     </section>
 
-    <!-- ============ 2. STARTING POINT (8-STEP PIPELINE) ============ -->
+    <!-- ============ 3. STARTING POINT (8-STEP PIPELINE) ============ -->
     <section id="start" class="section-block card hiw-section">
-      <div class="eyebrow">2 · The starting point</div>
+      <div class="eyebrow">3 · The starting point</div>
       <h2>From villages to seats in 8 deterministic steps</h2>
       <p class="muted">Click any step to read what happens, what decides it, and what citizens can change through public deliberation.</p>
       <div class="pipe-steps" id="pipeSteps" role="tablist" aria-label="Pipeline steps"></div>
       <div class="pipe-detail" id="pipeDetail" role="tabpanel" aria-live="polite"></div>
     </section>
 
-    <!-- ============ 3. INPUTS & FIREWALL ============ -->
+    <!-- ============ 4. INPUTS & FIREWALL ============ -->
     <section id="inputs" class="section-block card hiw-section">
-      <div class="eyebrow">3 · What goes in — and what never does</div>
+      <div class="eyebrow">4 · What goes in — and what never does</div>
       <h2>The software only sees land, people-counts, administration and public services</h2>
       <div class="inputs-3col">
         <div class="in-col ok">
@@ -1050,9 +1054,9 @@
       <p class="hiw-note"><b>“Must”</b> rules can never be broken. <b>“Prefer”</b> rules are traded against each other using the published weights in <code>spec/rules-india-v1.yaml</code>; the map with the lowest total <span data-help="objective_j">score J</span> that obeys every “must” wins.</p>
     </section>
 
-    <!-- ============ 4. WHO ENDS UP TOGETHER & SEATS/DISTRICTS/MARKETS ============ -->
+    <!-- ============ 5. WHO ENDS UP TOGETHER & SEATS/DISTRICTS/MARKETS ============ -->
     <section id="who" class="section-block card hiw-section">
-      <div class="eyebrow">4 · Who ends up in the same constituency?</div>
+      <div class="eyebrow">5 · Who ends up in the same constituency?</div>
       <h2>Every pair of neighbouring villages has a bond and maybe a barrier</h2>
       <div class="who-explain">
         <div>
@@ -1124,7 +1128,7 @@
     </section>
 
     <section id="districts" class="section-block card hiw-section">
-      <div class="eyebrow">4b · Seats, districts &amp; markets</div>
+      <div class="eyebrow">5b · Seats, districts &amp; markets</div>
       <h2>How a district line, a market town and seat arithmetic shape the ACs</h2>
       <div class="shape-cards">
         <div class="shape-card"><div class="sc-ico">🧱</div><b>District lines are walls.</b> An Assembly seat must sit fully inside one district, so the district's population decides how many ACs fit inside it, and the ACs are cut from that district only.</div>
@@ -1149,9 +1153,9 @@
       </div>
     </section>
 
-    <!-- ============ 5. WHAT-IF GEOGRAPHY LAB ============ -->
+    <!-- ============ 6. WHAT-IF GEOGRAPHY LAB ============ -->
     <section id="lab" class="section-block card hiw-section lab-section">
-      <div class="eyebrow">5 · Interactive What-If Geography Lab</div>
+      <div class="eyebrow">6 · Interactive What-If Geography Lab</div>
       <h2>Change one thing on the ground — see what the rules do</h2>
       <p class="muted" style="max-width:1100px;">
         A scaled river-and-hills valley with <b>80 villages in two districts</b> (Pashchim and Purva), a meandering river, forested hills, two market towns, schools, canals and hospitals — running the <b>exact same rulebook</b> as the 36-state pipeline (±10% equality, ±8.2% district band, seats inside districts, and all six published costs).
@@ -1206,9 +1210,9 @@
       </div>
     </section>
 
-    <!-- ============ 6. WHEN PEOPLE MOVE ============ -->
+    <!-- ============ 6b. WHEN PEOPLE MOVE ============ -->
     <section id="moving" class="section-block card hiw-section">
-      <div class="eyebrow">6 · When people move</div>
+      <div class="eyebrow">6b · When people move</div>
       <h2>Migration changes headcounts — and seats follow people, not land</h2>
       <div class="move-grid">
         <div class="move-card">

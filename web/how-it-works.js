@@ -1656,14 +1656,14 @@
     out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="${cur.tone}" stroke="#ffffff" stroke-width="1.6"/>`;
 
     // Legend & X-axis labels
-    out += `<text x="${padL + 2}" y="11" font-size="8.2" fill="#fca5a5" font-weight="700">--- External Red-Tape</text>`;
-    out += `<text x="${padL + 122}" y="11" font-size="8.2" fill="#c4b5fd" font-weight="700">--- Internal Overload</text>`;
-    out += `<text x="${W - padR}" y="11" text-anchor="end" font-size="8.2" fill="#86efac" font-weight="700">━━ Total Cost (Click curve)</text>`;
+    out += `<text x="${padL + 2}" y="11" font-size="8.2" fill="#fca5a5" font-weight="700">--- Red-tape friction</text>`;
+    out += `<text x="${padL + 122}" y="11" font-size="8.2" fill="#c4b5fd" font-weight="700">--- Overload &amp; detours</text>`;
+    out += `<text x="${W - padR}" y="11" text-anchor="end" font-size="8.2" fill="#86efac" font-weight="700">━━ Total cost (click curve)</text>`;
 
-    out += `<text x="${padL}" y="${H - 8}" font-size="8.2" fill="#94a3b8">Too Sliced</text>`;
-    out += `<text x="${px(30).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.2" fill="#fde68a">Greedy Grab</text>`;
-    out += `<text x="${px(56).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.2" fill="#86efac" font-weight="700">Joint Optimum</text>`;
-    out += `<text x="${W - padR}" y="${H - 8}" text-anchor="end" font-size="8.2" fill="#c4b5fd">Over-Merged</text>`;
+    out += `<text x="${padL}" y="${H - 8}" font-size="8.2" fill="#94a3b8">Too sliced</text>`;
+    out += `<text x="${px(30).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.2" fill="#fde68a">Selfish grab</text>`;
+    out += `<text x="${px(56).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.2" fill="#86efac" font-weight="700">3 valleys ★</text>`;
+    out += `<text x="${W - padR}" y="${H - 8}" text-anchor="end" font-size="8.2" fill="#c4b5fd">One giant seat</text>`;
     svg.innerHTML = out;
   }
 
@@ -1704,568 +1704,713 @@
 
   function initCivicLinkExplainer() {
     const slider = $("civicLinkSlider");
-    const canvas = $("civicTerrainCanvas");
-    const labelsEl = $("civicTerrainLabels");
+    const glCanvas = $("civicTerrainCanvas");
+    const ovCanvas = $("civicOverlayCanvas");
     const tooltip = $("civicTerrainTooltip");
     const svg = $("civicLinkSvg");
     const sweepBtn = $("btnCivicLinkSweep");
-    if (!slider || !canvas) return;
+    if (!slider || !glCanvas || !ovCanvas) return;
+    const octx = ovCanvas.getContext("2d");
+    if (!octx) return;
 
-    const WORLD_W = 24;
-    const WORLD_D = 16;
-    const toWorld = (u, v, yLift) => [u * (WORLD_W / 2), terrainHeight(u, v) + (yLift || 0), v * (WORLD_D / 2)];
+    const HALF_X = 10.0;
+    const HALF_Z = 5.6;
+    const elevAt = (x, z) => {
+      const u = Math.max(-1, Math.min(1, x / HALF_X));
+      const v = Math.max(-1, Math.min(1, z / HALF_Z));
+      return terrainHeight(u, v) * 0.82;
+    };
 
-    // Key geographic hubs, villages, canals, roads, and landmarks across 3 neighbouring valleys
     const LANDMARKS = [
       {
-        id: "ridge",
-        u: -0.64,
-        v: -0.72,
-        lift: 0.35,
-        cls: "barrier",
-        label: "▲ Dhar Ridge (1,420m)",
-        title: "Dhar Forested Ridge Crest (Natural Barrier)",
-        desc: "Steep sub-alpine watershed divide separating the river valleys from upper pastures — a natural zero-friction outer boundary.",
-      },
-      {
         id: "west_hub",
-        u: -0.62,
+        u: -0.64,
         v: 0.22,
-        lift: 0.42,
-        cls: "hub",
-        label: "🏪 Pashchim Mandi",
-        title: "West Foothill Hub (Pashchim Mandi & CHC)",
-        desc: "Serves 12 foothill & contour-canal villages (~1.95L residents) including the 2 transitional Saddle GPs downstream on its gravity canal.",
+        lift: 0.55,
+        color: "#ffd06d",
+        label: "Pashchim Mandi",
+        title: "West Canal Valley · Pashchim Mandi",
+        desc: "Serves foothill farms and the two Saddle villages connected by its gravity irrigation canal (~1.95L residents).",
       },
       {
         id: "saddle",
-        u: -0.24,
+        u: -0.25,
         v: 0.14,
-        lift: 0.42,
-        cls: "saddle",
-        label: "⚖️ Contested Saddle (2 GPs)",
-        title: "Contested Saddle Zone (Saddle Canal Tail & Crossroads GPs)",
-        desc: "Sits between West and Central valleys. Its gravity canal and shortest all-weather road run west to Pashchim Mandi — if Central grabs it greedily (30%), West's canal command is broken.",
+        lift: 0.55,
+        color: "#c3a1ff",
+        label: "Saddle GPs",
+        title: "Two Contested Saddle Villages (Canal Tail)",
+        desc: "Physically close to Sangam, but their canal water and shortest road run west to Pashchim. A selfish grab by Sangam breaks West's canal.",
       },
       {
         id: "central_hub",
         u: 0.08,
-        v: 0.26,
-        lift: 0.44,
-        cls: "hub",
-        label: "🏥 Sangam Bazar & CHC",
-        title: "Central Confluence Hub (Sangam Bazar, Civil Hospital & School)",
-        desc: "Heart of the fertile alluvial confluence valley (~2.05L residents). Naturally bounded on the east by the unbridged river gorge.",
+        v: 0.24,
+        lift: 0.58,
+        color: "#68e4c4",
+        label: "Sangam Bazar",
+        title: "Central Confluence · Sangam Bazar & Clinic",
+        desc: "Fertile valley town with hospital, school and bridged stream (~2.05L residents), bounded naturally on the east by the unbridged gorge.",
       },
       {
         id: "gorge",
         u: 0.44,
-        v: -0.06,
-        lift: 0.42,
-        cls: "barrier",
-        label: "🌊 Unbridged River Gorge",
-        title: "Deep Meandering Unbridged River Gorge",
-        desc: "Carved canyon with no road bridge for 28 km. Following it yields near-zero barrier cost; crossing it past the optimum imposes 3-hour detours and voice dilution.",
+        v: -0.1,
+        lift: 0.45,
+        color: "#78daff",
+        label: "Unbridged Gorge",
+        title: "Deep Meandering River Gorge (No Bridge)",
+        desc: "Carved canyon with no road bridge. Following it keeps link costs low; crossing it past the optimum imposes 3-hour detours.",
       },
       {
         id: "east_hub",
-        u: 0.76,
+        u: 0.77,
         v: 0.2,
-        lift: 0.42,
-        cls: "hub",
-        label: "🌾 Purva Plateau Mandi",
-        title: "East Plateau Hub (Purva Mandi & Grazing Commons)",
-        desc: "Dryland & tank-irrigation plateau (~1.98L residents) with distinct livelihoods from the alluvial valley across the river gorge.",
+        lift: 0.55,
+        color: "#ffd06d",
+        label: "Purva Mandi",
+        title: "East Plateau · Purva Mandi",
+        desc: "Dryland plateau and grazing commons (~1.98L residents) across the gorge with distinct livelihoods from Sangam valley.",
       },
     ];
 
-    // Realistic terrain-following network polylines (contour canal + valley feeder roads + bridged tributary)
-    const CANAL_UV = [
-      [-0.78, -0.14], [-0.66, 0.02], [-0.52, 0.12], [-0.38, 0.16], [-0.25, 0.18], [-0.18, 0.22],
-    ];
-    const ROADS_UV = [
-      // West valley feeder roads to Pashchim Mandi
-      [[-0.84, 0.48], [-0.74, 0.36], [-0.62, 0.22]],
-      [[-0.76, -0.04], [-0.68, 0.1], [-0.62, 0.22]],
-      [[-0.44, 0.56], [-0.54, 0.38], [-0.62, 0.22]],
-      [[-0.24, 0.14], [-0.39, 0.19], [-0.52, 0.21], [-0.62, 0.22]], // Saddle GP -> West hub!
-      // Central confluence roads to Sangam Bazar
-      [[-0.08, -0.18], [-0.01, 0.04], [0.08, 0.26]],
-      [[0.26, -0.12], [0.19, 0.08], [0.08, 0.26]],
-      [[0.29, 0.56], [0.2, 0.42], [0.08, 0.26]],
-      [[-0.08, 0.62], [0.0, 0.44], [0.08, 0.26]],
-      // East plateau roads to Purva Mandi
-      [[0.62, -0.18], [0.69, 0.02], [0.76, 0.2]],
-      [[0.89, -0.02], [0.83, 0.1], [0.76, 0.2]],
-      [[0.64, 0.58], [0.7, 0.39], [0.76, 0.2]],
-      [[0.88, 0.52], [0.82, 0.36], [0.76, 0.2]],
+    // 3 bus routes along the three valleys (in world [x, z] coordinates)
+    const BUS_ROUTES_XZ = [
+      // West route: Saddle GPs -> Pashchim Mandi along the canal road
+      [[-2.5, 0.78], [-3.8, 1.05], [-5.2, 1.2], [-6.4, 1.23]],
+      // Central route: North confluence hamlet -> Sangam Bazar across small interior bridge
+      [[-0.3, -1.35], [0.25, -0.35], [0.65, 0.65], [0.8, 1.35]],
+      // East route: Plateau hamlet -> Purva Mandi (stays east of the unbridged gorge)
+      [[6.2, -0.85], [6.8, 0.15], [7.35, 0.75], [7.7, 1.12]],
     ];
 
     const CAM_VIEWS = {
-      oblique: { theta: -0.3, phi: 0.9, radius: 24.5, target: [0.0, 0.35, 0.3] },
-      top: { theta: 0.0, phi: 0.15, radius: 26.0, target: [0.0, 0.0, 0.1] },
-      gorge: { theta: 0.58, phi: 1.04, radius: 20.8, target: [2.4, 0.35, 0.1] },
+      oblique: { yaw: -0.22, pitch: 0.64 },
+      top: { yaw: 0.0, pitch: 1.52 },
+      gorge: { yaw: 0.44, pitch: 0.56 },
     };
 
     const st = {
       pct: Number(slider.value) || 56,
-      cam: { ...CAM_VIEWS.oblique },
-      targetCam: { ...CAM_VIEWS.oblique },
+      yaw: CAM_VIEWS.oblique.yaw,
+      pitch: CAM_VIEWS.oblique.pitch,
+      targetYaw: CAM_VIEWS.oblique.yaw,
+      targetPitch: CAM_VIEWS.oblique.pitch,
       dragging: false,
-      lastX: 0,
-      lastY: 0,
+      dragStart: null,
       sweeping: false,
-      sweepPhase: 0,
       sweepHold: 0,
-      inView: true,
+      inView: false,
+      loading3D: false,
+      diorama: null,
       elapsed: 0,
       lastTs: 0,
-      use3D: false,
+      width: 620,
+      height: 410,
+      tagHits: [],
     };
 
-    // Build pin DOM nodes inside #civicTerrainLabels
-    const pinEls = new Map();
-    if (labelsEl) {
-      labelsEl.innerHTML = "";
-      LANDMARKS.forEach((lm) => {
-        const div = document.createElement("button");
-        div.type = "button";
-        div.className = `civic-pin-lbl ${lm.cls}`;
-        div.textContent = lm.label;
-        div.addEventListener("mouseenter", () => showLmTip(lm, div));
-        div.addEventListener("focus", () => showLmTip(lm, div));
-        div.addEventListener("click", () => showLmTip(lm, div));
-        div.addEventListener("mouseleave", hideLmTip);
-        div.addEventListener("blur", hideLmTip);
-        labelsEl.appendChild(div);
-        pinEls.set(lm.id, div);
-      });
-    }
-
-    function showLmTip(lm, el) {
-      if (!tooltip) return;
-      const stageRect = canvas.parentElement.getBoundingClientRect();
-      const elRect = el.getBoundingClientRect();
-      tooltip.innerHTML = `<strong>${esc(lm.title)}</strong><div class="tt-meta">${esc(lm.desc)}</div>`;
-      tooltip.classList.remove("hidden");
-      const px = elRect.left - stageRect.left + elRect.width / 2;
-      const py = elRect.top - stageRect.top;
-      const tw = tooltip.offsetWidth || 240;
-      tooltip.style.left = `${Math.max(8, Math.min(stageRect.width - tw - 8, px - tw / 2))}px`;
-      tooltip.style.top = `${Math.max(8, py > 92 ? py - 84 : py + 24)}px`;
-    }
-    function hideLmTip() {
-      if (tooltip) tooltip.classList.add("hidden");
-    }
-
-    // ---- Three.js WebGL 3D Scene (with automatic 2.5D isometric fallback if WebGL unavailable) ----
-    let threeCtx = null;
-    function initThreeScene() {
-      if (!window.THREE) return null;
-      const THREE = window.THREE;
-      let renderer;
-      try {
-        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "default" });
-      } catch (_e) {
+    // ---- Sunlit Orthographic Three.js Three-Valley Diorama (shared /vendor/three.module.min.js) ----
+    function buildThreeValleyDiorama(T) {
+      if (
+        !glCanvas.getContext("webgl2", { alpha: true, antialias: true }) &&
+        !glCanvas.getContext("webgl", { alpha: true, antialias: true })
+      ) {
         return null;
       }
-      if (!renderer || !renderer.getContext()) return null;
+      const renderer = new T.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true });
+      const scene = new T.Scene();
+      const camera = new T.OrthographicCamera(-11, 11, 7, -7, 0.1, 120);
+      const sun = new T.DirectionalLight(0xffefcf, 2.2);
+      sun.position.set(-9, 14, 6);
+      scene.add(sun, new T.HemisphereLight(0xf1fcff, 0xb5c1ed, 1.8));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1536, 1536);
+      Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 12, bottom: -12, near: 0.1, far: 40 });
+      sun.shadow.bias = -0.0003;
+      sun.shadow.normalBias = 0.025;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setClearColor(0x050a14, 1);
-
-      const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x050a14, 0.0155);
-
-      const camera = new THREE.PerspectiveCamera(40, 1.6, 0.5, 120);
-
-      // Soft physical relief lighting
-      const hemi = new THREE.HemisphereLight(0xbbe1ff, 0x162238, 0.85);
-      scene.add(hemi);
-      const sun = new THREE.DirectionalLight(0xfff4d8, 1.32);
-      sun.position.set(-14, 20, 11);
-      scene.add(sun);
-      const rim = new THREE.DirectionalLight(0x38bdf8, 0.45);
-      rim.position.set(16, 8, -14);
-      scene.add(rim);
-
-      // 1. High-resolution displaced 3D terrain mesh (128 x 88 vertices)
-      const segX = 128;
-      const segZ = 88;
-      const geo = new THREE.PlaneGeometry(WORLD_W, WORLD_D, segX, segZ);
-      geo.rotateX(-Math.PI / 2);
-      const posAttr = geo.attributes.position;
-      const vCount = posAttr.count;
-      const baseColors = new Float32Array(vCount * 3);
-      const colorArr = new Float32Array(vCount * 3);
-      const uvCoords = new Float32Array(vCount * 2);
-
-      for (let i = 0; i < vCount; i++) {
-        const x = posAttr.getX(i);
-        const z = posAttr.getZ(i);
-        const u = x / (WORLD_W / 2);
-        const v = z / (WORLD_D / 2);
-        uvCoords[i * 2] = u;
-        uvCoords[i * 2 + 1] = v;
-        const h = terrainHeight(u, v);
-        posAttr.setY(i, h);
-
-        // Hypsometric natural terrain shading + subtle elevation contour bands
-        let r, g, b;
-        if (h < 0.08) {
-          r = 0.07; g = 0.24; b = 0.45; // Deep canyon riverbed
-        } else if (h < 0.65) {
-          r = 0.12; g = 0.32; b = 0.24; // Lush alluvial confluence floor
-        } else if (h < 1.35) {
-          r = 0.2; g = 0.36; b = 0.22;  // Cultivated foothill & plateau
-        } else if (h < 2.25) {
-          r = 0.34; g = 0.31; b = 0.22; // Sub-alpine pine & ridge slope
-        } else {
-          r = 0.56; g = 0.53; b = 0.49; // High rocky alpine ridge crest
-        }
-        // Subtle contour interval lines every 0.36 height units
-        const contourMod = Math.abs(((h * 2.8) % 1) - 0.5);
-        const contourBoost = contourMod < 0.045 && h > 0.14 ? 0.07 : 0;
-        baseColors[i * 3] = Math.min(1, r + contourBoost);
-        baseColors[i * 3 + 1] = Math.min(1, g + contourBoost);
-        baseColors[i * 3 + 2] = Math.min(1, b + contourBoost * 0.8);
+      let seed = 9147;
+      function rnd() {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return seed / 4294967296;
       }
-      geo.computeVertexNormals();
-      geo.setAttribute("color", new THREE.BufferAttribute(colorArr, 3));
+      const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+      const lit = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide });
+      const positions = [];
+      const colors = [];
+      const col = new T.Color();
 
-      const terrainMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.86,
-        metalness: 0.06,
-        flatShading: false,
-      });
-      const terrainMesh = new THREE.Mesh(geo, terrainMat);
-      scene.add(terrainMesh);
-
-      // 2. Shimmering water ribbon along the deep meandering eastern river gorge
-      const waterSegs = 60;
-      const waterVerts = [];
-      const waterIndices = [];
-      for (let i = 0; i <= waterSegs; i++) {
-        const v = -1 + (2 * i) / waterSegs;
-        const gu = gorgeCenterU(v);
-        const halfW = 0.048;
-        const xL = (gu - halfW) * (WORLD_W / 2);
-        const xR = (gu + halfW) * (WORLD_W / 2);
-        const z = v * (WORLD_D / 2);
-        waterVerts.push(xL, 0.05, z, xR, 0.05, z);
-        if (i < waterSegs) {
-          const base = i * 2;
-          waterIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-        }
+      function tri(a, b, c, fill, tone) {
+        positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        col.set(fill).multiplyScalar(tone == null ? 1 : tone);
+        for (let i = 0; i < 3; i++) colors.push(col.r, col.g, col.b);
       }
-      const waterGeo = new THREE.BufferGeometry();
-      waterGeo.setAttribute("position", new THREE.Float32BufferAttribute(waterVerts, 3));
-      waterGeo.setIndex(waterIndices);
-      waterGeo.computeVertexNormals();
-      const waterMat = new THREE.MeshStandardMaterial({
-        color: 0x1d8cf8,
-        emissive: 0x0a3466,
-        roughness: 0.22,
-        metalness: 0.35,
-        transparent: true,
-        opacity: 0.88,
-      });
-      scene.add(new THREE.Mesh(waterGeo, waterMat));
-
-      // Helper to drape any (u,v) polyline smoothly onto 3D terrain
-      function makeDrapedLine(uvList, colorHex, yLift, opacity) {
-        const pts = [];
-        for (let i = 0; i < uvList.length - 1; i++) {
-          const [u0, v0] = uvList[i];
-          const [u1, v1] = uvList[i + 1];
-          const steps = 8;
-          for (let s = 0; s <= (i === uvList.length - 2 ? steps : steps - 1); s++) {
-            const f = s / steps;
-            const u = u0 + (u1 - u0) * f;
-            const v = v0 + (v1 - v0) * f;
-            const [wx, wy, wz] = toWorld(u, v, yLift);
-            pts.push(new THREE.Vector3(wx, wy, wz));
-          }
-        }
-        const g = new THREE.BufferGeometry().setFromPoints(pts);
-        const m = new THREE.LineBasicMaterial({ color: colorHex, transparent: opacity < 1, opacity: opacity ?? 1 });
-        return new THREE.Line(g, m);
+      function quad(a, b, c, d, fill, tone) {
+        tri(a, b, c, fill, tone);
+        tri(c, d, a, fill, tone);
       }
-
-      // 3. Static physical networks: contour canal + interior tributary + valley roads
-      scene.add(makeDrapedLine(CANAL_UV, 0x22d3ee, 0.08, 0.95));
-      ROADS_UV.forEach((rUv) => scene.add(makeDrapedLine(rUv, 0x94a3b8, 0.06, 0.72)));
-
-      // 4. Three glowing Market-Town / Hospital / School Hub beacons + 2 Saddle GP markers
-      const hubSpec = [
-        [-0.62, 0.22, 0xfacc15, 0.34],
-        [0.08, 0.26, 0xfacc15, 0.38],
-        [0.76, 0.2, 0xfacc15, 0.34],
-        [-0.26, 0.1, 0xa78bfa, 0.22],
-        [-0.22, 0.26, 0xa78bfa, 0.22],
-      ];
-      hubSpec.forEach(([u, v, col, rad]) => {
-        const [wx, wy, wz] = toWorld(u, v, 0.14);
-        const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(rad, 16, 12),
-          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.3 })
-        );
-        mesh.position.set(wx, wy, wz);
+      function flushBatch(castShadow) {
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+        geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+        positions.length = 0;
+        colors.length = 0;
+        const mesh = new T.Mesh(geo, lit);
+        mesh.castShadow = castShadow !== false;
+        mesh.receiveShadow = true;
         scene.add(mesh);
-      });
-
-      // 5. Dynamic group rebuilt when pct changes: 3D boundary ribbons, severed-link coral pillars, cross-gorge strain arcs
-      const dynGroup = new THREE.Group();
-      scene.add(dynGroup);
-
-      // Tint map per basin owner ID
-      const BASIN_RGB = {
-        0: [0.22, 0.74, 0.97], // West Canal Basin (cyan)
-        1: [0.29, 0.87, 0.5],  // Central Confluence (emerald)
-        2: [0.96, 0.62, 0.05], // East Gorge Plateau (amber)
-        3: [0.97, 0.44, 0.44], // Sliced fragment A (coral)
-        4: [0.98, 0.57, 0.24], // Sliced fragment B (orange)
-        5: [0.65, 0.55, 0.98], // Over-merged mega-seat (violet)
-      };
-
-      function updateTerrainRegime(pct) {
-        // Recolor terrain vertices cleanly with basin tint + crisp boundary seam highlights
-        const cols = geo.attributes.color;
-        for (let i = 0; i < vCount; i++) {
-          const u = uvCoords[i * 2];
-          const v = uvCoords[i * 2 + 1];
-          const h = posAttr.getY(i);
-          const br = baseColors[i * 3];
-          const bg = baseColors[i * 3 + 1];
-          const bb = baseColors[i * 3 + 2];
-
-          // Leave high ridge peak & riverbed natural; tint inhabited basins cleanly
-          const inhabitMask = h > 0.1 && h < 2.35 ? 0.3 : 0.08;
-          const own = basinOwnerAt(u, v, pct);
-          const tint = BASIN_RGB[own] || BASIN_RGB[1];
-
-          // Detect if vertex sits right on a constituency border seam for glowing draped edges
-          const du = 0.022;
-          const dv = 0.028;
-          const onSeam =
-            basinOwnerAt(Math.min(1, u + du), v, pct) !== own ||
-            basinOwnerAt(u, Math.min(1, v + dv), pct) !== own;
-
-          if (onSeam && h > 0.02) {
-            const seamCol =
-              pct < 20 ? [0.98, 0.42, 0.42] : pct < 45 ? [0.98, 0.8, 0.18] : pct <= 65 ? [0.45, 0.98, 0.65] : [0.98, 0.58, 0.25];
-            cols.setXYZ(i, seamCol[0], seamCol[1], seamCol[2]);
-          } else {
-            cols.setXYZ(
-              i,
-              br * (1 - inhabitMask) + tint[0] * inhabitMask,
-              bg * (1 - inhabitMask) + tint[1] * inhabitMask,
-              bb * (1 - inhabitMask) + tint[2] * inhabitMask
-            );
-          }
+        return mesh;
+      }
+      function box(x, y, z, w, h, d, fill) {
+        const ring = (lvl) => [
+          [x - w / 2, lvl, z - d / 2],
+          [x + w / 2, lvl, z - d / 2],
+          [x + w / 2, lvl, z + d / 2],
+          [x - w / 2, lvl, z + d / 2],
+        ];
+        const lo = ring(y);
+        const hi = ring(y + h);
+        quad(hi[0], hi[1], hi[2], hi[3], fill);
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          quad(lo[i], lo[j], hi[j], hi[i], fill);
         }
-        cols.needsUpdate = true;
-
-        // Clear previous dynamic markers/arcs
-        while (dynGroup.children.length) {
-          const ch = dynGroup.children.pop();
-          if (ch.geometry) ch.geometry.dispose();
-          if (ch.material) ch.material.dispose();
+      }
+      function cone(x, y, z, r, h, fill) {
+        const pt = (a) => [x + r * Math.cos(a), y, z + r * Math.sin(a)];
+        for (let i = 0; i < 6; i++) {
+          tri(pt((i * Math.PI * 2) / 6), pt(((i + 1) * Math.PI * 2) / 6), [x, y + h, z], fill);
         }
-
-        const ev = evaluateCivicEquilibrium(pct);
-
-        // Add raised coral severed-link beacons when cuts slice active canals or mandi roads
-        const addCutBeacon = (u, v) => {
-          const [wx, wy, wz] = toWorld(u, v, 0.45);
-          const cone = new THREE.Mesh(
-            new THREE.ConeGeometry(0.24, 0.72, 6),
-            new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.7 })
-          );
-          cone.position.set(wx, wy, wz);
-          cone.rotation.x = Math.PI;
-          dynGroup.add(cone);
-        };
-
-        if (ev.regime === "sliced") {
-          [[-0.44, 0.14], [-0.44, 0.34], [-0.02, 0.04], [-0.02, 0.34], [0.42, 0.14], [0.42, 0.42]].forEach(([u, v]) =>
-            addCutBeacon(u, v)
-          );
-        } else if (ev.regime === "local_min") {
-          [[-0.36, 0.15], [-0.35, 0.24]].forEach(([u, v]) => addCutBeacon(u, v));
-        }
-
-        // Add high violet/amber strain arcs across the unbridged river gorge & valleys when over-merged past optimum!
-        const addStrainArc = (u0, v0, u1, v1, peakH, colorHex) => {
-          const p0 = new THREE.Vector3(...toWorld(u0, v0, 0.25));
-          const p2 = new THREE.Vector3(...toWorld(u1, v1, 0.25));
-          const mid = new THREE.Vector3((p0.x + p2.x) / 2, Math.max(p0.y, p2.y) + peakH, (p0.z + p2.z) / 2);
-          const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
-          const g = new THREE.BufferGeometry().setFromPoints(curve.getPoints(24));
-          const m = new THREE.LineBasicMaterial({ color: colorHex });
-          dynGroup.add(new THREE.Line(g, m));
-        };
-
-        if (ev.regime === "cross_gorge") {
-          addStrainArc(0.08, 0.26, 0.62, 0.12, 2.2, 0xfb923c);
-          addStrainArc(0.08, 0.26, 0.64, 0.44, 2.0, 0xa78bfa);
-        } else if (ev.regime === "mega") {
-          addStrainArc(-0.62, 0.22, 0.08, 0.26, 2.1, 0xa78bfa);
-          addStrainArc(0.08, 0.26, 0.76, 0.2, 2.7, 0xc084fc);
-          addStrainArc(-0.62, 0.22, 0.76, 0.2, 3.8, 0xf87171);
+      }
+      // 4-layer cut-away geological cliff strata along the outer diorama edges
+      function cliff(a, b) {
+        let pA = a;
+        let pB = b;
+        for (const [depth, fill] of [
+          [-0.22, "#886946"],
+          [-0.44, "#b58d5f"],
+          [-0.96, "#425365"],
+          [-1.25, "#24394a"],
+        ]) {
+          const c = [pB[0], depth, pB[2]];
+          const d = [pA[0], depth, pA[2]];
+          quad(pA, pB, c, d, fill);
+          pA = d;
+          pB = c;
         }
       }
 
-      function renderThree() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const w = Math.max(120, Math.round(rect.width));
-        const h = Math.max(120, Math.round(rect.height));
-        if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
-          renderer.setSize(w, h, false);
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
+      // 1. Sculpted terrain surface conforming to the eastern river gorge & western canal
+      const NX = 84;
+      const NZ = 54;
+      let prevRow = null;
+      for (let j = 0; j <= NZ; j++) {
+        const v = -1 + (2 * j) / NZ;
+        const z = v * HALF_Z;
+        const gU = gorgeCenterU(v);
+        const row = [];
+        for (let i = 0; i <= NX; i++) {
+          const u = -1 + (2 * i) / NX;
+          const x = u * HALF_X;
+          const y = elevAt(x, z);
+          const pt = [x, y, z];
+          row.push(pt);
+          if (i && j) {
+            const distGorge = Math.abs(u - gU);
+            const lvl = y + rnd() * 0.12;
+            const fill =
+              distGorge < 0.048
+                ? "#057f9d"
+                : distGorge < 0.088 && y < 0.55
+                  ? "#d1c398"
+                  : lvl < 0.58
+                    ? "#83b671"
+                    : lvl < 1.15
+                      ? "#5b9267"
+                      : lvl < 1.75
+                        ? "#567578"
+                        : lvl < 2.28
+                          ? "#81939b"
+                          : "#eaf6ed";
+            const tone = 0.94 + rnd() * 0.12;
+            tri(prevRow[i - 1], row[i - 1], pt, fill, tone);
+            tri(pt, prevRow[i], prevRow[i - 1], fill, tone);
+          }
+          if (i && (j === 0 || j === NZ)) cliff(row[i - 1], pt);
+          if (j && (i === 0 || i === NX)) cliff(prevRow[i], pt);
         }
-        // Smooth camera interpolation toward target orbit angle
-        st.cam.theta += (st.targetCam.theta - st.cam.theta) * 0.14;
-        st.cam.phi += (st.targetCam.phi - st.cam.phi) * 0.14;
-        st.cam.radius += (st.targetCam.radius - st.cam.radius) * 0.14;
-        const [tx, ty, tz] = st.targetCam.target;
-        st.cam.target[0] += (tx - st.cam.target[0]) * 0.14;
-        st.cam.target[1] += (ty - st.cam.target[1]) * 0.14;
-        st.cam.target[2] += (tz - st.cam.target[2]) * 0.14;
+        prevRow = row;
+      }
 
-        const r = st.cam.radius;
-        const sinP = Math.sin(st.cam.phi);
-        camera.position.set(
-          st.cam.target[0] + r * sinP * Math.sin(st.cam.theta),
-          st.cam.target[1] + r * Math.cos(st.cam.phi),
-          st.cam.target[2] + r * sinP * Math.cos(st.cam.theta)
+      // Shimmering river gorge rapids foam flecks
+      for (let i = 0; i < 95; i++) {
+        const v = rnd() * 1.92 - 0.96;
+        const z = v * HALF_Z;
+        const x = (gorgeCenterU(v) + (rnd() - 0.5) * 0.058) * HALF_X;
+        box(x, Math.max(0.02, elevAt(x, z) + 0.04), z, 0.12 + rnd() * 0.14, 0.015, 0.035, pick(["#72e6ed", "#209fc5"]));
+      }
+
+      // Western contour irrigation canal (linking Pashchim foothill to the 2 Saddle villages!)
+      const canalPts = [
+        [-7.8, -0.75], [-6.6, 0.1], [-5.2, 0.65], [-3.8, 0.85], [-2.5, 0.96], [-1.75, 1.18],
+      ].map(([x, z]) => new T.Vector3(x, elevAt(x, z) + 0.05, z));
+      const canalCurve = new T.CatmullRomCurve3(canalPts);
+      for (let i = 0; i < 64; i++) {
+        const a = canalCurve.getPointAt(i / 64);
+        const b = canalCurve.getPointAt((i + 1) / 64);
+        a.y = elevAt(a.x, a.z) + 0.045;
+        b.y = elevAt(b.x, b.z) + 0.045;
+        const off = new T.Vector3(a.z - b.z, 0, b.x - a.x).normalize().multiplyScalar(0.11);
+        quad(
+          a.clone().add(off).toArray(),
+          b.clone().add(off).toArray(),
+          b.clone().sub(off).toArray(),
+          a.clone().sub(off).toArray(),
+          "#20b4d8"
         );
-        camera.lookAt(st.cam.target[0], st.cam.target[1], st.cam.target[2]);
-        waterMat.emissiveIntensity = 0.35 + 0.12 * Math.sin(st.elapsed * 2.2);
+      }
+
+      // 2. Terraced crop rows in West, Central, and East valleys
+      for (const [cx, cz, w, d] of [
+        [-6.9, 3.0, 3.0, 1.65],
+        [-3.9, 2.75, 2.3, 1.65],
+        [0.6, 3.1, 3.2, 1.7],
+        [2.2, -0.5, 2.1, 1.4],
+        [7.6, 2.85, 2.8, 1.65],
+      ]) {
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 2; j++) {
+            const left = cx - w / 2 + (i * w) / 3;
+            const back = cz - d / 2 + (j * d) / 2;
+            const crop = pick(["#c4c850", "#e7b24e", "#77ac47", "#98bd4b", "#edcf71"]);
+            for (let k = 0; k < 5; k++) {
+              const px = left + ((k + 0.5) * w) / 15;
+              const pz = back + d / 4;
+              const py = elevAt(px, pz);
+              box(px, py - 0.02, pz, w / 19, 0.09 + (k % 2) * 0.02, d * 0.44, crop);
+            }
+          }
+        }
+      }
+
+      // 3. Winding valley roads (Catmull-Rom ribbons)
+      const busCurves = BUS_ROUTES_XZ.map((pts) => new T.CatmullRomCurve3(pts.map(([x, z]) => new T.Vector3(x, 0, z))));
+      function roadPt(curve, t) {
+        const p = curve.getPointAt(t);
+        p.y = elevAt(p.x, p.z) + 0.055;
+        return p;
+      }
+      busCurves.forEach((curve) => {
+        for (let i = 0; i < 65; i++) {
+          const a = roadPt(curve, i / 65);
+          const b = roadPt(curve, (i + 1) / 65);
+          const off = new T.Vector3(a.z - b.z, 0, b.x - a.x).normalize().multiplyScalar(0.15);
+          quad(
+            a.clone().add(off).toArray(),
+            b.clone().add(off).toArray(),
+            b.clone().sub(off).toArray(),
+            a.clone().sub(off).toArray(),
+            "#ded2a9"
+          );
+        }
+      });
+
+      // 4. Pine trees along Dhar Ridge, Saddle hills & canyon rim
+      for (let i = 0; i < 420; i++) {
+        const x = rnd() * (HALF_X * 1.92) - HALF_X * 0.96;
+        const z = rnd() * (HALF_Z * 1.9) - HALF_Z * 0.95;
+        const u = x / HALF_X;
+        const v = z / HALF_Z;
+        const y = elevAt(x, z);
+        if (y > 2.05 || y < 0.32 || Math.abs(u - gorgeCenterU(v)) < 0.095) continue;
+        // Keep market squares & crop clearings open
+        if (Math.hypot(x + 6.4, z - 1.2) < 1.55 || Math.hypot(x - 0.8, z - 1.35) < 1.85 || Math.hypot(x - 7.7, z - 1.1) < 1.55) continue;
+        if (Math.hypot(x + 2.5, z - 0.8) < 1.15) continue;
+        if (z > 1.9 && y < 0.85) continue;
+        const sz = 0.24 + rnd() * 0.44;
+        box(x, y - 0.08, z, 0.055, sz * 0.5, 0.055, "#654231");
+        cone(x, y + sz * 0.14, z, sz * 0.28, sz * 0.65, pick(["#1a5b50", "#19644e", "#124f4a"]));
+        cone(x, y + sz * 0.4, z, sz * 0.22, sz * 0.56, pick(["#288362", "#17674d", "#339967"]));
+      }
+
+      // 5. Terracotta-roofed houses + market awnings across the 4 settlements
+      function house(x, z, roof) {
+        const y = elevAt(x, z);
+        const r = y + 0.34;
+        box(x, y - 0.08, z, 0.4, 0.42, 0.35, "#fff4cd");
+        box(x - 0.03, y, z + 0.178, 0.09, 0.2, 0.012, "#664333");
+        box(x + 0.11, y + 0.14, z + 0.178, 0.085, 0.09, 0.012, "#264051");
+        for (const side of [-1, 1]) {
+          quad(
+            [x - 0.24, r, z + side * 0.21],
+            [x + 0.24, r, z + side * 0.21],
+            [x + 0.24, r + 0.19, z],
+            [x - 0.24, r + 0.19, z],
+            roof
+          );
+          tri(
+            [x + side * 0.2, r, z - 0.21],
+            [x + side * 0.2, r, z + 0.21],
+            [x + side * 0.2, r + 0.19, z],
+            "#fff2c9"
+          );
+        }
+      }
+      function awning(x, z) {
+        const y = elevAt(x, z);
+        for (const dx of [-0.27, 0.27]) box(x + dx, y, z, 0.035, 0.48, 0.035, "#784332");
+        box(x, y + 0.05, z, 0.62, 0.18, 0.32, "#a0592b");
+        for (let k = 0; k < 7; k++) {
+          box(x + (k - 3) * 0.1, y + 0.48, z, 0.1, 0.06, 0.54, k % 2 ? "#fff4d9" : "#ff9426");
+        }
+      }
+
+      // West village + Pashchim Mandi
+      [[-7.2, 0.55], [-6.6, 1.9], [-5.8, 0.48], [-5.6, 1.8], [-7.4, 1.6]].forEach(([x, z]) =>
+        house(x, z, pick(["#d24926", "#b53720", "#e96336"]))
+      );
+      awning(-6.4, 1.2);
+      awning(-5.7, 1.15);
+
+      // 2 Contested Saddle GPs right on the canal tail
+      [[-2.85, 0.5], [-2.25, 0.65], [-2.6, 1.3], [-2.05, 1.35]].forEach(([x, z]) =>
+        house(x, z, pick(["#c95c34", "#d97736"]))
+      );
+
+      // Central Sangam Bazar & Civil Hospital
+      [[0.15, 0.65], [1.45, 0.72], [0.25, 2.0], [1.55, 1.95], [2.1, 1.25], [-0.45, 1.55]].forEach(([x, z]) =>
+        house(x, z, pick(["#d24926", "#ff7643", "#b53720"]))
+      );
+      awning(0.8, 1.3);
+      awning(1.5, 1.32);
+      // White clinic building with red cross on roof
+      const clY = elevAt(0.75, 0.45);
+      box(0.75, clY - 0.05, 0.45, 0.64, 0.42, 0.46, "#f8fafc");
+      box(0.75, clY + 0.38, 0.45, 0.26, 0.04, 0.08, "#ef4444");
+      box(0.75, clY + 0.38, 0.45, 0.08, 0.04, 0.26, "#ef4444");
+
+      // East Purva Plateau settlement + mandi
+      [[7.05, 0.48], [8.35, 0.58], [7.15, 1.78], [8.45, 1.72], [6.45, 1.25]].forEach(([x, z]) =>
+        house(x, z, pick(["#d24926", "#e96336", "#b53720"]))
+      );
+      awning(7.7, 1.1);
+
+      flushBatch(true);
+
+      // 6. Three animated yellow mandi buses
+      const buses = busCurves.map(() => {
+        box(0, 0.05, 0, 0.22, 0.14, 0.46, "#ff9614");
+        box(0, 0.19, 0, 0.21, 0.11, 0.44, "#182938");
+        box(0, 0.3, 0, 0.23, 0.04, 0.46, "#ffda43");
+        for (const dz of [-0.14, 0.14]) box(0, 0.01, dz, 0.24, 0.09, 0.08, "#142335");
+        return flushBatch(false);
+      });
+      renderer.shadowMap.needsUpdate = true;
+
+      function render3D(w, h, yaw, pitch, busProg) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.7);
+        if (glCanvas.width !== Math.floor(w * dpr) || glCanvas.height !== Math.floor(h * dpr)) {
+          renderer.setSize(w * dpr, h * dpr, false);
+        }
+        const span = Math.max(
+          21.4 * Math.cos(yaw) + 12.2 * Math.abs(Math.sin(yaw)),
+          ((12.4 * Math.sin(pitch) + 19 * Math.abs(Math.sin(yaw)) * Math.sin(pitch) + 4.4 * Math.cos(pitch) + 1.2) * w) / h
+        );
+        const tall = (span * h) / w;
+        Object.assign(camera, { left: -span / 2, right: span / 2, top: tall / 2, bottom: -tall / 2 });
+        camera.position.set(28 * Math.cos(pitch) * Math.sin(yaw), 28 * Math.sin(pitch) + 0.6, 28 * Math.cos(pitch) * Math.cos(yaw));
+        camera.lookAt(0, 0.55, 0.1);
+        camera.updateProjectionMatrix();
+
+        buses.forEach((bus, i) => {
+          const u = Math.max(0.01, Math.min(0.99, busProg[i]));
+          bus.position.copy(roadPt(busCurves[i], u));
+          const dir = busCurves[i].getTangentAt(u);
+          bus.rotation.y = Math.atan2(dir.x, dir.z);
+        });
         renderer.render(scene, camera);
 
-        // Project 3D landmarks onto crisp HTML label overlay
-        const ev = evaluateCivicEquilibrium(st.pct);
-        LANDMARKS.forEach((lm) => {
-          const el = pinEls.get(lm.id);
-          if (!el) return;
-          const [wx, wy, wz] = toWorld(lm.u, lm.v, lm.lift);
-          const vec = new THREE.Vector3(wx, wy, wz).project(camera);
-          const visible = vec.z >= -1 && vec.z <= 1;
-          el.style.display = visible ? "block" : "none";
-          el.style.left = `${((vec.x * 0.5 + 0.5) * w).toFixed(1)}px`;
-          el.style.top = `${((-vec.y * 0.5 + 0.5) * h).toFixed(1)}px`;
-          const isWarn =
-            (lm.id === "saddle" && (ev.regime === "local_min" || ev.regime === "sliced")) ||
-            (lm.id === "gorge" && (ev.regime === "cross_gorge" || ev.regime === "mega"));
-          el.classList.toggle("warn", isWarn);
+        return (u, v, lift) => {
+          const wx = u * HALF_X;
+          const wz = v * HALF_Z;
+          const vec = new T.Vector3(wx, elevAt(wx, wz) + (lift || 0), wz).project(camera);
+          return [((1 + vec.x) * w) / 2, ((1 - vec.y) * h) / 2];
+        };
+      }
+
+      return { render3D };
+    }
+
+    function load3DIfNeeded() {
+      if (st.loading3D || st.diorama) return;
+      st.loading3D = true;
+      import("/vendor/three.module.min.js")
+        .then((T) => {
+          st.diorama = buildThreeValleyDiorama(T);
+          renderFrame();
+        })
+        .catch(() => {
+          st.diorama = null;
+        });
+    }
+
+    // ---- 2D Crisp Projected Overlay & Sunlit 2D Fallback Renderer ----
+    function drawRound(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawStroke(ctx, pts, color, width, dash, offset) {
+      if (!pts.length) return;
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (dash && dash.length) {
+        ctx.setLineDash(dash);
+        ctx.lineDashOffset = offset || 0;
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTag(ctx, text, pt, color, w, lift, meta) {
+      const sz = w < 480 ? 10.5 : 12;
+      ctx.font = `700 ${sz}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      const tw = ctx.measureText(text).width + 16;
+      const cx = Math.min(w - tw / 2 - 6, Math.max(tw / 2 + 6, pt[0]));
+      const cy = Math.max(20, Math.min(st.height - 40, pt[1] - lift));
+      drawStroke(ctx, [pt, [cx, cy]], color, 1.5);
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      drawRound(ctx, cx - tw / 2, cy - 11.5, tw, 23, 6);
+      ctx.fillStyle = "rgba(8, 22, 40, 0.94)";
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy);
+      if (meta) {
+        st.tagHits.push({ x: cx - tw / 2, y: cy - 11.5, w: tw, h: 23, meta });
+      }
+    }
+
+    function renderFlatSunlitFallback(ctx, w, h, busProg) {
+      const scale = Math.min((w - 26) / 20.4, (h - 76) / 11.8);
+      const proj = (u, v) => [w / 2 + u * 10 * scale, h / 2 + v * 5.6 * scale];
+      // Warm sunlit terrain background
+      ctx.fillStyle = "#2b594b";
+      ctx.fillRect(0, 0, w, h);
+      const [lx, ty] = proj(-1, -1);
+      const [rx, by] = proj(1, 1);
+      ctx.fillStyle = "#5b9267";
+      ctx.fillRect(lx, ty, rx - lx, by - ty);
+      // NW high ridge tint
+      ctx.fillStyle = "rgba(234, 246, 237, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(...proj(-0.68, -0.72), scale * 4.2, scale * 2.1, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+      // Carved eastern unbridged river gorge
+      const gPts = Array.from({ length: 45 }, (_, i) => {
+        const v = -1 + (2 * i) / 44;
+        return proj(gorgeCenterU(v), v);
+      });
+      drawStroke(ctx, gPts, "#057f9d", Math.max(8, scale * 0.72));
+      drawStroke(ctx, gPts, "#72e6ed", 2, [7, 7]);
+      // Western contour canal
+      const cPts = [[-0.78, -0.14], [-0.52, 0.12], [-0.25, 0.18], [-0.18, 0.22]].map(([u, v]) => proj(u, v));
+      drawStroke(ctx, cPts, "#20b4d8", 3.5);
+      // Roads & buses
+      BUS_ROUTES_XZ.forEach((r, idx) => {
+        const pts = r.map(([x, z]) => proj(x / HALF_X, z / HALF_Z));
+        drawStroke(ctx, pts, "#ded2a9", 4.5);
+        const u = busProg[idx] * (pts.length - 1);
+        const j = Math.min(pts.length - 2, Math.floor(u));
+        const f = u - j;
+        const bx = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f;
+        const by2 = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f;
+        ctx.fillStyle = "#ffbe36";
+        ctx.fillRect(bx - 6, by2 - 4, 12, 8);
+      });
+      return proj;
+    }
+
+    function renderFrame() {
+      const rect = ovCanvas.parentElement.getBoundingClientRect();
+      const w = Math.max(280, Math.round(rect.width || 620));
+      const h = Math.max(240, Math.round(rect.height || 410));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (ovCanvas.width !== Math.round(w * dpr) || ovCanvas.height !== Math.round(h * dpr)) {
+        ovCanvas.width = Math.round(w * dpr);
+        ovCanvas.height = Math.round(h * dpr);
+      }
+      st.width = w;
+      st.height = h;
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      octx.clearRect(0, 0, w, h);
+      st.tagHits = [];
+
+      // Smooth camera interpolation
+      st.yaw += (st.targetYaw - st.yaw) * 0.14;
+      st.pitch += (st.targetPitch - st.pitch) * 0.14;
+
+      const ev = evaluateCivicEquilibrium(st.pct);
+      const rawCycle = (st.elapsed * 0.18) % 2;
+      const trip = rawCycle <= 1 ? rawCycle : 2 - rawCycle;
+      // Saddle-to-Pashchim bus stops early if a bad cut / selfish grab slices the Saddle road!
+      const westBus = ev.regime === "sliced" || ev.regime === "local_min" ? Math.min(0.32, trip * 0.6) : 0.06 + trip * 0.88;
+      const centralBus = ev.regime === "sliced" ? Math.min(0.45, trip * 0.7) : 0.08 + trip * 0.84;
+      const eastBus = 0.08 + trip * 0.84;
+      const busProg = [westBus, centralBus, eastBus];
+
+      const project = st.diorama
+        ? st.diorama.render3D(w, h, st.yaw, st.pitch, busProg)
+        : renderFlatSunlitFallback(octx, w, h, busProg);
+
+      // Draw draped marching constituency boundary seams on the 3D terrain!
+      const dashOff = -st.elapsed * 18;
+      const sampleSeam = (fnU) =>
+        Array.from({ length: 42 }, (_, i) => {
+          const v = -0.96 + (1.92 * i) / 41;
+          return project(fnU(v), v, 0.14);
+        });
+
+      const drawSeam = (pts, col) => {
+        drawStroke(octx, pts, "rgba(18, 22, 34, 0.85)", 5.2, [9, 6], dashOff);
+        drawStroke(octx, pts, col, 2.8, [9, 6], dashOff);
+      };
+
+      if (ev.regime === "sliced") {
+        drawSeam(sampleSeam(() => -0.44), "#ff8064");
+        drawSeam(sampleSeam(() => -0.02), "#ff8064");
+        drawSeam(sampleSeam(() => 0.42), "#ff8064");
+        // Horizontal slice right across the central market road
+        const hCut = Array.from({ length: 24 }, (_, i) => project(-0.44 + (0.86 * i) / 23, 0.12, 0.14));
+        drawSeam(hCut, "#ff8064");
+      } else if (ev.regime === "local_min") {
+        const tBack = clamp01((st.pct - 35) / 10);
+        drawSeam(sampleSeam((v) => saddleSeamGreedyU(v) * (1 - tBack * 0.65) + saddleSeamOptU(v) * (tBack * 0.65)), "#ffd06d");
+        drawSeam(sampleSeam((v) => gorgeCenterU(v)), "#68e4c4");
+      } else if (ev.regime === "optimum") {
+        drawSeam(sampleSeam((v) => saddleSeamOptU(v)), "#68e4c4");
+        drawSeam(sampleSeam((v) => gorgeCenterU(v)), "#68e4c4");
+      } else if (ev.regime === "cross_gorge") {
+        const t = clamp01((st.pct - 65) / 20);
+        drawSeam(sampleSeam((v) => saddleSeamOptU(v) - 0.05 * t), "#68e4c4");
+        drawSeam(sampleSeam((v) => gorgeCenterU(v) * (1 - t) + overGorgeSeamU(v) * t), "#fb923c");
+        // Strained cross-gorge arc showing 3-hour detour across unbridged canyon!
+        const a = project(0.08, 0.24, 0.35);
+        const b = project(0.64, 0.22, 0.35);
+        const mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 46];
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(a[0], a[1]);
+        octx.quadraticCurveTo(mid[0], mid[1], b[0], b[1]);
+        octx.strokeStyle = "#c3a1ff";
+        octx.lineWidth = 2.6;
+        octx.setLineDash([5, 5]);
+        octx.stroke();
+        octx.restore();
+      } else {
+        // Mega-seat: single outer box & strained overload arcs connecting all 3 disconnected valleys!
+        const pW = project(-0.64, 0.22, 0.35);
+        const pC = project(0.08, 0.24, 0.35);
+        const pE = project(0.77, 0.2, 0.35);
+        [
+          [pW, pC, -38, "#c3a1ff"],
+          [pC, pE, -48, "#c3a1ff"],
+          [pW, pE, -74, "#ff8064"],
+        ].forEach(([p0, p1, arc, col]) => {
+          octx.save();
+          octx.beginPath();
+          octx.moveTo(p0[0], p0[1]);
+          octx.quadraticCurveTo((p0[0] + p1[0]) / 2, Math.min(p0[1], p1[1]) + arc, p1[0], p1[1]);
+          octx.strokeStyle = col;
+          octx.lineWidth = 2.5;
+          octx.setLineDash([5, 4]);
+          octx.stroke();
+          octx.restore();
         });
       }
 
-      return { updateTerrainRegime, renderThree };
-    }
-
-    // ---- Graceful 2.5D Isometric Topographic Fallback when WebGL is unavailable ----
-    let fallbackCtx = null;
-    function renderFallback2D() {
-      if (!fallbackCtx) fallbackCtx = canvas.getContext("2d");
-      if (!fallbackCtx) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(320, Math.round(rect.width || 620));
-      const h = Math.max(240, Math.round(rect.height || 380));
-      canvas.width = w;
-      canvas.height = h;
-      const c = fallbackCtx;
-      c.fillStyle = "#050a14";
-      c.fillRect(0, 0, w, h);
-
-      const proj = (u, v, yLift) => {
-        const elev = terrainHeight(u, v) + (yLift || 0);
-        const tilt = st.targetCam.phi < 0.3 ? 0.08 : 0.42;
-        const sx = w * 0.5 + (u * 0.44 + v * 0.06 * st.targetCam.theta) * w;
-        const sy = h * 0.56 + v * 0.36 * h - elev * h * 0.085 * tilt * 2.2;
-        return [sx, sy];
-      };
-
-      const COLS = { 0: "#38bdf8", 1: "#4ade80", 2: "#f59e0b", 3: "#f87171", 4: "#fb923c", 5: "#a78bfa" };
-      const stepU = 0.08;
-      const stepV = 0.1;
-      for (let v = -0.95; v <= 0.9; v += stepV) {
-        for (let u = -0.95; u <= 0.9; u += stepU) {
-          const own = basinOwnerAt(u, v, st.pct);
-          const p0 = proj(u, v, 0);
-          const p1 = proj(u + stepU, v, 0);
-          const p2 = proj(u + stepU, v + stepV, 0);
-          const p3 = proj(u, v + stepV, 0);
-          c.fillStyle = COLS[own] || "#4ade80";
-          c.globalAlpha = 0.28;
-          c.beginPath();
-          c.moveTo(p0[0], p0[1]);
-          c.lineTo(p1[0], p1[1]);
-          c.lineTo(p2[0], p2[1]);
-          c.lineTo(p3[0], p3[1]);
-          c.closePath();
-          c.fill();
-        }
-      }
-      c.globalAlpha = 1;
-      // Draw river gorge line
-      c.strokeStyle = "#38bdf8";
-      c.lineWidth = 4;
-      c.beginPath();
-      for (let i = 0; i <= 24; i++) {
-        const v = -0.95 + (1.9 * i) / 24;
-        const [sx, sy] = proj(gorgeCenterU(v), v, 0.05);
-        if (i === 0) c.moveTo(sx, sy);
-        else c.lineTo(sx, sy);
-      }
-      c.stroke();
-
-      // Position HTML landmark pins identically
-      const ev = evaluateCivicEquilibrium(st.pct);
+      // Draw crisp projected landmark callout tags (matching Astra's readability)
       LANDMARKS.forEach((lm) => {
-        const el = pinEls.get(lm.id);
-        if (!el) return;
-        const [sx, sy] = proj(lm.u, lm.v, lm.lift);
-        el.style.display = "block";
-        el.style.left = `${sx.toFixed(1)}px`;
-        el.style.top = `${sy.toFixed(1)}px`;
+        const pt = project(lm.u, lm.v, lm.lift);
         const isWarn =
           (lm.id === "saddle" && (ev.regime === "local_min" || ev.regime === "sliced")) ||
           (lm.id === "gorge" && (ev.regime === "cross_gorge" || ev.regime === "mega"));
-        el.classList.toggle("warn", isWarn);
+        const col = isWarn ? "#ff836d" : lm.color;
+        const lift = lm.id === "saddle" ? 56 : lm.id === "gorge" ? -34 : 36;
+        const txt =
+          lm.id === "saddle" && ev.regime === "local_min"
+            ? "Saddle cut from canal!"
+            : lm.id === "gorge" && (ev.regime === "cross_gorge" || ev.regime === "mega")
+              ? "No bridge · 3 hr detour"
+              : lm.label;
+        drawTag(octx, txt, pt, col, w, lift, lm);
       });
-    }
 
-    threeCtx = initThreeScene();
-    st.use3D = Boolean(threeCtx);
+      // Top-left honest label + bottom caption pill
+      octx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      octx.fillStyle = "#bbd6e7";
+      octx.textAlign = "left";
+      octx.textBaseline = "middle";
+      octx.fillText("Illustrative three-valley diorama", 14, 20);
+
+      const foot =
+        ev.regime === "sliced"
+          ? "Too sliced · 82% friction (canals & mandi roads cut across 5 boxes)"
+          : ev.regime === "local_min"
+            ? "Selfish local trap · 39% friction (Sangam grabs Saddle, breaks West canal)"
+            : ev.regime === "optimum"
+              ? "3 balanced valleys ★ · 14% friction (each valley whole; gorge is the seam)"
+              : ev.regime === "cross_gorge"
+                ? "Crossed the gorge · 49% ↑ (3-hour detour + plateau villages outvoted)"
+                : "One giant seat · 76% ↑↑ (3 distinct ecologies crammed into one overloaded seat)";
+      octx.font = `700 ${w < 480 ? 11 : 13}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      octx.fillStyle = ev.tone;
+      octx.textAlign = "center";
+      octx.fillText(foot, w / 2, h - 18, w - 20);
+    }
 
     function applyPct(val) {
       st.pct = Math.max(0, Math.min(100, Number(val) || 0));
       slider.value = String(Math.round(st.pct));
       renderCivicCurveSvg(st.pct);
       renderCivicReadout(st.pct);
-      if (threeCtx) {
-        threeCtx.updateTerrainRegime(st.pct);
-        threeCtx.renderThree();
-      } else {
-        renderFallback2D();
-      }
+      renderFrame();
     }
 
-    // Wire slider, presets, clickable curve, camera pills, drag orbit, and Sweep playback
+    // Wire slider, presets, clickable U-curve, camera pills, hover tooltips, drag rotate & sweep
     slider.addEventListener("input", () => {
       st.sweeping = false;
-      if (sweepBtn) sweepBtn.textContent = "▶ Sweep Full Curve";
+      if (sweepBtn) sweepBtn.textContent = "▶ Play sweep";
       applyPct(slider.value);
     });
 
     document.querySelectorAll("#civicLinkPresets [data-clc-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         st.sweeping = false;
-        if (sweepBtn) sweepBtn.textContent = "▶ Sweep Full Curve";
+        if (sweepBtn) sweepBtn.textContent = "▶ Play sweep";
         applyPct(Number(btn.dataset.clcPreset));
       });
     });
@@ -2276,7 +2421,7 @@
         if (rect.width < 10) return;
         const frac = ((ev.clientX - rect.left) / rect.width - 36 / 460) / ((460 - 50) / 460);
         st.sweeping = false;
-        if (sweepBtn) sweepBtn.textContent = "▶ Sweep Full Curve";
+        if (sweepBtn) sweepBtn.textContent = "▶ Play sweep";
         applyPct(Math.round(clamp01(frac) * 100));
       });
     }
@@ -2285,29 +2430,45 @@
       btn.addEventListener("click", () => {
         const v = CAM_VIEWS[btn.dataset.camView];
         if (!v) return;
-        st.targetCam = { theta: v.theta, phi: v.phi, radius: v.radius, target: v.target.slice() };
+        st.targetYaw = v.yaw;
+        st.targetPitch = v.pitch;
         document.querySelectorAll("#civicCameraBtns [data-cam-view]").forEach((b) => b.classList.toggle("active", b === btn));
-        if (!threeCtx) renderFallback2D();
+        renderFrame();
       });
     });
 
-    // Pointer drag orbit/tilt on 3D canvas
-    canvas.addEventListener("pointerdown", (ev) => {
+    ovCanvas.addEventListener("pointerdown", (ev) => {
       st.dragging = true;
-      st.lastX = ev.clientX;
-      st.lastY = ev.clientY;
+      st.dragStart = [ev.clientX, ev.clientY, st.targetYaw, st.targetPitch];
     });
     window.addEventListener("pointermove", (ev) => {
-      if (!st.dragging) return;
-      const dx = ev.clientX - st.lastX;
-      const dy = ev.clientY - st.lastY;
-      st.lastX = ev.clientX;
-      st.lastY = ev.clientY;
-      st.targetCam.theta = Math.max(-1.15, Math.min(1.15, st.targetCam.theta - dx * 0.0075));
-      st.targetCam.phi = Math.max(0.14, Math.min(1.16, st.targetCam.phi - dy * 0.0065));
+      if (st.dragging && st.dragStart) {
+        st.targetYaw = Math.max(-0.72, Math.min(0.72, st.dragStart[2] - (ev.clientX - st.dragStart[0]) * 0.005));
+        st.targetPitch = Math.max(0.38, Math.min(1.52, st.dragStart[3] + (ev.clientY - st.dragStart[1]) * 0.005));
+        renderFrame();
+        return;
+      }
+      if (!tooltip) return;
+      const rect = ovCanvas.getBoundingClientRect();
+      const px = ev.clientX - rect.left;
+      const py = ev.clientY - rect.top;
+      const hit = st.tagHits.find((t) => px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h);
+      if (hit) {
+        tooltip.innerHTML = `<strong>${esc(hit.meta.title)}</strong><div class="tt-meta">${esc(hit.meta.desc)}</div>`;
+        tooltip.classList.remove("hidden");
+        const tw = tooltip.offsetWidth || 235;
+        tooltip.style.left = `${Math.max(8, Math.min(st.width - tw - 8, px - tw / 2))}px`;
+        tooltip.style.top = `${Math.max(8, py > 92 ? py - 84 : py + 22)}px`;
+      } else {
+        tooltip.classList.add("hidden");
+      }
     });
     window.addEventListener("pointerup", () => {
       st.dragging = false;
+      st.dragStart = null;
+    });
+    ovCanvas.addEventListener("pointerleave", () => {
+      if (tooltip) tooltip.classList.add("hidden");
     });
 
     if (sweepBtn) {
@@ -2316,10 +2477,10 @@
         if (st.sweeping) {
           st.pct = 4;
           st.sweepHold = 0;
-          sweepBtn.textContent = "⏸ Stop Sweep";
+          sweepBtn.textContent = "⏸ Stop sweep";
           applyPct(4);
         } else {
-          sweepBtn.textContent = "▶ Sweep Full Curve";
+          sweepBtn.textContent = "▶ Play sweep";
         }
       });
     }
@@ -2328,9 +2489,16 @@
       new IntersectionObserver(
         (entries) => {
           st.inView = entries.some((e) => e.isIntersecting);
+          if (st.inView) {
+            load3DIfNeeded();
+            renderFrame();
+          }
         },
         { threshold: 0.05 }
-      ).observe(canvas.parentElement);
+      ).observe(ovCanvas.parentElement);
+    } else {
+      st.inView = true;
+      load3DIfNeeded();
     }
 
     const SWEEP_STOPS = [30, 56, 100];
@@ -2343,9 +2511,8 @@
           if (st.sweepHold > 0) {
             st.sweepHold -= dt;
             if (st.sweepHold <= 0 && st.pct >= 99.5) {
-              // Return cleanly to the Global Optimum ★ after demonstrating the Over-Merged rise!
               st.sweeping = false;
-              if (sweepBtn) sweepBtn.textContent = "▶ Sweep Full Curve";
+              if (sweepBtn) sweepBtn.textContent = "▶ Play sweep";
               applyPct(56);
             }
           } else {
@@ -2360,7 +2527,7 @@
             }
           }
         }
-        if (threeCtx) threeCtx.renderThree();
+        renderFrame();
       }
       window.requestAnimationFrame(animateTerrain);
     }
