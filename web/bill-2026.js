@@ -670,7 +670,9 @@ async function openStateView(slug) {
   bState.slug = slug;
   document.getElementById("billIndiaView").classList.add("hidden");
   document.getElementById("billStateView").classList.remove("hidden");
-  document.getElementById("btnBillAllIndia").classList.remove("active");
+  document.getElementById("btnBillAllIndia").classList.add("active");
+  const eqTab = document.getElementById("navEqualVoteTab");
+  if (eqTab) eqTab.href = `/state/${slug}`;
   const sel = document.getElementById("billStateSelect");
   if (sel) sel.value = slug;
 
@@ -959,6 +961,8 @@ function openIndiaView() {
   document.getElementById("billStateView").classList.add("hidden");
   document.getElementById("billIndiaView").classList.remove("hidden");
   document.getElementById("btnBillAllIndia").classList.add("active");
+  const eqTab = document.getElementById("navEqualVoteTab");
+  if (eqTab) eqTab.href = "/india";
   const sel = document.getElementById("billStateSelect");
   if (sel) sel.value = "__india__";
   renderIndiaKpis();
@@ -985,8 +989,7 @@ function navigateTo(path, push = true) {
 }
 
 function bindEvents() {
-  document.getElementById("btnBillAllIndia").addEventListener("click", () => navigateTo("/bill-2026"));
-  document.getElementById("brandBillHome").addEventListener("click", (e) => {
+  document.getElementById("btnBillAllIndia").addEventListener("click", (e) => {
     e.preventDefault();
     navigateTo("/bill-2026");
   });

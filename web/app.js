@@ -244,6 +244,8 @@ async function navigateToIndia(historyMode = "push") {
   document.getElementById("indiaView").classList.remove("hidden");
   document.getElementById("stateView").classList.add("hidden");
   document.getElementById("btnAllIndia").classList.add("active");
+  const billTab = document.getElementById("navBill2026Tab");
+  if (billTab) billTab.href = "/bill-2026";
   document.getElementById("stateSelect").value = "__india__";
   document.querySelectorAll(".state-nav").forEach((el) => el.classList.add("hidden"));
   document.title = "India Open Delimitation — All 36 States & UTs Overview";
@@ -270,7 +272,11 @@ async function navigateToState(slugKey, section = null, historyMode = "push") {
 
   document.getElementById("indiaView").classList.add("hidden");
   document.getElementById("stateView").classList.remove("hidden");
-  document.getElementById("btnAllIndia").classList.remove("active");
+  document.getElementById("btnAllIndia").classList.add("active");
+  const billTab = document.getElementById("navBill2026Tab");
+  if (billTab) billTab.href = `/bill-2026/state/${normalized}`;
+  const cmpLink = document.getElementById("stateCompareBill2026Link");
+  if (cmpLink) cmpLink.href = `/bill-2026/state/${normalized}`;
   document.querySelectorAll(".state-nav").forEach((el) => {
     el.classList.toggle("hidden", !state.isDeepState && el.dataset.section !== "studio");
     el.classList.toggle("active", el.dataset.section === state.section);
@@ -1901,7 +1907,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     ev.preventDefault();
     navigateToIndia("push");
   });
-  document.getElementById("btnAllIndia").addEventListener("click", () => navigateToIndia("push"));
+  document.getElementById("btnAllIndia").addEventListener("click", (ev) => {
+    ev.preventDefault();
+    navigateToIndia("push");
+  });
+  const navMeth = document.getElementById("navMethodology");
+  if (navMeth) {
+    navMeth.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      if (state.view !== "india") await navigateToIndia("push");
+      setTimeout(() => document.getElementById("indiaMethodology")?.scrollIntoView({ behavior: "smooth" }), 80);
+    });
+  }
   document.getElementById("crumbBackIndia").addEventListener("click", (ev) => {
     ev.preventDefault();
     navigateToIndia("push");

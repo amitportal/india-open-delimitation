@@ -6,26 +6,59 @@
   <title>How It Works — Inputs, Bonds, Seats &amp; What-If Lab · India Open Delimitation</title>
   <meta name="description" content="Plain-language explainer: what goes into India Open Delimitation, what decides who shares a constituency, how district lines and markets shape seats, a What-If Lab (move a school, build a canal, migration), and how the Public Hearing counts submissions.">
   <link rel="stylesheet" href="/styles.css">
+  <script defer src="/nav.js"></script>
   <script defer src="/help.js"></script>
   <script defer src="/whatif-engine.js"></script>
   <script defer src="/how-it-works.js"></script>
 </head>
 <body class="hiw-page">
   <header class="topbar">
-    <a class="brand-wrap brand-link" href="/india">
+    <a class="brand-wrap brand-link" id="brandHomeLink" href="/india">
       <div class="brand-mark">IOD</div>
       <div>
         <div class="brand-title">India Open Delimitation</div>
-        <div class="brand-sub">How It Works · Plain-language explainer &amp; What-If Lab</div>
+        <div class="brand-sub">How It Works · Interactive Visual Guide &amp; What-If Lab</div>
       </div>
     </a>
-    <div class="header-controls">
-      <button type="button" class="nav-help-btn" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
-      <a class="nav-link" href="/india">← Main Portal (Maps)</a>
-      <a class="nav-link" href="#lab">What-If Lab</a>
-      <a class="nav-link" href="#hearing">Public Hearing Guide</a>
-      <a class="nav-pill" href="/what-is-a-constituency">▶ Visual Guide (8 Acts)</a>
-      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+    <nav class="nav-tabs" aria-label="Primary pages">
+      <a class="nav-tab" href="/india">Equal-Vote Maps</a>
+      <a class="nav-tab nav-tab-law" href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
+      <a class="nav-tab nav-tab-guide active" href="/how-it-works">How It Works &amp; Interactive Guide</a>
+      <a class="nav-tab" href="/india#docket">Public Hearing</a>
+    </nav>
+    <div class="nav-actions">
+      <details class="nav-dropdown" id="navJumpMenu">
+        <summary>Jump To ▾</summary>
+        <div class="nav-menu">
+          <div class="nav-menu-label">Guide Sections</div>
+          <a href="#start">1. From Villages to Seats (8 Steps)</a>
+          <a href="#inputs">2. What Goes In &amp; Data Firewall</a>
+          <a href="#who">3. Who Ends Up Together</a>
+          <a href="#districts">4. Seats, Districts &amp; Markets</a>
+          <a href="#lab">5. Interactive What-If Lab</a>
+          <a href="#moving">6. When People Move</a>
+          <a href="#hearing">7. Public Hearing Guide</a>
+          <a href="#glossary">8. Plain-Language Glossary</a>
+        </div>
+      </details>
+      <details class="nav-dropdown" id="navResourcesMenu">
+        <summary>Resources ▾</summary>
+        <div class="nav-menu">
+          <div class="nav-menu-label">Platform Pages</div>
+          <a href="/india">Equal-Vote Maps (Ideal)</a>
+          <a href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
+          <a href="/how-it-works">How It Works &amp; Interactive Guide</a>
+          <a href="/what-is-a-constituency">Visual Walkthrough Permalink</a>
+          <div class="nav-menu-sep"></div>
+          <div class="nav-menu-label">Open Research &amp; Data</div>
+          <a href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Research Paper (PDF) ↗</a>
+          <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener">Harvard Dataverse Archive ↗</a>
+          <a href="https://huggingface.co/datasets/amitportal/india-delimitation-public-docket" target="_blank" rel="noopener">Civic SLM &amp; Public Ledger ↗</a>
+          <a href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub Source (AGPL-3.0) ↗</a>
+          <a href="https://amitportal.github.io" target="_blank" rel="noopener">Author Portfolio (Amit Kumar) ↗</a>
+        </div>
+      </details>
+      <button type="button" class="nav-help-btn" id="btnOpenHelp" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
     </div>
   </header>
 
@@ -431,9 +464,9 @@
   <footer class="footer">
     <div>
       India Open Delimitation · Open-Source Democratic Protocol (AGPL-3.0) ·
-      <a href="/india" style="color:#7dd3fc;">Main Portal</a> ·
-      <a href="/what-is-a-constituency" style="color:#7dd3fc;">What Is a Constituency? (Visual Guide)</a> ·
-      <a href="/bill-2026" style="color:#fca5a5;">2026 Bill (1971×1.5) Audit</a> ·
+      <a href="/india" style="color:#86efac;">Equal-Vote Maps</a> ·
+      <a href="/bill-2026" style="color:#fdba74;">2026 Law: Fair Intra-State Maps</a> ·
+      <a href="/how-it-works" style="color:#7dd3fc;">How It Works &amp; Interactive Guide</a> ·
       <a href="https://amitportal.github.io" target="_blank" rel="noopener" style="color:#fde68a;">Amit Kumar (amitportal.github.io)</a>
     </div>
     <div>The What-If Lab is a scaled-down teaching model running the same rulebook formulas; real releases are produced by the Python pipeline.</div>

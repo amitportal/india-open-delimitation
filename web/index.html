@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/vendor/leaflet.css">
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/vendor/leaflet.js"></script>
+  <script defer src="/nav.js"></script>
   <script defer src="/help.js"></script>
   <script defer src="/shp-export.js"></script>
   <script defer src="/simulator.js"></script>
@@ -18,16 +19,20 @@
       <div class="brand-mark">IOD</div>
       <div>
         <div class="brand-title">India Open Delimitation</div>
-        <div class="brand-sub" id="brandSub">All 36 States &amp; Union Territories · 1.21B People Mapped · Equal Votes, Open Rules, Zero Gerrymandering</div>
+        <div class="brand-sub" id="brandSub">36 States &amp; UTs · Open Rules, Living Geography, Zero Gerrymandering</div>
       </div>
     </a>
-    <div class="header-controls">
-      <button type="button" class="nav-help-btn" id="btnOpenHelp" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
-      <button type="button" class="nav-btn" id="btnAllIndia">🇮🇳 All India (36)</button>
-      <label class="pill-select">
-        <span>State / UT</span>
+    <nav class="nav-tabs" aria-label="Primary pages">
+      <a class="nav-tab active" id="btnAllIndia" href="/india">Equal-Vote Maps</a>
+      <a class="nav-tab nav-tab-law" id="navBill2026Tab" href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
+      <a class="nav-tab nav-tab-guide" id="navHowItWorks" href="/how-it-works">How It Works &amp; Interactive Guide</a>
+      <a class="nav-tab" id="navPublicHearing" href="#docket">Public Hearing</a>
+    </nav>
+    <div class="nav-actions">
+      <label class="pill-select small">
+        <span>State</span>
         <select id="stateSelect" aria-label="Select All India or State">
-          <option value="__india__">🇮🇳 All India Overview (All 36 States &amp; UTs)</option>
+          <option value="__india__">🇮🇳 All India (36 States &amp; UTs)</option>
           <optgroup label="All 36 States &amp; Union Territories (1.21B Residents · 100% of India)">
             <option value="uttar-pradesh">Uttar Pradesh (199.8M · 75 Dists · 1,000 ACs · 200 PCs)</option>
             <option value="maharashtra">Maharashtra (112.4M · 36 Dists · 560 ACs · 112 PCs)</option>
@@ -68,19 +73,39 @@
           </optgroup>
         </select>
       </label>
-      <a class="nav-link state-nav" data-section="studio" href="#studio">Boundaries</a>
-      <a class="nav-link state-nav" data-section="simulate" href="#simulate">Test Rules Live</a>
-      <a class="nav-link state-nav" data-section="downloads" href="#downloads">Download Maps</a>
-      <a class="nav-link state-nav" data-section="rules" href="#rules">Rules</a>
-      <a class="nav-link state-nav" data-section="audit" href="#audit">Fairness Audit</a>
-      <a class="nav-link" id="navMethodology" href="#indiaMethodology">Methodology</a>
-      <a class="nav-link" id="navPublicHearing" href="#docket">Public Hearing</a>
-      <a class="nav-pill" id="navHowItWorks" href="/how-it-works">How It Works &amp; What-If Lab</a>
-      <a class="nav-pill" id="navVisualGuide" href="/what-is-a-constituency">▶ What Is a Constituency? (Visual Guide)</a>
-      <a class="nav-pill nav-pill-bill2026" href="/bill-2026">⚠️ 2026 Bill (1971×1.5) Maps &amp; Audit →</a>
-      <a class="nav-pill" href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
-      <a class="nav-link" href="https://amitportal.github.io" target="_blank" rel="noopener">Author Portfolio</a>
-      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+      <details class="nav-dropdown" id="navJumpMenu">
+        <summary>Jump To ▾</summary>
+        <div class="nav-menu">
+          <div class="nav-menu-label">On This Page</div>
+          <a class="state-nav hidden" data-section="studio" href="#studio">State Boundary Map</a>
+          <a class="state-nav hidden" data-section="simulate" href="#simulate">Test Rules Live (Simulator)</a>
+          <a class="state-nav hidden" data-section="downloads" href="#downloads">Download Shapefiles &amp; Packs</a>
+          <a class="state-nav hidden" data-section="rules" href="#rules">Active State Rulebook</a>
+          <a class="state-nav hidden" data-section="audit" href="#audit">Frontier &amp; Fairness Audit</a>
+          <a id="navMethodology" href="#indiaMethodology">How Boundaries Are Computed</a>
+          <a href="#docket">Public Hearing &amp; Ledger</a>
+          <div class="nav-menu-sep"></div>
+          <a href="/how-it-works#lab">What-If Geography Lab →</a>
+        </div>
+      </details>
+      <details class="nav-dropdown" id="navResourcesMenu">
+        <summary>Resources ▾</summary>
+        <div class="nav-menu">
+          <div class="nav-menu-label">Platform Pages</div>
+          <a href="/india">Equal-Vote Maps (Ideal)</a>
+          <a href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
+          <a href="/how-it-works">How It Works &amp; Interactive Guide</a>
+          <a href="/what-is-a-constituency">Visual Walkthrough Permalink</a>
+          <div class="nav-menu-sep"></div>
+          <div class="nav-menu-label">Open Research &amp; Data</div>
+          <a href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Research Paper (PDF) ↗</a>
+          <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener">Harvard Dataverse Archive ↗</a>
+          <a href="https://huggingface.co/datasets/amitportal/india-delimitation-public-docket" target="_blank" rel="noopener">Civic SLM &amp; Public Ledger ↗</a>
+          <a href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub Source (AGPL-3.0) ↗</a>
+          <a href="https://amitportal.github.io" target="_blank" rel="noopener">Author Portfolio (Amit Kumar) ↗</a>
+        </div>
+      </details>
+      <button type="button" class="nav-help-btn" id="btnOpenHelp" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
     </div>
   </header>
 
@@ -103,8 +128,7 @@
           <span class="badge badge-ok">36 / 36 States &amp; UTs Verified</span>
           <span class="badge badge-sc">Zero Manual Line-Drawing</span>
           <span class="badge badge-esre">8 Protected Remote Frontiers</span>
-          <a href="/what-is-a-constituency" class="btn-dl secondary">▶ Interactive Visual Guide (8 Acts)</a>
-          <a href="/how-it-works" class="btn-dl secondary">How It Works &amp; What-If Lab (Plain Language)</a>
+          <a href="/how-it-works" class="btn-dl secondary">▶ How It Works &amp; Interactive Guide</a>
           <a href="#indiaMethodology" class="btn-dl secondary">How Boundaries Are Computed ↓</a>
           <a href="#docket" class="btn-dl primary" id="heroJumpHearing">Submit Feedback in Your Language ↓</a>
         </div>
@@ -349,6 +373,7 @@
           <span id="crumbStateBadge" class="badge badge-ok">Verified Release</span>
         </div>
         <div class="crumb-right">
+          <a href="/bill-2026" id="stateCompareBill2026Link" class="btn-dl secondary">View This State Under 2026 Law (1.5×) →</a>
           <span class="url-chip" id="liveUrlChip">/state/uttar-pradesh</span>
           <button type="button" class="btn-dl" id="btnCopyLink">Copy Link</button>
         </div>
@@ -792,8 +817,8 @@
   <footer class="footer">
     <div>
       India Open Delimitation · Open-Source Democratic Protocol (AGPL-3.0) ·
-      <a href="/what-is-a-constituency" style="color:#7dd3fc;">What Is a Constituency? (Visual Guide)</a> ·
-      <a href="/bill-2026" style="color:#fca5a5;">2026 Bill (1971×1.5) Audit</a> ·
+      <a href="/how-it-works" style="color:#7dd3fc;">How It Works &amp; Interactive Guide</a> ·
+      <a href="/bill-2026" style="color:#fdba74;">2026 Law: Rule-Based Fair Intra-State Maps</a> ·
       <a href="https://amitportal.github.io" target="_blank" rel="noopener" style="color:#fde68a;">Amit Kumar (amitportal.github.io)</a>
     </div>
     <div id="hashFooter">Verified Release Digest: —</div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>People's Rules-Based Delimitation (1971 Seat Base × 1.5) &amp; 1971–2051 Injustice Audit — India Open Delimitation</title>
+  <title>Rule-Based Fair Intra-State Delimitation (2026 Law · 1971 × 1.5) — India Open Delimitation</title>
   <link rel="stylesheet" href="/vendor/leaflet.css">
   <link rel="stylesheet" href="/styles.css">
   <style>
@@ -204,33 +204,63 @@
     }
   </style>
   <script defer src="/vendor/leaflet.js"></script>
+  <script defer src="/nav.js"></script>
+  <script defer src="/help.js"></script>
   <script defer src="/shp-export.js"></script>
   <script defer src="/bill-2026.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand-wrap brand-link" id="brandBillHome" href="/bill-2026">
-      <div class="brand-mark" style="background:linear-gradient(135deg,#0284c7,#dc2626);">1.5×</div>
+    <a class="brand-wrap brand-link" id="brandHomeLink" href="/india">
+      <div class="brand-mark">IOD</div>
       <div>
-        <div class="brand-title">People's Rules-Based Delimitation · 1971 Seat Base (Current × 1.5)</div>
-        <div class="brand-sub" id="billBrandSub">No Manual Line-Drawing Permitted · Optimal Units of Governance on Land · 1971–2051 Injustice Audit &amp; Global Status</div>
+        <div class="brand-title">India Open Delimitation</div>
+        <div class="brand-sub" id="billBrandSub">Rule-Based Fair Intra-State Delimitation (2026 Law · 1971 × 1.5) · Zero Manual Line-Drawing</div>
       </div>
     </a>
-    <div class="header-controls">
-      <a class="nav-pill" id="navBillVisualGuide" href="/what-is-a-constituency">▶ What Is a Constituency? (Visual Guide)</a>
-      <a class="nav-pill ideal" href="/india">⚖️ Equal-Vote Ideal Map (1,213 PCs)</a>
-      <button type="button" class="nav-pill warn active" id="btnBillAllIndia">🗺️ 1971×1.5 Governance Maps (36)</button>
-      <label class="pill-select">
-        <span>Inspect State / UT</span>
-        <select id="billStateSelect" aria-label="Select All India or State under 2026 Bill">
-          <option value="__india__">🇮🇳 All 36 States &amp; UTs (Current × 1.5 Open Rules)</option>
+    <nav class="nav-tabs" aria-label="Primary pages">
+      <a class="nav-tab" id="navEqualVoteTab" href="/india">Equal-Vote Maps</a>
+      <a class="nav-tab nav-tab-law active" id="btnBillAllIndia" href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
+      <a class="nav-tab nav-tab-guide" id="navHowItWorks" href="/how-it-works">How It Works &amp; Interactive Guide</a>
+      <a class="nav-tab" id="navPublicHearing" href="/india#docket">Public Hearing</a>
+    </nav>
+    <div class="nav-actions">
+      <label class="pill-select small">
+        <span>State</span>
+        <select id="billStateSelect" aria-label="Select All India or State under 2026 Law">
+          <option value="__india__">🇮🇳 All 36 States &amp; UTs (2026 Law · 1.5×)</option>
         </select>
       </label>
-      <a class="nav-link" href="#timelineStudio">1971–2051 Animation</a>
-      <a class="nav-link" href="#global-comparison">Global Status (~8× Less)</a>
-      <a class="nav-link" href="#methodology">Methodology</a>
-      <a class="nav-link" href="https://amitportal.github.io" target="_blank" rel="noopener">Author Portfolio</a>
-      <a class="nav-link" href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub</a>
+      <details class="nav-dropdown" id="navJumpMenu">
+        <summary>Jump To ▾</summary>
+        <div class="nav-menu">
+          <div class="nav-menu-label">On This Page</div>
+          <a href="#governancePrimarySection">Rule-Based Governance Maps (Part I)</a>
+          <a href="#timelineStudio">1971–2051 Representation Shift</a>
+          <a href="#global-comparison">Global Status (~8× Less Rep/Person)</a>
+          <a href="#methodology">How Boundaries Are Computed</a>
+          <div class="nav-menu-sep"></div>
+          <a href="/how-it-works#lab">What-If Geography Lab →</a>
+        </div>
+      </details>
+      <details class="nav-dropdown" id="navResourcesMenu">
+        <summary>Resources ▾</summary>
+        <div class="nav-menu">
+          <div class="nav-menu-label">Platform Pages</div>
+          <a href="/india">Equal-Vote Maps (Ideal)</a>
+          <a href="/bill-2026">2026 Law: Fair Intra-State Maps</a>
+          <a href="/how-it-works">How It Works &amp; Interactive Guide</a>
+          <a href="/what-is-a-constituency">Visual Walkthrough Permalink</a>
+          <div class="nav-menu-sep"></div>
+          <div class="nav-menu-label">Open Research &amp; Data</div>
+          <a href="https://github.com/amitportal/india-open-delimitation/blob/main/paper/amit-kumar-india-open-delimitation.pdf" target="_blank" rel="noopener">Research Paper (PDF) ↗</a>
+          <a href="https://doi.org/10.7910/DVN/2ONWIA" target="_blank" rel="noopener">Harvard Dataverse Archive ↗</a>
+          <a href="https://huggingface.co/datasets/amitportal/india-delimitation-public-docket" target="_blank" rel="noopener">Civic SLM &amp; Public Ledger ↗</a>
+          <a href="https://github.com/amitportal/india-open-delimitation" target="_blank" rel="noopener">GitHub Source (AGPL-3.0) ↗</a>
+          <a href="https://amitportal.github.io" target="_blank" rel="noopener">Author Portfolio (Amit Kumar) ↗</a>
+        </div>
+      </details>
+      <button type="button" class="nav-help-btn" id="btnOpenHelp" data-open-help aria-label="Open help, how-to guides and glossary"><span class="q">?</span> Help</button>
     </div>
   </header>
 
@@ -786,9 +816,9 @@ uv run python scripts/enrich_bill2026_temporal_and_global.py</div>
 
   <footer class="footer">
     <div>
-      India Open Delimitation · People's Rules-Based Delimitation (1971 Seat Base × 1.5) &amp; 1971–2051 Audit (AGPL-3.0) ·
-      <a href="/what-is-a-constituency" style="color:#7dd3fc;">What Is a Constituency? (Visual Guide)</a> ·
-      <a href="/india" style="color:#86efac;">Equal-Vote Portal</a> ·
+      India Open Delimitation · Rule-Based Fair Intra-State Delimitation (2026 Law · 1971 Seat Base × 1.5, AGPL-3.0) ·
+      <a href="/india" style="color:#86efac;">Equal-Vote Maps (Ideal)</a> ·
+      <a href="/how-it-works" style="color:#7dd3fc;">How It Works &amp; Interactive Guide</a> ·
       <a href="https://amitportal.github.io" target="_blank" rel="noopener" style="color:#fde68a;">Amit Kumar (amitportal.github.io)</a>
     </div>
     <div id="billHashFooter">All 36 States &amp; UTs Verified · Zero Manual Line-Drawing</div>
