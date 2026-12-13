@@ -509,9 +509,18 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
         pos_what_is = hiw_html.find('id="what-is-constituency"')
         pos_theatre = hiw_html.find('id="constituencyTheatre"')
         assert pos_what_is >= 0 and pos_theatre > pos_what_is, "Section 1 must precede walkthrough theatre"
+        # No repeated "Standing Together: Tacit Knowhow, Civic Link Costs" heading
+        assert hiw_html.count("Standing Together: Tacit Knowhow, Civic Link Costs") == 1
+        assert Path("web/vendor/THREE-LICENSE").exists()
+        r_three = requests.get(f"{base}/vendor/three.min.js", timeout=5)
+        assert r_three.status_code == 200 and len(r_three.content) > 100_000
         for needle in (
+            'src="/vendor/three.min.js"',
             "Why Governing Units Emerge From Human Ecology",
             "Standing Together: Tacit Knowhow, Civic Link Costs",
+            'id="civicTerrainCanvas"',
+            'id="civicCameraBtns"',
+            'id="btnCivicLinkSweep"',
             'id="civicLinkSvg"',
             'id="civicLinkSlider"',
             'id="civicLinkReadout"',
@@ -539,7 +548,7 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
         ):
             assert needle in hiw_html, f"Unified guide missing {needle}"
 
-        # 4. WhatIfEngine.buildGeometry produces 80 organic multi-segment (>=12 vertex) village polygons + curving paths
+        # 4. WhatIfEngine.buildGeometry & Civic Link Cost multi-minima U-curve invariants via Node
         node = shutil.which("node")
         if not node:
             cache_root = Path.home() / ".cache" / "uv" / "archive-v0"
@@ -547,14 +556,21 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
             node = str(matches[-1]) if matches else None
         if node:
             js_check = (
+                "const fs=require('fs'), vm=require('vm');"
                 "const E=require(process.argv[1]);"
                 "const w=E.buildWorld({scenario:'baseline'});"
                 "const g=E.buildGeometry(w);"
                 "const minVerts=Math.min(...g.cells.map(c=>c.ring.length));"
-                "console.log(JSON.stringify({cells:g.cells.length,minVerts,borders:g.sharedBorders.size,hasRiver:g.riverPath.includes('Q'),hasNh:g.nhPath.includes('Q'),contours:g.hillContours.length}));"
+                "const win={WhatIfEngine:E,addEventListener:()=>{}}; const doc={addEventListener:()=>{}};"
+                "const sandbox={window:win,document:doc,WhatIfEngine:E,console};"
+                "vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),sandbox);"
+                "const eq=win.IODCivicEquilibrium;"
+                "const pts=[8,18,30,40,56,80,100].map(p=>[p,eq.evaluateAt(p).totalCost]);"
+                "const hRidge=eq.terrainHeight(-0.64,-0.72), hGorge=eq.terrainHeight(0.43,0.0);"
+                "console.log(JSON.stringify({cells:g.cells.length,minVerts,borders:g.sharedBorders.size,hasRiver:g.riverPath.includes('Q'),hasNh:g.nhPath.includes('Q'),contours:g.hillContours.length,pts:Object.fromEntries(pts),hRidge,hGorge}));"
             )
             proc = subprocess.run(
-                [node, "-e", js_check, str(Path("web/whatif-engine.js").resolve())],
+                [node, "-e", js_check, str(Path("web/whatif-engine.js").resolve()), str(Path("web/how-it-works.js").resolve())],
                 capture_output=True,
                 text=True,
                 check=True,
@@ -565,6 +581,12 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
             assert info["borders"] > 100
             assert info["hasRiver"] is True and info["hasNh"] is True
             assert info["contours"] >= 4
+            pts = info["pts"]
+            assert pts["8"] >= 75, f"Sliced cut cost too low: {pts}"
+            assert pts["30"] < pts["18"] and pts["30"] < pts["40"], f"Expected greedy local min at 30: {pts}"
+            assert pts["56"] <= 16 and pts["56"] < pts["30"], f"Expected deeper global optimum at 56: {pts}"
+            assert pts["80"] > 40 and pts["100"] >= 70, f"Cost must rise sharply past optimum: {pts}"
+            assert info["hRidge"] > 2.0 and info["hGorge"] < 0.15, f"Terrain relief check failed: {info}"
     finally:
         srv.shutdown()
         srv.server_close()

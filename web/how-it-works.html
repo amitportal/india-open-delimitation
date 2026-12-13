@@ -293,41 +293,118 @@
     }
     .civic-link-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.38fr) minmax(290px, 1fr);
+      grid-template-columns: minmax(0, 1.44fr) minmax(320px, 1fr);
       gap: 14px;
       align-items: stretch;
     }
-    @media (max-width: 960px) { .civic-link-grid { grid-template-columns: 1fr; } }
-    .civic-link-svg-wrap {
+    @media (max-width: 1020px) { .civic-link-grid { grid-template-columns: 1fr; } }
+    .civic-terrain-wrap {
       background: #050a14;
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      border: 1px solid rgba(148, 163, 184, 0.24);
       border-radius: 10px;
-      padding: 8px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 8px;
     }
-    .civic-link-svg { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .civic-terrain-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      background: #0b1324;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .civic-cam-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .civic-terrain-hint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.6px;
+      color: #94a3b8;
+    }
+    .civic-terrain-stage {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: radial-gradient(circle at 50% 35%, #0c172a 0%, #040812 100%);
+      overflow: hidden;
+    }
+    @media (max-width: 680px) { .civic-terrain-stage { height: 310px; } }
+    .civic-terrain-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    .civic-terrain-canvas:active { cursor: grabbing; }
+    .civic-terrain-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .civic-pin-lbl {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(5, 10, 20, 0.86);
+      color: #f1f5f9;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .civic-pin-lbl.hub { border-color: rgba(244, 196, 48, 0.72); color: #fef08a; }
+    .civic-pin-lbl.saddle { border-color: rgba(167, 139, 250, 0.75); color: #ddd6fe; }
+    .civic-pin-lbl.barrier { border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    .civic-pin-lbl.warn { border-color: rgba(248, 113, 113, 0.85); background: rgba(69, 10, 10, 0.9); color: #fecaca; }
+    .civic-terrain-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px;
+      background: #070d1a;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .civic-leg-chip { display: inline-flex; align-items: center; gap: 5px; }
+    .civic-leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .civic-curve-box {
+      background: #060b16;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 9px;
+      padding: 6px 8px;
+    }
+    .civic-link-svg { width: 100%; height: auto; display: block; cursor: pointer; }
     .civic-link-controls {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 9px;
       padding: 12px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
     }
-    .clc-preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .clc-preset-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .clc-meter-bar {
       height: 10px;
       border-radius: 999px;
       background: rgba(148, 163, 184, 0.16);
       overflow: hidden;
-      margin: 6px 0 8px;
+      margin: 5px 0 7px;
+      display: flex;
     }
-    .clc-meter-fill { height: 100%; border-radius: 999px; transition: width 0.18s ease, background 0.18s ease; }
-    .clc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .clc-meter-fill { height: 100%; transition: width 0.16s ease, background 0.16s ease; }
+    .clc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 7px; }
     .clc-stat {
       padding: 8px 10px;
       border-radius: 8px;
@@ -524,6 +601,7 @@
   <script defer src="/help.js"></script>
   <script defer src="/what-is-a-constituency.js"></script>
   <script defer src="/whatif-engine.js"></script>
+  <script defer src="/vendor/three.min.js"></script>
   <script defer src="/how-it-works.js"></script>
 </head>
 <body class="hiw-page">
@@ -613,30 +691,61 @@
       <div class="eyebrow">1 · First — What Is a Constituency? · Why Governing Units Emerge From Human Ecology</div>
       <h2>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting <span data-help="civic_link_cost"></span></h2>
       <p class="muted" style="max-width:1050px;">
-        Before looking at algorithms or numbers, ask a simpler question: <strong>why should two villages share one elected representative, while another village across a river gorge belongs to the next seat?</strong>
-        Drag the slider below to see how an arbitrary boundary inflates everyday <strong>civic link costs</strong> — whereas a rule-based catchment keeps real communities standing together.
+        Before looking at algorithms or numbers, ask a simpler question: <strong>why is there an optimum size and natural shape for a constituency — rather than tiny sliced boxes or one giant super-seat?</strong>
+        Explore the <strong>3D three-valley landscape</strong> below and sweep past the optimum to see how <em>both</em> arbitrary slicing and over-merging across gorges push <strong>civic link costs</strong> sharply up, while surrounding neighbourhoods must settle border saddles together rather than stopping at a selfish local minimum.
       </p>
 
       <div class="civic-link-box" id="civicLinkBox">
         <div class="civic-link-grid">
-          <div class="civic-link-svg-wrap">
-            <svg id="civicLinkSvg" class="civic-link-svg" viewBox="0 0 600 280" role="img" aria-label="Interactive illustration of Civic Link Costs: sliced valley versus living catchment"></svg>
+          <div class="civic-terrain-wrap">
+            <div class="civic-terrain-bar">
+              <div class="civic-cam-group" id="civicCameraBtns" role="group" aria-label="3D terrain camera angle">
+                <button type="button" class="sb-pill active" data-cam-view="oblique">🏔️ 3D Relief</button>
+                <button type="button" class="sb-pill" data-cam-view="top">🗺️ Top-Down Basins</button>
+                <button type="button" class="sb-pill" data-cam-view="gorge">🌊 Saddle &amp; Gorge</button>
+              </div>
+              <span class="civic-terrain-hint">Drag to tilt/rotate 3D terrain · Hover pins</span>
+            </div>
+            <div class="civic-terrain-stage">
+              <canvas id="civicTerrainCanvas" class="civic-terrain-canvas" aria-label="Interactive 3D Three.js topographic terrain of three neighbouring valleys contesting constituency boundaries"></canvas>
+              <div id="civicTerrainLabels" class="civic-terrain-labels" aria-hidden="true"></div>
+              <div class="stage-tooltip hidden" id="civicTerrainTooltip" role="status" aria-live="polite"></div>
+            </div>
+            <div class="civic-terrain-legend">
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#38bdf8;"></span>West Canal Basin</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#4ade80;"></span>Central Confluence</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#f59e0b;"></span>East Gorge Plateau</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#22d3ee;"></span>Contour Canals &amp; Roads</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#f87171;"></span>Severed Link</span>
+              <span class="civic-leg-chip"><span class="civic-leg-dot" style="background:#a78bfa;"></span>Cross-Gorge Overload</span>
+            </div>
           </div>
+
           <div class="civic-link-controls">
             <div>
-              <div class="eyebrow" style="color:var(--cyan);">Interactive Concept Visual · Ronald Coase &amp; César Hidalgo</div>
-              <div style="font-size:15px;font-weight:800;color:#fff;margin:2px 0 8px;">See What “Civic Link Cost” Means on the Land <span data-help="civic_link_cost"></span></div>
-              <div class="clc-preset-row" id="civicLinkPresets">
-                <button type="button" class="sb-pill" data-clc-preset="0">Arbitrary Straight Cut (0%)</button>
-                <button type="button" class="sb-pill" data-clc-preset="50">Partial Alignment (50%)</button>
-                <button type="button" class="sb-pill active" data-clc-preset="100">Living Catchment (100%)</button>
-              </div>
-              <div class="sb-range-row" style="margin-top:10px;">
-                <div class="sb-range-meta">
-                  <span>Alignment with Human Ecology</span>
-                  <strong id="civicLinkSliderVal">100% · Living Catchment</strong>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <div class="eyebrow" style="color:var(--cyan);margin:0;">Multi-Neighbourhood Equilibrium · Coase &amp; Hidalgo</div>
+                  <div style="font-size:14.8px;font-weight:800;color:#fff;margin:2px 0 6px;">Sweep Scale &amp; Boundaries Past the Optimum <span data-help="civic_link_cost"></span></div>
                 </div>
-                <input type="range" id="civicLinkSlider" min="0" max="100" value="100" aria-label="Morph boundary from arbitrary straight cut to living catchment">
+                <button type="button" class="ctrl-btn primary" id="btnCivicLinkSweep" style="height:28px;font-size:11.2px;">▶ Sweep Full Curve</button>
+              </div>
+              <div class="clc-preset-row" id="civicLinkPresets">
+                <button type="button" class="sb-pill danger" data-clc-preset="8">1 · Sliced Cuts (82%)</button>
+                <button type="button" class="sb-pill gold" data-clc-preset="30">2 · Greedy Local Min (39%)</button>
+                <button type="button" class="sb-pill active" data-clc-preset="56">3 · 3-Valley Optimum ★ (14%)</button>
+                <button type="button" class="sb-pill gold" data-clc-preset="80">4 · Cross-Gorge Grab (49% ↑)</button>
+                <button type="button" class="sb-pill danger" data-clc-preset="100">5 · Mega-Seat Overload (76% ↑↑)</button>
+              </div>
+              <div class="sb-range-row" style="margin-top:8px;">
+                <div class="sb-range-meta">
+                  <span>Boundary Regime &amp; Constituency Scale</span>
+                  <strong id="civicLinkSliderVal">56% · Joint 3-Valley Optimum ★</strong>
+                </div>
+                <input type="range" id="civicLinkSlider" min="0" max="100" value="56" aria-label="Sweep from sliced micro-cuts through local minimum and global optimum to over-merged mega-constituency">
+              </div>
+              <div class="civic-curve-box">
+                <svg id="civicLinkSvg" class="civic-link-svg" viewBox="0 0 460 156" role="img" aria-label="Civic Link Cost optimization curve showing local minimum, global optimum, and rising cost when pushing past the optimum"></svg>
               </div>
             </div>
             <div id="civicLinkReadout" aria-live="polite"></div>
@@ -646,13 +755,13 @@
 
       <div class="essay-grid" id="companionEssay">
         <article class="essay-card">
-          <div class="eyebrow">Why Governing Units Emerge From Human Ecology</div>
-          <h3>Standing Together: Tacit Knowhow, Civic Link Costs &amp; Organic Nesting</h3>
+          <div class="eyebrow">From Walking-Distance Circles to Multi-Valley Equilibrium</div>
+          <h3>Why Chosen Size Is an Optimum — Too Sliced Breeds Red Tape, Too Big Crushes Local Voice</h3>
           <p>
             <em>Constituency</em> comes from the Latin <em>constituere</em> (<em>con-</em> "together" + <em>statuere</em> "to stand, to establish")—a body of people standing together to build a shared life. Long before ballots or maps, human ecology shaped primary circles within walking distance where face-to-face tacit knowledge (Michael Polanyi; <strong>César Hidalgo's</strong> <span data-help="personbytes"><em>personbytes</em></span>) makes local coordination natural and direct.
           </p>
           <p>
-            When shared streams, weekly markets, clinics, or roads spill past that first circle, settlement-by-settlement bargaining runs into rising <span data-help="civic_link_cost"><strong>civic link costs</strong></span> (<strong>Ronald Coase</strong>). Keeping primary communities whole, neighbours externalize wider tasks upward tier by tier—avoiding both sliced watersheds and bloated mega-units that crush human carrying capacity.
+            When borders slice across shared canals, markets, or clinics, <strong>external red-tape friction</strong> spikes (<strong>Ronald Coase</strong>). Yet a single town optimizing only itself traps neighbours in a selfish local minimum, and merging distinct valleys across unbridged gorges drives <strong>internal overload &amp; voice dilution</strong> right back up. Open rules solve all neighbouring seats jointly at the true ecological minimum, then nest them cleanly tier by tier.
           </p>
           <div class="jump-acts-row">
             <button type="button" class="sb-pill" data-jump-act="0">▶ Chapter 1: Cryptographic Trust</button>
