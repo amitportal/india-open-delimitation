@@ -625,9 +625,9 @@ def verify_public_ast(root: Path = ROOT, *, strict_copy: bool = False) -> list[s
             page_dyn_ids.update(dyn_by_js.get(js_name, set()))
         html_id_set = set(seen_ids.keys())
 
-        # Shared utility scripts (`help.js`, `nav.js`, `workbench-shared.js`, `simulator.js`, `shp-export.js`, `whatif-engine.js`)
+        # Shared utility scripts (`help.js`, `nav.js`, `gis-3d.js`, `workbench-shared.js`, `simulator.js`, `shp-export.js`, `whatif-engine.js`)
         # intentionally guard optional elements across multiple pages; enforce strict ID presence on page entry scripts.
-        shared_libs = {"help.js", "nav.js", "workbench-shared.js", "simulator.js", "shp-export.js", "whatif-engine.js"}
+        shared_libs = {"help.js", "nav.js", "gis-3d.js", "workbench-shared.js", "simulator.js", "shp-export.js", "whatif-engine.js"}
         for js_name in loaded_js:
             if js_name in shared_libs:
                 continue

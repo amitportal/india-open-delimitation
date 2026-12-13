@@ -937,3 +937,129 @@ th .help-dot { margin-left: 3px; }
 .gl-item dt { font-weight: 700; color: #fff; font-size: 13px; }
 .gl-item dd { margin: 3px 0 0; color: #cbd5e1; font-size: 12.4px; line-height: 1.5; }
 .preset-btn.active { border-color: #eab308; color: #fde68a; }
+
+/* ==================== SHARED THREE.JS 3D GIS CARTOGRAPHIC STAGE ==================== */
+.gis3d-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 34%, #13253e 0%, #0a1526 62%, #060d18 100%);
+  overflow: hidden;
+  z-index: 640;
+}
+.gis3d-host.hidden { display: none !important; }
+.gis3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.gis3d-canvas:active { cursor: grabbing; }
+.gis3d-hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+  max-width: calc(100% - 20px);
+}
+.gis3d-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+.gis3d-btn {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(8, 15, 29, 0.88);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.gis3d-btn:hover { border-color: #38bdf8; color: #fff; background: rgba(14, 30, 56, 0.95); }
+.gis3d-select {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(8, 15, 29, 0.92);
+  color: #bae6fd;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gis3d-hint {
+  font-size: 10.8px;
+  color: #94a3b8;
+  background: rgba(6, 12, 24, 0.72);
+  padding: 2px 8px;
+  border-radius: 999px;
+  width: fit-content;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.gis3d-tooltip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(7, 13, 25, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #f1f5f9;
+  font-size: 11.8px;
+  line-height: 1.42;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+.gis3d-tooltip.hidden { display: none !important; }
+.btn-group.map-dim-toggle button {
+  padding: 5px 10px;
+  font-size: 11.8px;
+  font-weight: 700;
+}
+.btn-group.map-dim-toggle button.active {
+  background: linear-gradient(135deg, #38bdf8, #22d3ee);
+  color: #051320;
+}
+.lab-map-wrap { position: relative; }
+.lab-map-3d {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 600 / 480;
+  min-height: 360px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.lab-map-3d.hidden, #labMap.hidden { display: none !important; }
+.future-lens-3d {
+  position: relative;
+  width: 100%;
+  height: 330px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+}
+.future-lens-3d.hidden, #futureLensSvg.hidden { display: none !important; }
+.stage-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.stage-canvas-wrap .stage-canvas {
+  position: relative;
+  z-index: 2;
+}
+
