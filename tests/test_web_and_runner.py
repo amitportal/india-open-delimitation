@@ -473,8 +473,8 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
             positions = [nav_html.find(tab) for tab in ordered_tabs]
             assert all(pos >= 0 for pos in positions), f"{route} missing tab(s): {positions}"
             assert positions == sorted(positions), f"{route} tabs out of order: {positions}"
-            for banned in ("8 Acts", "Act I", "2026 Bill Audit"):
-                assert banned not in html, f"{route} leaked banned jargon: {banned!r}"
+            for banned in ("8 Acts", "Act I", "2026 Bill Audit", "Visual Walkthrough Permalink"):
+                assert banned not in html, f"{route} leaked banned copy/link: {banned!r}"
 
         # 2. /bill-2026 shares workbench, boundary explanations, simulator, help & Public Hearing
         for b_route in ("/bill-2026", "/bill-2026/state/himachal", "/bill-2026/state/himachal/simulate"):
@@ -503,12 +503,37 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
         hiw_html = requests.get(f"{base}/how-it-works", timeout=5).text
         wiac_html = requests.get(f"{base}/what-is-a-constituency", timeout=5).text
         assert hiw_html == wiac_html
+        assert 'id="ecosystemCards"' not in hiw_html
+        assert "Explore the Complete Open Platform" not in hiw_html
+        # Section 1 ("What Is a Constituency?") opens BEFORE the 36-state walkthrough theatre
+        pos_what_is = hiw_html.find('id="what-is-constituency"')
+        pos_theatre = hiw_html.find('id="constituencyTheatre"')
+        assert pos_what_is >= 0 and pos_theatre > pos_what_is, "Section 1 must precede walkthrough theatre"
         for needle in (
+            "Why Governing Units Emerge From Human Ecology",
+            "Standing Together: Tacit Knowhow, Civic Link Costs",
+            'id="civicLinkSvg"',
+            'id="civicLinkSlider"',
+            'id="civicLinkReadout"',
             'id="constituencyTheatre"',
             'id="stageCanvas"',
+            'id="btnHoldChapter"',
+            'id="chapterWaitCue"',
+            'id="walkthroughEndBar"',
+            'id="btnReplayWalkthrough"',
             'id="labMap"',
             'id="future-data"',
             'id="futureLensSvg"',
+            'id="itCellDefenseBox"',
+            'id="itCellCanvas"',
+            'id="itCellAuditReport"',
+            "678",
+            "8,630",
+            "78",
+            'data-help="civic_link_cost"',
+            'data-help="live_state_morph"',
+            'data-help="it_cell_defense"',
+            'data-help="chapter_hold"',
             "TESSERA",
             "Chapter 1",
         ):
