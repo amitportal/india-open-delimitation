@@ -204,6 +204,7 @@ def test_explainer_html_assets_and_preview_api(tmp_path: Path) -> None:
         assert pos_lab >= 0 and pos_what_is > pos_lab, "#citizen-lab must precede #what-is-constituency"
         assert 'type="module" src="/explainer/main.js"' in html
         assert 'href="/explainer/lab.css"' in html
+        assert 'id="clHold"' in html
         assert 'id="go-deeper"' in html
 
         r_main = requests.get(f"{base}/explainer/main.js", timeout=5)

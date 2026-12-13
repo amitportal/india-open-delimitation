@@ -505,20 +505,21 @@ def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_p
         assert hiw_html == wiac_html
         assert 'id="ecosystemCards"' not in hiw_html
         assert "Explore the Complete Open Platform" not in hiw_html
-        # Section 1 ("What Is a Constituency?") opens BEFORE the 36-state walkthrough theatre
+        # Section 1 ("Why not draw tiny seats...") follows #citizen-lab and precedes #constituencyTheatre
         pos_what_is = hiw_html.find('id="what-is-constituency"')
         pos_theatre = hiw_html.find('id="constituencyTheatre"')
         assert pos_what_is >= 0 and pos_theatre > pos_what_is, "Section 1 must precede walkthrough theatre"
-        # No repeated "Standing Together: Tacit Knowhow, Civic Link Costs" heading
-        assert hiw_html.count("Standing Together: Tacit Knowhow, Civic Link Costs") == 1
+        # Single unified Three.js ES module (no duplicate legacy three.min.js)
+        assert "/vendor/three.min.js" not in hiw_html
         assert Path("web/vendor/THREE-LICENSE").exists()
-        r_three = requests.get(f"{base}/vendor/three.min.js", timeout=5)
+        r_three = requests.get(f"{base}/vendor/three.module.min.js", timeout=5)
         assert r_three.status_code == 200 and len(r_three.content) > 100_000
         for needle in (
-            'src="/vendor/three.min.js"',
-            "Why Governing Units Emerge From Human Ecology",
-            "Standing Together: Tacit Knowhow, Civic Link Costs",
+            'id="citizen-lab"',
+            'id="clHold"',
+            "Why not draw tiny seats",
             'id="civicTerrainCanvas"',
+            'id="civicOverlayCanvas"',
             'id="civicCameraBtns"',
             'id="btnCivicLinkSweep"',
             'id="civicLinkSvg"',
