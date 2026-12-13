@@ -442,3 +442,104 @@ def test_whatif_engine_matches_python_edge_governance() -> None:
         check=True,
     )
     assert out.stdout.strip() == "0"
+
+
+def test_unified_navigation_bill2026_shared_workbench_and_organic_geometry(tmp_path: Path) -> None:
+    """Verify unified topbar tab order, shared /bill-2026 workbench + hearing, unified guide, and organic What-If geometry."""
+    import json as _json
+    import shutil
+    import subprocess
+
+    handler = create_app_handler(web_dir=Path("web"), docket_db=tmp_path / "docket.sqlite")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        # 1. Unified topbar tab order across every main page
+        ordered_tabs = (
+            "Equal-Vote Maps",
+            "2026 Law: Fair Intra-State Maps",
+            "How It Works &amp; Interactive Guide",
+            "Public Hearing",
+        )
+        for route in ("/", "/bill-2026", "/how-it-works", "/what-is-a-constituency"):
+            html = requests.get(f"{base}{route}", timeout=5).text
+            nav_start = html.find('<nav class="nav-tabs"')
+            nav_end = html.find("</nav>", nav_start)
+            assert nav_start >= 0 and nav_end > nav_start, f"{route} missing unified nav-tabs"
+            nav_html = html[nav_start:nav_end]
+            positions = [nav_html.find(tab) for tab in ordered_tabs]
+            assert all(pos >= 0 for pos in positions), f"{route} missing tab(s): {positions}"
+            assert positions == sorted(positions), f"{route} tabs out of order: {positions}"
+            for banned in ("8 Acts", "Act I", "2026 Bill Audit"):
+                assert banned not in html, f"{route} leaked banned jargon: {banned!r}"
+
+        # 2. /bill-2026 shares workbench, boundary explanations, simulator, help & Public Hearing
+        for b_route in ("/bill-2026", "/bill-2026/state/himachal", "/bill-2026/state/himachal/simulate"):
+            r_b = requests.get(f"{base}{b_route}", timeout=5)
+            assert r_b.status_code == 200
+            for needle in (
+                'src="/workbench-shared.js"',
+                'src="/simulator.js"',
+                'src="/help.js"',
+                'src="/nav.js"',
+                'id="chkBoundaries"',
+                'id="chkRivers"',
+                'id="swipeSlider"',
+                'id="simLockQuota"',
+                'id="civicHearingForm"',
+                'id="btnPreviewCivic"',
+                "/how-it-works#future-data",
+            ):
+                assert needle in r_b.text, f"{b_route} missing {needle}"
+
+        r_bnd = requests.get(f"{base}/data/bill2026/himachal/boundary_explanations.geojson", timeout=5)
+        assert r_bnd.status_code == 200
+        assert len(r_bnd.json()["features"]) > 0
+
+        # 3. Unified guide (/how-it-works and /what-is-a-constituency serve identical unified content)
+        hiw_html = requests.get(f"{base}/how-it-works", timeout=5).text
+        wiac_html = requests.get(f"{base}/what-is-a-constituency", timeout=5).text
+        assert hiw_html == wiac_html
+        for needle in (
+            'id="constituencyTheatre"',
+            'id="stageCanvas"',
+            'id="labMap"',
+            'id="future-data"',
+            'id="futureLensSvg"',
+            "TESSERA",
+            "Chapter 1",
+        ):
+            assert needle in hiw_html, f"Unified guide missing {needle}"
+
+        # 4. WhatIfEngine.buildGeometry produces 80 organic multi-segment (>=12 vertex) village polygons + curving paths
+        node = shutil.which("node")
+        if not node:
+            cache_root = Path.home() / ".cache" / "uv" / "archive-v0"
+            matches = sorted(cache_root.glob("*/lib/*/site-packages/nodejs_wheel/bin/node")) if cache_root.exists() else []
+            node = str(matches[-1]) if matches else None
+        if node:
+            js_check = (
+                "const E=require(process.argv[1]);"
+                "const w=E.buildWorld({scenario:'baseline'});"
+                "const g=E.buildGeometry(w);"
+                "const minVerts=Math.min(...g.cells.map(c=>c.ring.length));"
+                "console.log(JSON.stringify({cells:g.cells.length,minVerts,borders:g.sharedBorders.size,hasRiver:g.riverPath.includes('Q'),hasNh:g.nhPath.includes('Q'),contours:g.hillContours.length}));"
+            )
+            proc = subprocess.run(
+                [node, "-e", js_check, str(Path("web/whatif-engine.js").resolve())],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            info = _json.loads(proc.stdout.strip())
+            assert info["cells"] == 80
+            assert info["minVerts"] >= 16
+            assert info["borders"] > 100
+            assert info["hasRiver"] is True and info["hasNh"] is True
+            assert info["contours"] >= 4
+    finally:
+        srv.shutdown()
+        srv.server_close()
