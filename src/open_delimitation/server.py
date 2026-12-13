@@ -145,6 +145,8 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                 ".geojson": "application/geo+json; charset=utf-8",
                 ".svg": "image/svg+xml",
                 ".png": "image/png",
+                ".webp": "image/webp",
+                ".woff2": "font/woff2",
                 ".pdf": "application/pdf",
                 ".zip": "application/zip",
             }.get(ext, "application/octet-stream")

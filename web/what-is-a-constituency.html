@@ -11,6 +11,7 @@
   <meta property="og:url" content="https://india-open-delimitation.vercel.app/how-it-works">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/explainer/lab.css">
   <style>
     :root {
       --stage-bg: #050811;
@@ -623,7 +624,10 @@
       <details class="nav-dropdown" id="navJumpMenu">
         <summary>Jump To ▾</summary>
         <div class="nav-menu">
-          <div class="nav-menu-label">On This Guide</div>
+          <div class="nav-menu-label">Start Here</div>
+          <a href="#citizen-lab">★ The 8-chapter story</a>
+          <div class="nav-menu-sep"></div>
+          <div class="nav-menu-label">Go deeper</div>
           <a href="#what-is-constituency">1. What Is a Constituency &amp; Link Costs?</a>
           <a href="#constituencyTheatre">1b. Live 36-State Visual Walkthrough</a>
           <a href="#start">2. From Villages to Seats (8 Steps)</a>
@@ -659,21 +663,23 @@
     <section class="hero-strip card hiw-hero">
       <div>
         <div class="eyebrow">Unified Interactive Guide · For Citizens, Journalists, Panchayats &amp; Parties Alike</div>
-        <h1 class="hero-title">What Makes a Fair Constituency — And How Open Rules Draw Every Boundary Without Anyone Drawing a Line</h1>
+        <h1 class="hero-title">How are constituency boundaries drawn — and who decides?</h1>
         <p class="muted" style="margin-bottom:8px;max-width:980px;">
-          No politician or official draws these maps. Citizens deliberate on <strong>public rules</strong>; deterministic open-source software applies them identically to every village and town ward across all 36 States &amp; Union Territories.
-          Start with <strong>what a constituency really is</strong> and drag the <strong>Civic Link Cost</strong> visual, then switch to <em>any of India's 36 States &amp; UTs</em> to watch its real boundaries build live in the 8-chapter walkthrough, test the <strong>What-If Geography Lab</strong>, and inspect how our <strong>Public Hearing</strong> neutralizes IT-cell &amp; bot campaigns.
+          No politician or official draws these maps. People agree on <strong>public rules</strong>, and deterministic open-source software applies them identically to every village and town ward across all 36 States &amp; Union Territories.
+          Start with the 8-chapter story below, then go deeper on the live maps, What-If Lab, and Public Hearing.
         </p>
         <div class="hero-badges">
-          <a class="btn-dl primary" href="#what-is-constituency">1 · What Is a Constituency? ↓</a>
-          <button type="button" class="btn-dl secondary" id="btnHeroPlay">▶ Watch Live 36-State Walkthrough</button>
+          <a class="btn-dl primary" href="#citizen-lab">▶ Start the 8-chapter story</a>
+          <button type="button" class="btn-dl secondary" id="btnHeroPlay">▶ Real-map walkthrough (all 36 States &amp; UTs)</button>
           <button type="button" class="btn-dl secondary" id="btnCopyShareLink">🔗 Copy Link to This Chapter</button>
+          <a class="btn-dl ghost" href="#what-is-constituency">1 · What Is a Constituency? ↓</a>
           <button type="button" class="btn-dl ghost" data-start-tour="hiw">🧭 1-Min Page Tour</button>
           <a class="btn-dl ghost" href="/india">Open Equal-Vote Maps →</a>
           <a class="btn-dl ghost" href="/bill-2026">Open 2026 Law Maps →</a>
         </div>
       </div>
       <nav class="hiw-toc" aria-label="On this page">
+        <a href="#citizen-lab"><span>★</span>The 8-chapter story</a>
         <a href="#what-is-constituency"><span>1</span>What Is a Constituency?</a>
         <a href="#constituencyTheatre"><span>1b</span>36-State Walkthrough</a>
         <a href="#start"><span>2</span>8-Step Pipeline</a>
@@ -685,6 +691,67 @@
         <a href="#hearing"><span>8</span>Public Hearing &amp; Defense</a>
       </nav>
     </section>
+
+    <!-- ============ 0. CITIZEN EXPLAINER BASELINE (8-CHAPTER STORY) ============ -->
+    <section id="citizen-lab" class="card cl-section" aria-labelledby="clSectionHeading">
+      <div class="cl-intro">
+        <div class="eyebrow">Start here · 8 short chapters · about 2 minutes</div>
+        <h2 id="clSectionHeading">Two villages, one bridge, one market: who should speak for them?</h2>
+        <p>
+          Chapters 1–4 use a fictional mountain valley to show how open rules respond to roads, rivers, and population balance; Chapters 5–8 switch to real Himachal Pradesh and all-India research data.
+        </p>
+      </div>
+
+      <div class="cl-shell" id="clShell">
+        <div class="cl-head">
+          <div class="cl-head-title">
+            <h3 id="clTitle">From a village bridge to a Lok Sabha seat</h3>
+            <span class="cl-head-sub" id="clSubtitle">Loading explainer dataset…</span>
+          </div>
+          <div class="cl-links" id="clLinks"></div>
+        </div>
+
+        <div class="cl-body">
+          <div class="cl-stage-col">
+            <div class="cl-canvas-wrap">
+              <canvas class="cl-canvas" id="clCanvas" aria-describedby="clNarration" aria-label="Animated diagram"></canvas>
+            </div>
+
+            <div class="cl-narration">
+              <div class="cl-narration-top">
+                <span class="cl-badge" id="clBadge">Chapter 1</span>
+                <div class="cl-formula" id="clFormula">Chapter 01 / 08</div>
+              </div>
+              <p class="cl-narration-text" id="clNarration" aria-live="polite"></p>
+            </div>
+
+            <div class="cl-controls">
+              <div class="cl-transport">
+                <button type="button" class="cl-btn primary" id="clPlay">Pause</button>
+                <button type="button" class="cl-btn" id="clPrev" aria-label="Previous chapter">◀ Prev</button>
+                <button type="button" class="cl-btn" id="clNext" aria-label="Next chapter">Next ▶</button>
+                <input type="range" class="cl-scrubber" id="clScrubber" min="0" max="100" value="0" aria-label="Chapter progress scrubber">
+                <button type="button" class="cl-btn" id="clSpeed" aria-label="Playback speed">Speed: 1x</button>
+              </div>
+              <div class="cl-pills" id="clPills"></div>
+            </div>
+          </div>
+
+          <aside class="cl-sandbox" id="clSandbox" aria-label="Interactive chapter controls"></aside>
+        </div>
+
+        <div class="cl-evidence" id="clEvidence" hidden></div>
+      </div>
+
+      <noscript>
+        <p class="cl-noscript">JavaScript is required to run the interactive 8-chapter visual story. You can still read the full methodology, open-data firewall, and glossary below.</p>
+      </noscript>
+    </section>
+
+    <div id="go-deeper" class="cl-go-deeper">
+      <h2>Go deeper: the full method on real maps</h2>
+      <p>Explore the 3D civic link-cost landscape, switch across all 36 States &amp; Union Territories in the real-map walkthrough, test the What-If Geography Lab, and inspect the Public Hearing defense below.</p>
+    </div>
 
     <!-- ============ 1. FIRST — WHAT IS A CONSTITUENCY & CIVIC LINK COSTS? ============ -->
     <section id="what-is-constituency" class="section-block card hiw-section" aria-label="What is a constituency and why governing units emerge from human ecology">
@@ -1383,5 +1450,6 @@
     </div>
     <div id="footerDigest">All 36 States &amp; Union Territories Verified · Zero Manual Line-Drawing</div>
   </footer>
+  <script type="module" src="/explainer/main.js"></script>
 </body>
 </html>
