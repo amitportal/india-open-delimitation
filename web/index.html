@@ -9,6 +9,7 @@
   <script defer src="/vendor/leaflet.js"></script>
   <script defer src="/nav.js"></script>
   <script defer src="/help.js"></script>
+  <script defer src="/gis-3d.js"></script>
   <script defer src="/shp-export.js"></script>
   <script defer src="/simulator.js"></script>
   <script defer src="/workbench-shared.js"></script>
@@ -179,6 +180,10 @@
       <section class="studio-grid">
         <div class="map-panel">
           <div class="toolbar">
+            <div class="btn-group map-dim-toggle" id="indMapDimBtns" role="group" aria-label="Switch All-India map between 2D GIS and 3D GIS prisms">
+              <button type="button" data-ind-dim="2d" class="active">🗺️ 2D</button>
+              <button type="button" data-ind-dim="3d">🏔️ 3D GIS</button>
+            </div>
             <div class="btn-group" id="indiaVintageBtns">
               <button type="button" data-vintage="2011" class="active">Census 2011</button>
               <button type="button" data-vintage="2026">2026 Projected</button>
@@ -228,6 +233,7 @@
 
           <div class="map-stage">
             <div id="indiaMap"></div>
+            <div id="indiaMap3d" class="gis3d-host hidden" aria-label="Interactive 3D GIS All-India 36-State Map"></div>
           </div>
 
           <div class="map-legend" id="indiaLegend"></div>
@@ -412,6 +418,10 @@
       <section id="studio" class="studio-grid">
         <div class="map-panel">
           <div class="toolbar">
+            <div class="btn-group map-dim-toggle" id="stateMapDimBtns" role="group" aria-label="Switch State map between 2D GIS and 3D GIS relief">
+              <button type="button" data-map-dim="2d" class="active">🗺️ 2D GIS</button>
+              <button type="button" data-map-dim="3d">🏔️ 3D GIS</button>
+            </div>
             <div class="btn-group" id="tierButtons">
               <button type="button" data-tier="ac" class="active">Assembly (AC)</button>
               <button type="button" data-tier="pc">Parliament (PC)</button>
@@ -480,6 +490,7 @@
 
           <div class="map-stage">
             <div id="map"></div>
+            <div id="map3dStage" class="gis3d-host hidden" aria-label="Interactive 3D GIS State Map"></div>
             <div id="swipeHud" class="swipe-hud hidden">
               <div class="swipe-pill left">Current Official Borders</div>
               <div class="swipe-pill right">Proposed Democratic Map</div>

@@ -248,6 +248,10 @@
       selectedFeature: null,
       simGraphCache: {},
       simResult: null,
+      mapDim: "2d",
+      heightMode3d: "terrain",
+      gis3d: null,
+      gis3dGeoKey: "",
       bound: false,
     };
 
@@ -649,6 +653,148 @@
       applyBlendMode();
       updateSwipeClip();
       renderLegend();
+      renderMap3D();
+    }
+
+    function computeFeatureFill(feat) {
+      const p = (feat && feat.properties) || {};
+      if (st.tier === "district") return iouColor(p.area_iou);
+      if (st.colorMode === "reservation") return resColor(p.category, p.women_reserved);
+      if (st.colorMode === "district") return hashColor(String(p.district_name || p.name || ""));
+      return devColor(p.deviation_pct, p.is_esre);
+    }
+
+    function computeFeatureHeight3D(feat) {
+      const G = global.IODGis3D;
+      const p = (feat && feat.properties) || {};
+      const hm = st.heightMode3d;
+      if (hm === "population") {
+        const pop = Number(p.population || p.proposed_population || 150000);
+        return Math.max(0.18, Math.min(2.25, 0.16 + Math.sqrt(pop / 200000) * 0.62));
+      }
+      if (hm === "metric") {
+        if (st.tier === "district") {
+          return Math.max(0.2, 0.22 + Number(p.area_iou || 0.85) * 1.55);
+        }
+        return p.is_esre ? 2.05 : Math.max(0.2, Math.min(1.95, 0.26 + Math.abs(Number(p.deviation_pct || 0)) * 0.145));
+      }
+      return 0.2 + (G ? G.terrainScoreFromProps(p) : 0.35) * 1.6;
+    }
+
+    function renderMap3D() {
+      const host = el("map3dStage");
+      const G = global.IODGis3D;
+      if (!host) return;
+      const use3d = Boolean(st.mapDim === "3d" && G && G.isWebGLAvailable());
+      host.classList.toggle("hidden", !use3d);
+      if (!use3d) {
+        if (st.gis3d) st.gis3d.setVisible(false);
+        return;
+      }
+      const hud = el("swipeHud");
+      if (hud) hud.classList.add("hidden");
+
+      const propFc = getTierFc(st.compareMode === "current" ? "current" : "proposed");
+      if (!propFc) return;
+
+      if (!st.gis3d) {
+        st.gis3d = G.createStage(host, {
+          captureWheel: true,
+          yaw: -0.28,
+          pitch: 0.74,
+          heightModes: [
+            { id: "terrain", label: "Terrain & LULC" },
+            { id: "population", label: "Population" },
+            { id: "metric", label: "Parity / IoU" },
+          ],
+          defaultHeightMode: st.heightMode3d,
+          hintText: "3D GIS · Drag rotate · Scroll zoom · Click seat or orange border",
+          onHeightModeChange(mode) {
+            st.heightMode3d = mode;
+            renderMap3D();
+          },
+          onFallback() {
+            st.mapDim = "2d";
+            host.classList.add("hidden");
+            document.querySelectorAll("#stateMapDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.mapDim === "2d"));
+            if (st.map) st.map.invalidateSize();
+          },
+          getTooltipHtml(feat) {
+            const p = (feat && feat.properties) || {};
+            const simTag = st.simResult && st.tier !== "district" ? `<span style="color:#fde047;font-weight:700;">[SIM] </span>` : "";
+            const resTxt = p.designation_label ? ` · ${escHtml(p.designation_label)}` : "";
+            return `${simTag}<strong>${escHtml(p.display_name || p.district_name || p.name || "Unit")}</strong><br>${fmt(p.population || p.proposed_population)} residents${resTxt}`;
+          },
+          getBoundaryTooltipHtml(p) {
+            return `<strong>Why This Boundary?</strong><br>${escHtml(p.seat_a_name)} ↔ ${escHtml(p.seat_b_name)}<br>ΔJ = +${escHtml(p.delta_j)} · Click for proof`;
+          },
+          onFeatureClick(feat) {
+            if (st.compareMode === "current") inspectCurrentFeature(feat);
+            else inspectFeature(feat);
+          },
+          onBoundaryClick(p) {
+            inspectBoundary(p);
+          },
+        });
+      }
+      st.gis3d.setVisible(true);
+
+      const getColor = (feat) => {
+        if (st.compareMode === "current") {
+          const nm = String(feat.properties?.name || feat.properties?.district_name || "");
+          return hashColor(nm);
+        }
+        return computeFeatureFill(feat);
+      };
+      const getOpacity = (feat) => {
+        const p = (feat && feat.properties) || {};
+        const dimmed = st.districtFilter && String(p.district_name || "") !== st.districtFilter;
+        return dimmed ? 0.16 : st.hollow ? 0.22 : 0.94;
+      };
+
+      const simId = st.simResult?.summary?.simHash || "base";
+      const geoKey = `${opts.regime}:${st.key}:${st.tier}:${st.compareMode === "current" ? "cur" : simId}`;
+      if (st.gis3dGeoKey !== geoKey) {
+        st.gis3dGeoKey = geoKey;
+        st.gis3d.setGeoJSON(propFc, {
+          getColor,
+          getHeight: computeFeatureHeight3D,
+          getOpacity,
+          borderColor: st.simResult ? "#fde047" : "#0b111b",
+        });
+      } else {
+        st.gis3d.updateFeaturesStyle({
+          getColor,
+          getHeight: computeFeatureHeight3D,
+          getOpacity,
+          animate: true,
+          durationMs: 320,
+        });
+      }
+
+      // Draped GIS physical layers & counterfactual "Why This Boundary?" walls
+      const ctx = st.data.ctx;
+      if (ctx && Array.isArray(ctx.features)) {
+        st.gis3d.setRivers(
+          el("chkRivers")?.checked
+            ? { type: "FeatureCollection", features: ctx.features.filter((f) => f.properties?.layer === "major_river" || f.properties?.layer === "wris_subbasin") }
+            : null
+        );
+        st.gis3d.setForests(
+          el("chkForests")?.checked
+            ? { type: "FeatureCollection", features: ctx.features.filter((f) => f.properties?.layer === "protected_core") }
+            : null
+        );
+      } else {
+        st.gis3d.setRivers(null);
+        st.gis3d.setForests(null);
+      }
+
+      const showBnd = !st.simResult && el("chkBoundaries")?.checked && st.data.bnd && st.tier === "ac" && st.compareMode !== "current";
+      st.gis3d.setBoundaries(showBnd ? st.data.bnd : null);
+
+      const curFc = getTierFc("current");
+      st.gis3d.setComparisonOutlines(st.compareMode === "overlay" && curFc ? curFc : null);
     }
 
     function highlightCurrentMatches(overlapList) {
@@ -912,6 +1058,11 @@
             inspectFeature(feat);
             const b = L.geoJSON(feat).getBounds();
             if (b.isValid()) st.map.fitBounds(b, { maxZoom: 11, padding: [30, 30] });
+            if (st.gis3d && st.mapDim === "3d") {
+              st.gis3d.highlightFeature(
+                (x) => String(x?.properties?.id || x?.properties?.district_code || x?.properties?.district_name) === tr.dataset.id
+              );
+            }
           }
         });
       });
@@ -1303,6 +1454,17 @@
         renderMap(false);
       });
       el("swipeSlider")?.addEventListener("input", updateSwipeClip);
+      document.querySelectorAll("#stateMapDimBtns button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextDim = btn.dataset.mapDim === "3d" && global.IODGis3D && global.IODGis3D.isWebGLAvailable() ? "3d" : "2d";
+          st.mapDim = nextDim;
+          document.querySelectorAll("#stateMapDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.mapDim === nextDim));
+          renderMap(false);
+          if (nextDim === "2d" && st.map) {
+            setTimeout(() => st.map.invalidateSize(), 40);
+          }
+        });
+      });
       document.querySelectorAll("#tierButtons button").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll("#tierButtons button").forEach((b) => b.classList.remove("active"));

@@ -22,6 +22,9 @@ const bState = {
   govMap: null,
   govBaseLayer: null,
   govLayer: null,
+  govDim: "2d",
+  gov3d: null,
+  gov3dBuilt: false,
 
   // Part II: Temporal 1971-2051 injustice animation map
   colorMode: "vote_worth",
@@ -29,6 +32,9 @@ const bState = {
   indiaMap: null,
   indiaBaseLayer: null,
   indiaLayer: null,
+  animDim: "2d",
+  anim3d: null,
+  anim3dBuilt: false,
 
   summary: null,
   statesFc: null,
@@ -232,6 +238,72 @@ function renderGovMap() {
     },
   }).addTo(bState.govMap);
   renderGovLegend();
+  syncGovMap3D();
+}
+
+function syncGovMap3D() {
+  const host = document.getElementById("govMap3d");
+  const G = window.IODGis3D;
+  if (!host) return;
+  const use3d = Boolean(bState.govDim === "3d" && G && G.isWebGLAvailable() && bState.statesFc && bState.view === "india");
+  host.classList.toggle("hidden", !use3d);
+  if (!use3d) {
+    if (bState.gov3d) bState.gov3d.setVisible(false);
+    return;
+  }
+
+  const getColor = (feat) => {
+    const p = feat.properties || {};
+    if (bState.govColorMode === "iou") return iouColor(p.mean_district_iou);
+    if (bState.govColorMode === "ac_scale") return acScaleColor(p.bill2026_ac_seats || p.bill2026_mapped_ac_units);
+    return devColor(Math.max(p.max_ac_dev_pct || 0, p.max_pc_dev_pct || 0), false);
+  };
+  const getHeight = (feat) => {
+    const p = feat.properties || {};
+    if (bState.govColorMode === "iou") {
+      return Math.max(0.24, Math.min(2.15, 0.25 + ((Number(p.mean_district_iou || 90) - 85) / 15) * 1.6));
+    }
+    if (bState.govColorMode === "ac_scale") {
+      const cnt = Number(p.bill2026_ac_seats || p.bill2026_mapped_ac_units || 1);
+      return Math.max(0.22, Math.min(2.35, 0.2 + Math.sqrt(cnt) * 0.082));
+    }
+    const dev = Math.max(Number(p.max_ac_dev_pct || 0), Number(p.max_pc_dev_pct || 0));
+    return Math.max(0.22, Math.min(2.15, 0.28 + (10 - Math.min(10, dev)) * 0.17));
+  };
+
+  if (!bState.gov3d) {
+    bState.gov3d = G.createStage(host, {
+      captureWheel: true,
+      yaw: -0.22,
+      pitch: 0.78,
+      hintText: "Governance Quality 3D Prisms · Drag rotate · Click any state",
+      onFallback() {
+        bState.govDim = "2d";
+        host.classList.add("hidden");
+        document.querySelectorAll("#govMapDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.govDim === "2d"));
+        if (bState.govMap) bState.govMap.invalidateSize();
+      },
+      getTooltipHtml(feat) {
+        const p = (feat && feat.properties) || {};
+        const acLbl = p.has_legislative_assembly ? `${p.current_ac_seats} → ${p.bill2026_ac_seats} ACs` : `${p.bill2026_mapped_ac_units} UT divs`;
+        return `<strong>${p.name}</strong><br>Seats (×1.5): <b>${p.current_pc_seats} → ${p.bill2026_pc_seats} PCs</b> | <b>${acLbl}</b><br>Mean IoU: <b>${p.mean_district_iou}%</b> · Max Dev: ±${Math.max(p.max_ac_dev_pct || 0, p.max_pc_dev_pct || 0)}%`;
+      },
+      onFeatureClick(feat) {
+        const slugKey = feat && feat.properties && feat.properties.slug;
+        if (slugKey) {
+          stopTimelineAnimation();
+          navigateTo(`/bill-2026/state/${slugKey}`);
+        }
+      },
+    });
+  }
+  bState.gov3d.setVisible(true);
+  if (!bState.gov3dBuilt) {
+    bState.gov3dBuilt = true;
+    bState.gov3d.setGeoJSON(bState.statesFc, { getColor, getHeight });
+  } else {
+    bState.gov3d.updateFeaturesStyle({ getColor, getHeight, animate: true, durationMs: 340 });
+  }
 }
 
 function renderGovTable() {
@@ -454,6 +526,81 @@ function renderIndiaMap() {
     },
   }).addTo(bState.indiaMap);
   renderIndiaLegend();
+  syncBillAnim3D();
+}
+
+function syncBillAnim3D() {
+  const host = document.getElementById("billAnimMap3d");
+  const G = window.IODGis3D;
+  if (!host) return;
+  const use3d = Boolean(bState.animDim === "3d" && G && G.isWebGLAvailable() && bState.statesFc && bState.view === "india");
+  host.classList.toggle("hidden", !use3d);
+  if (!use3d) {
+    if (bState.anim3d) bState.anim3d.setVisible(false);
+    return;
+  }
+
+  const getColor = (feat) => {
+    const p = feat.properties || {};
+    const vf = getVintageFields(p, bState.vintage);
+    if (bState.colorMode === "vote_worth") return worthColor(vf.worth);
+    if (bState.colorMode === "pop_per_pc") return popPerMpColor(vf.popPerPc);
+    if (bState.colorMode === "malapportionment_gap") return gapColor(vf.gap);
+    return gapColor(vf.activePc - vf.idealPc);
+  };
+  const getHeight = (feat) => {
+    const p = feat.properties || {};
+    const vf = getVintageFields(p, bState.vintage);
+    if (bState.colorMode === "vote_worth") {
+      // Visually dramatic tower height proportional to citizen vote weight (0.42x sinks low, 1.8x towers tall)
+      return Math.max(0.18, Math.min(2.5, 0.14 + vf.worth * 1.15));
+    }
+    if (bState.colorMode === "pop_per_pc") {
+      // Rising overload towers as Residents/MP climbs from 10L to 30L+
+      return Math.max(0.2, Math.min(2.6, 0.15 + (vf.popPerPc / 1000000) * 0.72));
+    }
+    const diffVal = bState.colorMode === "malapportionment_gap" ? vf.gap : vf.activePc - vf.idealPc;
+    return Math.max(0.2, Math.min(2.5, 0.35 + Math.abs(diffVal) * 0.045));
+  };
+
+  if (!bState.anim3d) {
+    bState.anim3d = G.createStage(host, {
+      captureWheel: true,
+      yaw: -0.26,
+      pitch: 0.72,
+      hintText: "1971→2051 Animated 3D Towers · Press Animate above · Click any state",
+      onFallback() {
+        bState.animDim = "2d";
+        host.classList.add("hidden");
+        document.querySelectorAll("#billAnimDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.animDim === "2d"));
+        if (bState.indiaMap) bState.indiaMap.invalidateSize();
+      },
+      getTooltipHtml(feat) {
+        const p = (feat && feat.properties) || {};
+        const vf = getVintageFields(p, bState.vintage);
+        return `<strong>${p.name}</strong> (${bState.vintage})<br>Pop/MP: <b>${fmtLakh(vf.popPerPc)}</b> | Vote Worth: <b>${vf.worth.toFixed(2)}×</b><br>Fair-Share Gap: <b>${vf.gap >= 0 ? "+" : ""}${vf.gap} PCs</b>`;
+      },
+      onFeatureClick(feat) {
+        const slugKey = feat && feat.properties && feat.properties.slug;
+        if (slugKey) {
+          stopTimelineAnimation();
+          navigateTo(`/bill-2026/state/${slugKey}`);
+        }
+      },
+    });
+  }
+  bState.anim3d.setVisible(true);
+  if (!bState.anim3dBuilt) {
+    bState.anim3dBuilt = true;
+    bState.anim3d.setGeoJSON(bState.statesFc, { getColor, getHeight });
+  } else {
+    bState.anim3d.updateFeaturesStyle({
+      getColor,
+      getHeight,
+      animate: true,
+      durationMs: Math.min(520, Math.round(bState.animSpeedMs * 0.48)),
+    });
+  }
 }
 
 function renderIndiaTable() {
@@ -701,6 +848,8 @@ async function openStateView(slug, section = null) {
   document.getElementById("btnBillAllIndia").classList.add("active");
   const eqTab = document.getElementById("navEqualVoteTab");
   if (eqTab) eqTab.href = `/state/${slug}`;
+  if (bState.gov3d) bState.gov3d.setVisible(false);
+  if (bState.anim3d) bState.anim3d.setVisible(false);
   document.querySelectorAll(".state-nav").forEach((el) => {
     el.classList.remove("hidden");
     el.classList.toggle("active", el.dataset.section === bState.section);
@@ -821,6 +970,15 @@ function bindEvents() {
   });
 
   // Part I Governance Map controls
+  document.querySelectorAll("#govMapDimBtns button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextDim = btn.dataset.govDim === "3d" && window.IODGis3D && window.IODGis3D.isWebGLAvailable() ? "3d" : "2d";
+      bState.govDim = nextDim;
+      document.querySelectorAll("#govMapDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.govDim === nextDim));
+      renderGovMap();
+      if (nextDim === "2d" && bState.govMap) setTimeout(() => bState.govMap.invalidateSize(), 40);
+    });
+  });
   document.getElementById("govColorMode").addEventListener("change", (e) => {
     bState.govColorMode = e.target.value;
     renderGovMap();
@@ -835,6 +993,15 @@ function bindEvents() {
   document.getElementById("govSearch").addEventListener("input", renderGovTable);
 
   // Part II Temporal Animation controls
+  document.querySelectorAll("#billAnimDimBtns button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextDim = btn.dataset.animDim === "3d" && window.IODGis3D && window.IODGis3D.isWebGLAvailable() ? "3d" : "2d";
+      bState.animDim = nextDim;
+      document.querySelectorAll("#billAnimDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.animDim === nextDim));
+      renderIndiaMap();
+      if (nextDim === "2d" && bState.indiaMap) setTimeout(() => bState.indiaMap.invalidateSize(), 40);
+    });
+  });
   document.getElementById("btnAnimPlay").addEventListener("click", toggleTimelineAnimation);
   document.getElementById("btnAnimReset").addEventListener("click", () => {
     stopTimelineAnimation();

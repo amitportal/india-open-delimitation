@@ -32,6 +32,9 @@
     indiaMap: null,
     indiaBaseLayer: null,
     indiaLayer: null,
+    indiaDim: "2d",
+    india3d: null,
+    india3dBuilt: false,
     apiConfig: {},
   };
 
@@ -160,6 +163,7 @@
 
     document.getElementById("indiaView").classList.add("hidden");
     document.getElementById("stateView").classList.remove("hidden");
+    if (state.india3d) state.india3d.setVisible(false);
     document.getElementById("btnAllIndia").classList.add("active");
     const billTab = document.getElementById("navBill2026Tab");
     if (billTab) billTab.href = `/bill-2026/state/${normalized}`;
@@ -206,6 +210,76 @@
   function initIndiaMap() {
     state.indiaMap = L.map("indiaMap", { preferCanvas: true }).setView([22.5, 82.8], 4.6);
     setIndiaBasemap(state.basemap);
+  }
+
+  function syncIndia3D(computedBySlug, vintage, cm) {
+    state.lastComputedBySlug = computedBySlug;
+    const host = document.getElementById("indiaMap3d");
+    const G = window.IODGis3D;
+    if (!host) return;
+    const use3d = Boolean(state.indiaDim === "3d" && G && G.isWebGLAvailable() && state.indiaStatesFc);
+    host.classList.toggle("hidden", !use3d);
+    if (!use3d) {
+      if (state.india3d) state.india3d.setVisible(false);
+      return;
+    }
+
+    const getColor = (feat) => {
+      const p = feat.properties || {};
+      const est = (state.lastComputedBySlug && state.lastComputedBySlug[p.slug]) || { pop: p.pop_2011, ac: p.proposed_ac_2011, pc: p.proposed_pc_2011 };
+      if (cm === "status") return p.has_deep_release ? "#22c55e" : "#38bdf8";
+      if (cm === "pc_delta") {
+        const ratio = est.pc / Math.max(1, Number(p.current_pc_seats || 1));
+        return ratio >= 2.2 ? "#ef4444" : ratio >= 1.8 ? "#f97316" : ratio >= 1.3 ? "#eab308" : "#22c55e";
+      }
+      const dens = est.pop / Math.max(1, Number(p.area_km2 || 1));
+      return dens >= 800 ? "#a855f7" : dens >= 400 ? "#38bdf8" : dens >= 150 ? "#22c55e" : "#f97316";
+    };
+
+    const getHeight = (feat) => {
+      const p = feat.properties || {};
+      const est = (state.lastComputedBySlug && state.lastComputedBySlug[p.slug]) || { pop: p.pop_2011, ac: p.proposed_ac_2011, pc: p.proposed_pc_2011 };
+      if (cm === "pc_delta") {
+        const ratio = est.pc / Math.max(1, Number(p.current_pc_seats || 1));
+        return Math.max(0.22, Math.min(2.35, 0.22 + (ratio - 0.8) * 0.92));
+      }
+      if (cm === "density") {
+        const dens = est.pop / Math.max(1, Number(p.area_km2 || 1));
+        return Math.max(0.2, Math.min(2.35, 0.18 + Math.log10(Math.max(10, dens)) * 0.52));
+      }
+      return Math.max(0.22, Math.min(2.2, 0.22 + Math.sqrt(Math.max(1, est.pc)) * 0.14));
+    };
+
+    if (!state.india3d) {
+      state.india3d = G.createStage(host, {
+        captureWheel: true,
+        yaw: -0.22,
+        pitch: 0.78,
+        hintText: "All-India 3D Prisms · Drag rotate · Scroll zoom · Click any state",
+        onFallback() {
+          state.indiaDim = "2d";
+          host.classList.add("hidden");
+          document.querySelectorAll("#indMapDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.indDim === "2d"));
+          if (state.indiaMap) state.indiaMap.invalidateSize();
+        },
+        getTooltipHtml(feat) {
+          const p = (feat && feat.properties) || {};
+          const est = (state.lastComputedBySlug && state.lastComputedBySlug[p.slug]) || { pop: p.pop_2011, ac: p.proposed_ac_2011, pc: p.proposed_pc_2011 };
+          return `<strong>${p.name}</strong><br>Pop (${state.indiaVintage}): ${fmt(est.pop)}<br>PCs: ${p.current_pc_seats} → <strong>${est.pc}</strong> · ACs: ${p.current_ac_seats || "—"} → <strong>${est.ac || "—"}</strong><br><em>Click to open /state/${p.slug}</em>`;
+        },
+        onFeatureClick(feat) {
+          const slugKey = feat && feat.properties && feat.properties.slug;
+          if (slugKey) navigateToState(slugKey, null, "push");
+        },
+      });
+    }
+    state.india3d.setVisible(state.view === "india");
+    if (!state.india3dBuilt) {
+      state.india3dBuilt = true;
+      state.india3d.setGeoJSON(state.indiaStatesFc, { getColor, getHeight });
+    } else {
+      state.india3d.updateFeaturesStyle({ getColor, getHeight, animate: true, durationMs: 320 });
+    }
   }
 
   function renderIndiaView(shouldFitBounds = false) {
@@ -315,6 +389,8 @@
         state.indiaMap.fitBounds(state.indiaLayer.getBounds(), { padding: [14, 14] });
       }
     }
+
+    syncIndia3D(computedBySlug, vintage, cm);
 
     const leg = document.getElementById("indiaLegend");
     if (cm === "status") {
@@ -517,6 +593,17 @@
     });
 
     // Whole-India overview controls
+    document.querySelectorAll("#indMapDimBtns button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextDim = btn.dataset.indDim === "3d" && window.IODGis3D && window.IODGis3D.isWebGLAvailable() ? "3d" : "2d";
+        state.indiaDim = nextDim;
+        document.querySelectorAll("#indMapDimBtns button").forEach((b) => b.classList.toggle("active", b.dataset.indDim === nextDim));
+        renderIndiaView(false);
+        if (nextDim === "2d" && state.indiaMap) {
+          setTimeout(() => state.indiaMap.invalidateSize(), 40);
+        }
+      });
+    });
     document.querySelectorAll("#indiaVintageBtns button").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#indiaVintageBtns button").forEach((b) => b.classList.remove("active"));
