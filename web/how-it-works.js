@@ -1504,6 +1504,823 @@
   }
 
   /* ================================================================== */
+  /* 7b. IT-Cell & Paraphrased Toolkit Defense Simulator (Section 8)    */
+  /* ================================================================== */
+  const ITCELL_SCENARIOS = {
+    toolkit_678: {
+      id: "toolkit_678",
+      shortName: "Paraphrased Toolkit (678 → 6)",
+      steps: [
+        {
+          short: "1 · Toolkit Seed (5+8→13)",
+          eq: "5 True Local Issues + 8 False / Partisan Scripts = 13 Toolkit Prompts",
+          narration:
+            "A coordinated campaign mixes 5 genuine local physical issues (for credibility) with 8 false/partisan talking points (5 political/identity targets + 3 fabricated physical claims) and hands all 13 prompts to operatives.",
+        },
+        {
+          short: "2 · Own-Voice Drift (678 → 19)",
+          eq: "13 Prompts → 678 Own-Voice Posts (7 Languages) → 19 Semantic Clusters = 6 (from 5 True) + 13 (from 8 False)",
+          narration:
+            "Operatives rewrite the 13 prompts in their own words across 7 languages so naive copy-paste filters miss them. Across 678 submissions, phrasing naturally branches into 19 semantic clusters: 6 clusters (412 posts) from the 5 true issues, and 13 clusters (266 posts) from the 8 false/partisan issues.",
+        },
+        {
+          short: "3 · 3-Gate Sieve",
+          eq: "Firewall HTTP 422 (−9 clusters / 184 posts) · Semantic Key (−406 dupes) · Official PWD/WRIS Check (−4 fabricated / 82 posts)",
+          narration:
+            "Gate 1 blocks all 9 partisan/identity clusters (184 posts, HTTP 422). Gate 2 collapses 412 multilingual paraphrases on true issues into 6 canonical merge keys (406 duplicates removed). Gate 3 checks the remaining 4 non-partisan fabricated claims (82 posts) against public PWD/WRIS/satellite records → 0 weight.",
+        },
+        {
+          short: "4 · 6 Records + Auto-Report",
+          eq: "678 Coordinated Attempts → 6 True Issues Identified · 6 Records Counted Once · Live Audit Report Published",
+          narration:
+            "Result: 678 coordinated posts yield exactly 6 verified local records (counted once each for public deliberation) — zero volume amplification for the campaign, plus an automatically generated public anomaly report documenting the bot/IT-cell burst.",
+        },
+      ],
+      metrics: {
+        received: "678",
+        partisanBlocked: "184 (9 clusters)",
+        dupesCollapsed: "406",
+        fabricatedCaught: "82 (4 clusters)",
+        counted: "6 records",
+      },
+      reportLog: {
+        report_id: "AUDIT-2026-BIHAR-0678",
+        detected_pattern: "COORDINATED_PARAPHRASE_TOOLKIT",
+        seed_estimate: "13 prompts → 19 semantic clusters",
+        languages_collapsed: "Hindi, Hinglish, Maithili, Bengali, Urdu, English, Tamil",
+        http_422_partisan: "184 posts blocked (9 partisan/communal clusters)",
+        semantic_dupes: "406 paraphrases merged onto 6 canonical keys",
+        ground_truth_zero: "82 posts unverified against PWD/CWC-WRIS (4 fabricated decoys)",
+        docket_output: "6 verified records counted once each (weight = 1×)",
+      },
+    },
+    flood_10000: {
+      id: "flood_10000",
+      shortName: "Mass Bot Flood (10,000 → 78)",
+      steps: [
+        {
+          short: "1 · 10,000 Flood Burst",
+          eq: "10,000 Feedbacks Received in 4 Minutes (Organic Citizens + Automated IT-Cell / Bot Wave)",
+          narration:
+            "A mass digital wave hits the Public Hearing portal: 10,000 submissions arrive rapidly, blending real citizen locality reports with thousands of automated ₹2-per-post bot & IT-cell filings.",
+        },
+        {
+          short: "2 · Bot & Partisan Catch",
+          eq: "1,292 Submissions Blocked Immediately (HTTP 422 · Partisan / Caste / Vote-Bank & Burst Signatures)",
+          narration:
+            "Gate 1 immediately blocks 1,292 submissions that mention parties, incumbents, vote banks, religion, or targeted wards (HTTP 422, zero weight) and flags the synchronized burst timestamp.",
+        },
+        {
+          short: "3 · 8,630 Duplicates Merged",
+          eq: "8,630 Paraphrased & Repeated Filings Marked Duplicates → Mapped Onto 78 Unique Records Already Cast",
+          narration:
+            "Gate 2 computes canonical merge keys (fact type · state · places) across all 13 languages, marking 8,630 repeated or reworded entries as semantic duplicates linked cleanly to the 78 unique records already cast.",
+        },
+        {
+          short: "4 · 78 Unique + Live Report",
+          eq: "10,000 Received = 78 Unique Records Counted + 8,630 Duplicates Collapsed + 1,292 Partisan/Bot Blocked",
+          narration:
+            "Every honest citizen's unique verified record stands intact (78 records, each counted once). All 8,630 duplicates add zero extra weight, and a live public transparency report is generated automatically as submissions arrive.",
+        },
+      ],
+      metrics: {
+        received: "10,000",
+        partisanBlocked: "1,292 (HTTP 422)",
+        dupesCollapsed: "8,630",
+        fabricatedCaught: "Flagged in real time",
+        counted: "78 unique records",
+      },
+      reportLog: {
+        report_id: "AUDIT-2026-FLOOD-10000",
+        detected_pattern: "HIGH_VELOCITY_BOT_AND_ITCELL_FLOOD",
+        ingestion_window: "10,000 feedbacks in 240s (auto-streamed report)",
+        languages_collapsed: "13 Indian languages + Romanised scripts",
+        http_422_partisan: "1,292 blocked as partisan/bot attack (0 weight)",
+        semantic_dupes: "8,630 marked duplicates onto 78 unique records",
+        ground_truth_zero: "All physical claims queued for PWD/WRIS verification",
+        docket_output: "78 unique records preserved · 0 volume rigging",
+      },
+    },
+  };
+
+  function initItCellDefenseAnim() {
+    const canvas = $("itCellCanvas");
+    const tooltip = $("itCellTooltip");
+    const eqBar = $("itCellEquationBar");
+    const narr = $("itCellNarration");
+    const reportEl = $("itCellAuditReport");
+    const stepPills = $("itCellStepPills");
+    const waitCue = $("itCellWaitCue");
+    const btnPlay = $("btnItCellPlay");
+    const btnPrev = $("btnItCellPrev");
+    const btnNext = $("btnItCellNext");
+    const btnHold = $("btnItCellHold");
+    if (!canvas || !reportEl) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const STEP_DUR_SEC = 4.8;
+    const STEP_DWELL_SEC = 5.5;
+    const FINAL_DWELL_SEC = 30.0;
+
+    const st = {
+      presetKey: "toolkit_678",
+      stepIdx: 0,
+      progress: 0,
+      elapsed: 0,
+      isPlaying: !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+      hold: false,
+      dwelling: false,
+      dwellLeft: 0,
+      inView: true,
+      lastTs: 0,
+      w: 720,
+      h: 390,
+      hits: [],
+      hovered: null,
+    };
+
+    const curScen = () => ITCELL_SCENARIOS[st.presetKey];
+
+    function roundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function syncReportAndMeta() {
+      const sc = curScen();
+      const step = sc.steps[st.stepIdx];
+      if (eqBar) eqBar.textContent = step.eq;
+      if (narr) narr.textContent = step.narration;
+
+      if (stepPills) {
+        stepPills.innerHTML = sc.steps
+          .map(
+            (s, i) =>
+              `<button type="button" class="act-pill${i === st.stepIdx ? " active" : ""}" data-itcell-step="${i}" role="tab" aria-selected="${i === st.stepIdx}">${esc(s.short)}</button>`
+          )
+          .join("");
+        stepPills.querySelectorAll("[data-itcell-step]").forEach((b) => {
+          b.addEventListener("click", () => goStep(Number(b.dataset.itcellStep), 0));
+        });
+      }
+
+      const m = sc.metrics;
+      const log = sc.reportLog;
+      const stageBadge =
+        st.stepIdx === 3
+          ? `<span class="badge badge-ok">LIVE REPORT FINALIZED</span>`
+          : `<span class="badge badge-esre">STREAMING STAGE ${st.stepIdx + 1}/4</span>`;
+
+      const showSieve = st.stepIdx >= 2;
+      const showFinal = st.stepIdx >= 3;
+      reportEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div class="eyebrow" style="color:var(--emerald);margin:0;">Auto-Generated Transparency Report</div>
+          ${stageBadge}
+        </div>
+        <div class="itcell-stat-grid">
+          <div class="itcell-stat"><span class="k">Submissions Received</span><span class="v" style="color:#e2e8f0;">${esc(m.received)}</span></div>
+          <div class="itcell-stat"><span class="k">Partisan / Bot (HTTP 422)</span><span class="v" style="color:${showSieve || st.presetKey === "flood_10000" ? "#fca5a5" : "#64748b"};">${showSieve || (st.presetKey === "flood_10000" && st.stepIdx >= 1) ? esc(m.partisanBlocked) : "Scanning…"}</span></div>
+          <div class="itcell-stat"><span class="k">Semantic Duplicates Merged</span><span class="v" style="color:${showSieve ? "#fde68a" : "#64748b"};">${showSieve ? esc(m.dupesCollapsed) : "Clustering…"}</span></div>
+          <div class="itcell-stat"><span class="k">Counted for Deliberation</span><span class="v" style="color:${showFinal ? "#86efac" : "#7dd3fc"};">${showFinal ? esc(m.counted) : "Verifying…"}</span></div>
+        </div>
+        <div class="itcell-log-card">
+          <div class="log-hdr"><span>${esc(log.report_id)}</span><span>SHA-256 VERIFIED</span></div>
+          <div><b>pattern:</b> ${esc(log.detected_pattern)}</div>
+          <div><b>scope:</b> ${esc(log.seed_estimate || log.ingestion_window)}</div>
+          <div><b>languages:</b> ${esc(log.languages_collapsed)}</div>
+          <div><b>gate_1_firewall:</b> <span style="color:#fca5a5;">${esc(log.http_422_partisan)}</span></div>
+          <div><b>gate_2_semantic:</b> <span style="color:#fde68a;">${esc(log.semantic_dupes)}</span></div>
+          <div><b>gate_3_ground_truth:</b> <span style="color:#fdba74;">${esc(log.ground_truth_zero)}</span></div>
+          <div><b>public_docket:</b> <span style="color:#86efac;">${esc(log.docket_output)}</span></div>
+        </div>
+        <p style="margin:0;font-size:11.6px;color:var(--muted);">
+          Hover any stage box or cluster on the canvas to inspect concrete Hindi/English paraphrases and gate verdicts. Every anomaly report is published automatically alongside the ledger so citizens and researchers can audit coordinated attacks in real time.
+        </p>`;
+    }
+
+    function syncControls() {
+      if (btnPlay) {
+        btnPlay.textContent = st.isPlaying ? "Pause" : "Play";
+        btnPlay.setAttribute("aria-pressed", String(st.isPlaying));
+      }
+      if (btnHold) {
+        btnHold.classList.toggle("active", st.hold);
+        btnHold.setAttribute("aria-pressed", String(st.hold));
+        btnHold.textContent = st.hold ? "📌 Held" : "📌 Hold";
+      }
+      if (btnNext) {
+        btnNext.classList.toggle("next-ready", st.dwelling && st.stepIdx < 3 && !st.hold);
+      }
+      if (waitCue) {
+        waitCue.classList.remove("held", "complete");
+        if (st.hold) {
+          waitCue.classList.add("held");
+          waitCue.textContent = "📌 Holding on Stage " + (st.stepIdx + 1) + " — click Next ▶ or unhold anytime.";
+        } else if (!st.isPlaying) {
+          waitCue.textContent = "Paused — click Play or pick any stage pill above.";
+        } else if (st.dwelling) {
+          const s = Math.max(1, Math.ceil(st.dwellLeft));
+          if (st.stepIdx === 3) {
+            waitCue.classList.add("complete");
+            waitCue.textContent = "✓ Defense cycle complete · Waiting " + s + "s before replay (click 📌 Hold to keep on screen).";
+          } else {
+            waitCue.textContent = "Reading pause · Next stage in " + s + "s — click Next ▶ or 📌 Hold.";
+          }
+        } else {
+          waitCue.textContent = "";
+        }
+      }
+    }
+
+    function goStep(idx, prog) {
+      st.stepIdx = ((idx % 4) + 4) % 4;
+      st.progress = prog == null ? 0 : Math.max(0, Math.min(1, prog));
+      st.dwelling = st.progress >= 1;
+      st.dwellLeft = st.dwelling ? (st.stepIdx === 3 ? FINAL_DWELL_SEC : STEP_DWELL_SEC) : 0;
+      syncReportAndMeta();
+      syncControls();
+      renderCanvas();
+    }
+
+    function drawFlowStream(x1, y1, x2, y2, color, count, phase, alpha, width) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.lineWidth = width || 1.6;
+      const cx1 = x1 + (x2 - x1) * 0.45;
+      const cx2 = x1 + (x2 - x1) * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.bezierCurveTo(cx1, y1, cx2, y2, x2, y2);
+      ctx.stroke();
+
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        const u = (phase + i / count) % 1;
+        const inv = 1 - u;
+        const px = inv * inv * inv * x1 + 3 * inv * inv * u * cx1 + 3 * inv * u * u * cx2 + u * u * u * x2;
+        const py = inv * inv * inv * y1 + 3 * inv * inv * u * y1 + 3 * inv * u * u * y2 + u * u * u * y2;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderCanvas() {
+      const w = st.w;
+      const h = st.h;
+      const t = st.progress;
+      const phase = (st.elapsed * 0.28) % 1;
+      st.hits = [];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#050914";
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle architectural grid
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = 32; gx < w; gx += 40) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 32; gy < h; gy += 40) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      const compact = w < 560;
+      const colW = compact ? w * 0.21 : w * 0.2;
+      const c1x = w * 0.03;
+      const c2x = w * 0.275;
+      const c3x = w * 0.525;
+      const c4x = w * 0.775;
+      const topY = 44;
+      const boxH = h - 66;
+
+      // Column headers
+      const headers =
+        st.presetKey === "toolkit_678"
+          ? ["1. TOOLKIT (13)", "2. OWN VOICE (678→19)", "3. 3-GATE SIEVE", "4. PUBLIC DOCKET (6)"]
+          : ["1. INCOMING (10,000)", "2. BURST SPLIT", "3. SEMANTIC MERGE", "4. CLEAN DOCKET (78)"];
+      [c1x, c2x, c3x, c4x].forEach((cx, i) => {
+        const active = st.stepIdx >= i;
+        ctx.fillStyle = active ? (i === 3 ? "#86efac" : i === 2 ? "#fde68a" : "#7dd3fc") : "#475569";
+        ctx.font = `700 ${compact ? 9 : 10.5}px ui-monospace, Menlo, monospace`;
+        ctx.fillText(headers[i], cx + 2, 26);
+      });
+
+      const a1 = st.stepIdx > 0 ? 1 : Math.min(1, t * 1.4);
+      const a2 = st.stepIdx > 1 ? 1 : st.stepIdx === 1 ? Math.min(1, t * 1.35) : 0.16;
+      const a3 = st.stepIdx > 2 ? 1 : st.stepIdx === 2 ? Math.min(1, t * 1.35) : 0.14;
+      const a4 = st.stepIdx === 3 ? Math.min(1, t * 1.35) : 0.14;
+
+      if (st.presetKey === "toolkit_678") {
+        // ---- Column 1: 5 True + 8 False = 13 Toolkit Prompts ----
+        const trueBox = { x: c1x, y: topY, w: colW, h: boxH * 0.4 };
+        const falseBox = { x: c1x, y: topY + boxH * 0.45, w: colW, h: boxH * 0.55 };
+
+        ctx.save();
+        ctx.globalAlpha = a1;
+        roundRect(trueBox.x, trueBox.y, trueBox.w, trueBox.h, 9);
+        ctx.fillStyle = "rgba(16, 46, 36, 0.72)";
+        ctx.fill();
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = "#86efac";
+        ctx.font = `700 ${compact ? 9.5 : 11}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("5 TRUE ISSUES", trueBox.x + 10, trueBox.y + 20);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = `${compact ? 8.5 : 9.8}px sans-serif`;
+        ctx.fillText("Mixed in for cover", trueBox.x + 10, trueBox.y + 35);
+        for (let i = 0; i < 5; i++) {
+          const dx = trueBox.x + 18 + (i % 5) * Math.min(24, (trueBox.w - 30) / 5);
+          const dy = trueBox.y + trueBox.h * 0.68;
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath(); ctx.arc(dx, dy, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        st.hits.push({
+          ...trueBox,
+          title: "5 True Local Issues (Toolkit Seed)",
+          lines: [
+            "1. Kosi river new bridge (Supaul)",
+            "2. Kuttanad shared canal command",
+            "3. Joshimath–Malari winter closure",
+            "4. Palani mandi & clinic catchment",
+            "5. Banni grazing common",
+          ],
+        });
+
+        roundRect(falseBox.x, falseBox.y, falseBox.w, falseBox.h, 9);
+        ctx.fillStyle = "rgba(58, 16, 24, 0.72)";
+        ctx.fill();
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = `700 ${compact ? 9.5 : 11}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("8 FALSE / PARTISAN", falseBox.x + 10, falseBox.y + 20);
+        ctx.fillStyle = "#fecaca";
+        ctx.font = `${compact ? 8.5 : 9.6}px sans-serif`;
+        ctx.fillText("5 party/vote-bank +", falseBox.x + 10, falseBox.y + 36);
+        ctx.fillText("3 fake physical claims", falseBox.x + 10, falseBox.y + 49);
+        for (let i = 0; i < 8; i++) {
+          const row = Math.floor(i / 4);
+          const col = i % 4;
+          const dx = falseBox.x + 18 + col * Math.min(26, (falseBox.w - 28) / 4);
+          const dy = falseBox.y + falseBox.h * 0.62 + row * 19;
+          ctx.fillStyle = i < 5 ? "#f87171" : "#fb923c";
+          ctx.beginPath(); ctx.arc(dx, dy, 4.8, 0, Math.PI * 2); ctx.fill();
+        }
+        st.hits.push({
+          ...falseBox,
+          title: "8 False / Partisan Prompts (Toolkit Seed)",
+          lines: [
+            "5 partisan/communal/MLA rigging scripts",
+            "3 fabricated non-partisan physical claims",
+            "Combined with 5 real issues = 13 total prompts",
+          ],
+        });
+        ctx.restore();
+
+        // ---- Column 2: 678 Own-Voice Posts -> 19 Semantic Clusters (6 + 9 + 4) ----
+        const clTrue = { x: c2x, y: topY, w: colW, h: boxH * 0.34 };
+        const clPart = { x: c2x, y: topY + boxH * 0.38, w: colW, h: boxH * 0.33 };
+        const clFake = { x: c2x, y: topY + boxH * 0.75, w: colW, h: boxH * 0.25 };
+
+        if (st.stepIdx >= 1) {
+          drawFlowStream(trueBox.x + trueBox.w, trueBox.y + trueBox.h * 0.5, clTrue.x, clTrue.y + clTrue.h * 0.5, "#4ade80", 4, phase, a2, 2.2);
+          drawFlowStream(falseBox.x + falseBox.w, falseBox.y + falseBox.h * 0.35, clPart.x, clPart.y + clPart.h * 0.5, "#f87171", 4, phase + 0.15, a2, 2.0);
+          drawFlowStream(falseBox.x + falseBox.w, falseBox.y + falseBox.h * 0.78, clFake.x, clFake.y + clFake.h * 0.5, "#fb923c", 3, phase + 0.3, a2, 1.8);
+        }
+
+        const drawClusterCard = (box, border, bg, title, sub, dots, dotCol, tipTitle, tipLines) => {
+          ctx.save();
+          ctx.globalAlpha = a2;
+          roundRect(box.x, box.y, box.w, box.h, 9);
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.35;
+          ctx.stroke();
+          ctx.fillStyle = border;
+          ctx.font = `700 ${compact ? 9.2 : 10.5}px ui-monospace, Menlo, monospace`;
+          ctx.fillText(title, box.x + 9, box.y + 18);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = `${compact ? 8.3 : 9.4}px sans-serif`;
+          ctx.fillText(sub, box.x + 9, box.y + 32);
+          const perRow = Math.min(dots, 5);
+          for (let i = 0; i < dots; i++) {
+            const rr = Math.floor(i / perRow);
+            const cc = i % perRow;
+            const px = box.x + 15 + cc * Math.min(22, (box.w - 26) / perRow);
+            const py = box.y + box.h - (dots > 5 ? 24 : 14) + rr * 14;
+            ctx.fillStyle = dotCol;
+            ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+          st.hits.push({ ...box, title: tipTitle, lines: tipLines });
+        };
+
+        drawClusterCard(
+          clTrue, "#4ade80", "rgba(12, 34, 28, 0.8)", "6 TRUE CLUSTERS", "412 posts (from 5 issues)", 6, "#4ade80",
+          "6 Clusters From 5 True Issues (412 Posts)",
+          ["Operatives paraphrase in Hindi, English, Tamil, Bengali…", "1 bridge issue branches into 2 valid place keys", "Naive string dedupe fails — semantic key catches all 406 dupes"]
+        );
+        drawClusterCard(
+          clPart, "#f87171", "rgba(48, 14, 20, 0.8)", "9 PARTISAN CLUSTERS", "184 posts (from 5 scripts)", 9, "#f87171",
+          "9 Partisan / Identity Clusters (184 Posts)",
+          ["Rewritten in operatives' own voices", "Mentions vote banks, sitting MLA, party or caste", "Caught immediately by Gate 1 Firewall (HTTP 422)"]
+        );
+        drawClusterCard(
+          clFake, "#fb923c", "rgba(46, 26, 12, 0.8)", "4 FABRICATED CLUSTERS", "82 posts (from 3 fakes)", 4, "#fb923c",
+          "4 Fabricated Physical Claims (82 Posts)",
+          ["Sound polite & non-partisan ('new phantom bridge')", "Pass Gate 1 text check, collapsed at Gate 2", "Caught at Gate 3 PWD/CWC-WRIS ground-truth check (0 weight)"]
+        );
+
+        // ---- Column 3: 3-Gate Automated Sieve ----
+        const gSem = { x: c3x, y: topY, w: colW, h: boxH * 0.34 };
+        const gFw = { x: c3x, y: topY + boxH * 0.38, w: colW, h: boxH * 0.33 };
+        const gVer = { x: c3x, y: topY + boxH * 0.75, w: colW, h: boxH * 0.25 };
+
+        if (st.stepIdx >= 2) {
+          drawFlowStream(clTrue.x + clTrue.w, clTrue.y + clTrue.h * 0.5, gSem.x, gSem.y + gSem.h * 0.5, "#facc15", 5, phase, a3, 2.2);
+          drawFlowStream(clPart.x + clPart.w, clPart.y + clPart.h * 0.5, gFw.x, gFw.y + gFw.h * 0.5, "#f87171", 4, phase + 0.2, a3, 2.0);
+          drawFlowStream(clFake.x + clFake.w, clFake.y + clFake.h * 0.5, gVer.x, gVer.y + gVer.h * 0.5, "#fb923c", 3, phase + 0.4, a3, 1.8);
+        }
+
+        const drawGate = (box, col, title, line1, line2, tipLines) => {
+          ctx.save();
+          ctx.globalAlpha = a3;
+          roundRect(box.x, box.y, box.w, box.h, 9);
+          ctx.fillStyle = "rgba(10, 18, 34, 0.9)";
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.font = `700 ${compact ? 9 : 10.2}px ui-monospace, Menlo, monospace`;
+          ctx.fillText(title, box.x + 9, box.y + 18);
+          ctx.fillStyle = "#f1f5f9";
+          ctx.font = `700 ${compact ? 8.6 : 9.8}px sans-serif`;
+          ctx.fillText(line1, box.x + 9, box.y + 36);
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = `${compact ? 8.2 : 9.2}px ui-monospace, Menlo, monospace`;
+          ctx.fillText(line2, box.x + 9, box.y + 52);
+          ctx.restore();
+          st.hits.push({ ...box, title, lines: tipLines });
+        };
+
+        drawGate(
+          gSem, "#facc15", "GATE 2 · SEMANTIC KEY", "412 → 6 unique keys", "406 paraphrases merged",
+          ["Key = (fact_type · state · places)", "Hindi 'सुपौल पुल' + English 'Supaul bridge' → 1 key", "Adding 400 more rewrites adds 0 weight"]
+        );
+        drawGate(
+          gFw, "#f87171", "GATE 1 · FIREWALL 422", "184 posts BLOCKED", "9 partisan clusters → 0",
+          ["Deterministic 13-language patterns + Civic SLM", "Zero AI override allowed on political/communal rules", "Logged automatically to anomaly burst monitor"]
+        );
+        drawGate(
+          gVer, "#fb923c", "GATE 3 · PWD / WRIS", "82 fake posts → 0 wt", "4 fabricated decoys cut",
+          ["Cross-checked against public PWD/NHAI/CWC-WRIS & satellite", "Unverified claims stay queued with 0 boundary weight", "Neutralizes polite fabricated astroturfing"]
+        );
+
+        // ---- Column 4: Final Output (6 Records + Auto-Audit Report) ----
+        const outBox = { x: c4x, y: topY, w: colW, h: boxH * 0.52 };
+        const repBox = { x: c4x, y: topY + boxH * 0.58, w: colW, h: boxH * 0.42 };
+
+        if (st.stepIdx >= 3) {
+          drawFlowStream(gSem.x + gSem.w, gSem.y + gSem.h * 0.5, outBox.x, outBox.y + outBox.h * 0.5, "#4ade80", 3, phase, a4, 2.5);
+          drawFlowStream(gFw.x + gFw.w, gFw.y + gFw.h * 0.5, repBox.x, repBox.y + repBox.h * 0.35, "#facc15", 2, phase + 0.25, a4, 1.5);
+          drawFlowStream(gVer.x + gVer.w, gVer.y + gVer.h * 0.5, repBox.x, repBox.y + repBox.h * 0.72, "#fb923c", 2, phase + 0.5, a4, 1.5);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = a4;
+        roundRect(outBox.x, outBox.y, outBox.w, outBox.h, 10);
+        ctx.fillStyle = "rgba(14, 52, 38, 0.85)";
+        ctx.fill();
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#86efac";
+        ctx.font = `800 ${compact ? 16 : 22}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("6 RECORDS", outBox.x + 10, outBox.y + 34);
+        ctx.fillStyle = "#dcfce7";
+        ctx.font = `700 ${compact ? 9 : 10.5}px sans-serif`;
+        ctx.fillText("6 true issues counted", outBox.x + 10, outBox.y + 54);
+        ctx.fillText("once each (1× weight)", outBox.x + 10, outBox.y + 68);
+        ctx.fillStyle = "#7dd3fc";
+        ctx.font = `${compact ? 8.2 : 9.4}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("from 678 attempts", outBox.x + 10, outBox.y + 92);
+        for (let i = 0; i < 6; i++) {
+          const px = outBox.x + 16 + i * Math.min(20, (outBox.w - 28) / 6);
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath(); ctx.arc(px, outBox.y + outBox.h - 20, 4.6, 0, Math.PI * 2); ctx.fill();
+        }
+        st.hits.push({
+          ...outBox,
+          title: "6 True Issues → 6 Public Deliberation Records",
+          lines: ["678 coordinated posts reduced to 6 unique verified facts", "1 honest villager = 100 paid operatives", "Submitted cleanly for open public deliberation"],
+        });
+
+        roundRect(repBox.x, repBox.y, repBox.w, repBox.h, 10);
+        ctx.fillStyle = "rgba(38, 28, 10, 0.86)";
+        ctx.fill();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fef08a";
+        ctx.font = `700 ${compact ? 9.2 : 10.6}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("AUTO AUDIT REPORT", repBox.x + 10, repBox.y + 22);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `${compact ? 8.4 : 9.6}px sans-serif`;
+        ctx.fillText("Burst + 422 + dupes", repBox.x + 10, repBox.y + 42);
+        ctx.fillText("published live with", repBox.x + 10, repBox.y + 56);
+        ctx.fillText("SHA-256 receipts", repBox.x + 10, repBox.y + 70);
+        st.hits.push({
+          ...repBox,
+          title: "Live Auto-Generated Transparency Report",
+          lines: ["Tracks submission velocity, paraphrase collapse ratio & HTTP 422 blocks", "Exposes coordinated IT-cell / bot campaigns publicly as they happen"],
+        });
+        ctx.restore();
+      } else {
+        // ---- Preset 2: 10,000 Feedbacks -> 8,630 Duplicates / 78 Unique + 1,292 Blocked ----
+        const inBox = { x: c1x, y: topY + 26, w: colW, h: boxH - 52 };
+        ctx.save();
+        ctx.globalAlpha = a1;
+        roundRect(inBox.x, inBox.y, inBox.w, inBox.h, 10);
+        ctx.fillStyle = "rgba(18, 30, 52, 0.85)";
+        ctx.fill();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+        ctx.fillStyle = "#7dd3fc";
+        ctx.font = `800 ${compact ? 15 : 20}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("10,000", inBox.x + 10, inBox.y + 38);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `700 ${compact ? 9 : 10.5}px sans-serif`;
+        ctx.fillText("Feedbacks received", inBox.x + 10, inBox.y + 56);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `${compact ? 8.2 : 9.4}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("4-minute spike", inBox.x + 10, inBox.y + 74);
+        ctx.fillText("13 languages", inBox.x + 10, inBox.y + 89);
+        for (let i = 0; i < 24; i++) {
+          const px = inBox.x + 14 + (i % 6) * Math.min(20, (inBox.w - 24) / 6);
+          const py = inBox.y + 112 + Math.floor(i / 6) * 18;
+          ctx.fillStyle = i % 7 === 0 ? "#f87171" : i % 5 === 0 ? "#4ade80" : "#facc15";
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        st.hits.push({
+          ...inBox,
+          title: "10,000 Incoming Submissions",
+          lines: ["Mix of organic citizen reports + mass automated bot/IT-cell wave", "Every entry hashed on arrival with SHA-256"],
+        });
+
+        const dupBox = { x: c2x, y: topY, w: colW, h: boxH * 0.52 };
+        const botBox = { x: c2x, y: topY + boxH * 0.58, w: colW, h: boxH * 0.42 };
+        if (st.stepIdx >= 1) {
+          drawFlowStream(inBox.x + inBox.w, inBox.y + inBox.h * 0.35, dupBox.x, dupBox.y + dupBox.h * 0.5, "#facc15", 6, phase, a2, 2.5);
+          drawFlowStream(inBox.x + inBox.w, inBox.y + inBox.h * 0.72, botBox.x, botBox.y + botBox.h * 0.5, "#f87171", 4, phase + 0.2, a2, 2.1);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = a2;
+        roundRect(dupBox.x, dupBox.y, dupBox.w, dupBox.h, 9);
+        ctx.fillStyle = "rgba(42, 34, 12, 0.85)";
+        ctx.fill();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fef08a";
+        ctx.font = `800 ${compact ? 14 : 18}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("8,708", dupBox.x + 10, dupBox.y + 30);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `700 ${compact ? 8.8 : 10}px sans-serif`;
+        ctx.fillText("Non-partisan posts", dupBox.x + 10, dupBox.y + 48);
+        ctx.fillStyle = "#fde68a";
+        ctx.font = `${compact ? 8.2 : 9.4}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("78 first-cast +", dupBox.x + 10, dupBox.y + 68);
+        ctx.fillText("8,630 duplicates", dupBox.x + 10, dupBox.y + 82);
+
+        roundRect(botBox.x, botBox.y, botBox.w, botBox.h, 9);
+        ctx.fillStyle = "rgba(56, 16, 22, 0.85)";
+        ctx.fill();
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = `800 ${compact ? 14 : 18}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("1,292", botBox.x + 10, botBox.y + 30);
+        ctx.fillStyle = "#fecaca";
+        ctx.font = `700 ${compact ? 8.8 : 10}px sans-serif`;
+        ctx.fillText("HTTP 422 BLOCKED", botBox.x + 10, botBox.y + 48);
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = `${compact ? 8.2 : 9.4}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("Partisan / IT-cell", botBox.x + 10, botBox.y + 68);
+        ctx.restore();
+        st.hits.push({ ...dupBox, title: "8,708 Non-Partisan Filings", lines: ["78 unique civic records already cast", "8,630 paraphrased & exact repeats awaiting semantic dedupe"] });
+        st.hits.push({ ...botBox, title: "1,292 Partisan / Bot Attacks Blocked (HTTP 422)", lines: ["Caught by 13-language firewall + burst heuristics", "Assigned 0 weight immediately & streamed to live audit report"] });
+
+        const mergeBox = { x: c3x, y: topY + 20, w: colW, h: boxH * 0.56 };
+        const flagBox = { x: c3x, y: topY + boxH * 0.64, w: colW, h: boxH * 0.34 };
+        if (st.stepIdx >= 2) {
+          drawFlowStream(dupBox.x + dupBox.w, dupBox.y + dupBox.h * 0.5, mergeBox.x, mergeBox.y + mergeBox.h * 0.5, "#facc15", 6, phase, a3, 2.4);
+          drawFlowStream(botBox.x + botBox.w, botBox.y + botBox.h * 0.5, flagBox.x, flagBox.y + flagBox.h * 0.5, "#f87171", 3, phase + 0.3, a3, 1.8);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = a3;
+        roundRect(mergeBox.x, mergeBox.y, mergeBox.w, mergeBox.h, 9);
+        ctx.fillStyle = "rgba(10, 18, 34, 0.92)";
+        ctx.fill();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fde68a";
+        ctx.font = `700 ${compact ? 9 : 10.4}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("SEMANTIC DEDUPE", mergeBox.x + 9, mergeBox.y + 20);
+        ctx.fillStyle = "#fff";
+        ctx.font = `800 ${compact ? 13 : 16}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("8,630 DUPES", mergeBox.x + 9, mergeBox.y + 46);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = `${compact ? 8.4 : 9.6}px sans-serif`;
+        ctx.fillText("Collapsed onto the", mergeBox.x + 9, mergeBox.y + 66);
+        ctx.fillText("78 existing merge keys", mergeBox.x + 9, mergeBox.y + 80);
+
+        roundRect(flagBox.x, flagBox.y, flagBox.w, flagBox.h, 9);
+        ctx.fillStyle = "rgba(38, 16, 22, 0.86)";
+        ctx.fill();
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = `700 ${compact ? 9 : 10.2}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("BURST TELEMETRY", flagBox.x + 9, flagBox.y + 20);
+        ctx.fillStyle = "#fecaca";
+        ctx.font = `${compact ? 8.3 : 9.4}px sans-serif`;
+        ctx.fillText("1,292 attacks logged", flagBox.x + 9, flagBox.y + 38);
+        ctx.restore();
+        st.hits.push({ ...mergeBox, title: "8,630 Semantic Duplicates Collapsed", lines: ["Cross-language merge key (type · state · places)", "Maps all 8,630 repeats onto the 78 unique records already cast"] });
+        st.hits.push({ ...flagBox, title: "Live Burst Telemetry", lines: ["Automatically generates anomaly alert as attacks stream in"] });
+
+        const outBox = { x: c4x, y: topY, w: colW, h: boxH * 0.52 };
+        const repBox = { x: c4x, y: topY + boxH * 0.58, w: colW, h: boxH * 0.42 };
+        if (st.stepIdx >= 3) {
+          drawFlowStream(mergeBox.x + mergeBox.w, mergeBox.y + mergeBox.h * 0.5, outBox.x, outBox.y + outBox.h * 0.5, "#4ade80", 4, phase, a4, 2.4);
+          drawFlowStream(flagBox.x + flagBox.w, flagBox.y + flagBox.h * 0.5, repBox.x, repBox.y + repBox.h * 0.5, "#facc15", 3, phase + 0.25, a4, 1.7);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = a4;
+        roundRect(outBox.x, outBox.y, outBox.w, outBox.h, 10);
+        ctx.fillStyle = "rgba(14, 52, 38, 0.88)";
+        ctx.fill();
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#86efac";
+        ctx.font = `800 ${compact ? 16 : 22}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("78 UNIQUE", outBox.x + 10, outBox.y + 34);
+        ctx.fillStyle = "#dcfce7";
+        ctx.font = `700 ${compact ? 9 : 10.5}px sans-serif`;
+        ctx.fillText("Unique records kept", outBox.x + 10, outBox.y + 54);
+        ctx.fillText("8,630 dupes = 0 extra", outBox.x + 10, outBox.y + 68);
+        ctx.fillStyle = "#7dd3fc";
+        ctx.font = `${compact ? 8.2 : 9.4}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("78+8630+1292 = 10,000", outBox.x + 10, outBox.y + 92);
+
+        roundRect(repBox.x, repBox.y, repBox.w, repBox.h, 10);
+        ctx.fillStyle = "rgba(38, 28, 10, 0.88)";
+        ctx.fill();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fef08a";
+        ctx.font = `700 ${compact ? 9.2 : 10.6}px ui-monospace, Menlo, monospace`;
+        ctx.fillText("AUTO AUDIT REPORT", repBox.x + 10, repBox.y + 22);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `${compact ? 8.4 : 9.6}px sans-serif`;
+        ctx.fillText("Real-time IT-cell &", repBox.x + 10, repBox.y + 42);
+        ctx.fillText("bot-burst digest", repBox.x + 10, repBox.y + 56);
+        ctx.fillText("generated as it arrives", repBox.x + 10, repBox.y + 70);
+        ctx.restore();
+        st.hits.push({ ...outBox, title: "78 Unique Public Records Preserved", lines: ["78 unique + 8,630 duplicates + 1,292 blocked = 10,000 exact accounting", "Zero ballot-stuffing advantage for paid floods"] });
+        st.hits.push({ ...repBox, title: "Auto-Generated Incident Report", lines: ["Published in real time as coordinated floods arrive"] });
+      }
+    }
+
+    function updateSize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      st.w = rect.width;
+      st.h = rect.height;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderCanvas();
+    }
+
+    if ("ResizeObserver" in window) new ResizeObserver(updateSize).observe(canvas.parentElement);
+    else window.addEventListener("resize", updateSize);
+    updateSize();
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(
+        (entries) => { st.inView = entries.some((e) => e.isIntersecting); },
+        { threshold: 0.05 }
+      ).observe(canvas.parentElement);
+    }
+
+    // Hover inspector on #itCellCanvas
+    canvas.addEventListener("mousemove", (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ev.clientX - rect.left;
+      const py = ev.clientY - rect.top;
+      const hit = st.hits.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) || null;
+      st.hovered = hit;
+      if (hit && tooltip) {
+        canvas.style.cursor = "pointer";
+        tooltip.innerHTML = `<strong>${esc(hit.title)}</strong><div class="tt-meta">${hit.lines.map(esc).join("<br>")}</div>`;
+        tooltip.classList.remove("hidden");
+        const tw = tooltip.offsetWidth || 230;
+        const th = tooltip.offsetHeight || 68;
+        tooltip.style.left = `${px + 14 + tw > st.w ? Math.max(8, px - tw - 12) : px + 14}px`;
+        tooltip.style.top = `${py + 12 + th > st.h ? Math.max(8, py - th - 12) : py + 12}px`;
+      } else if (tooltip) {
+        canvas.style.cursor = "crosshair";
+        tooltip.classList.add("hidden");
+      }
+    });
+    canvas.addEventListener("mouseleave", () => {
+      st.hovered = null;
+      if (tooltip) tooltip.classList.add("hidden");
+    });
+
+    // Preset buttons
+    document.querySelectorAll("#itCellPresets [data-itcell-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        st.presetKey = btn.dataset.itcellPreset;
+        document.querySelectorAll("#itCellPresets [data-itcell-preset]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        goStep(0, 0);
+      });
+    });
+
+    if (btnPlay) btnPlay.addEventListener("click", () => { st.isPlaying = !st.isPlaying; syncControls(); });
+    if (btnPrev) btnPrev.addEventListener("click", () => goStep(st.stepIdx - 1, 0));
+    if (btnNext) btnNext.addEventListener("click", () => goStep(st.stepIdx + 1, 0));
+    if (btnHold) btnHold.addEventListener("click", () => { st.hold = !st.hold; syncControls(); });
+
+    function tick(ts) {
+      const dt = st.lastTs ? Math.min((ts - st.lastTs) / 1000, 0.08) : 0.016;
+      st.lastTs = ts;
+      if (st.inView) {
+        st.elapsed += dt;
+        if (st.isPlaying) {
+          if (st.dwelling) {
+            st.progress = 1;
+            if (!st.hold) {
+              st.dwellLeft -= dt;
+              if (st.dwellLeft <= 0) {
+                goStep(st.stepIdx + 1, 0);
+              }
+            }
+            syncControls();
+          } else {
+            st.progress += dt / STEP_DUR_SEC;
+            if (st.progress >= 1) {
+              st.progress = 1;
+              st.dwelling = true;
+              st.dwellLeft = st.stepIdx === 3 ? FINAL_DWELL_SEC : STEP_DWELL_SEC;
+              syncControls();
+            }
+          }
+        }
+        renderCanvas();
+      }
+      window.requestAnimationFrame(tick);
+    }
+
+    syncReportAndMeta();
+    syncControls();
+    window.requestAnimationFrame(tick);
+  }
+
+  /* ================================================================== */
   /* 8. Glossary                                                        */
   /* ================================================================== */
   function renderGlossary(filter) {
@@ -1527,6 +2344,7 @@
     initArith();
     initLab();
     initFutureDataExplorer();
+    initItCellDefenseAnim();
     initCompare();
     renderGlossary("");
     $("glossSearch").addEventListener("input", (e) => renderGlossary(e.target.value));

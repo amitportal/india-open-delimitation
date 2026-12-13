@@ -390,6 +390,135 @@
       padding: 8px 11px; border-radius: 8px; background: rgba(127, 29, 29, 0.28);
       border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; font-size: 11.8px; line-height: 1.45;
     }
+    .itcell-box {
+      margin: 16px 0 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(244, 196, 48, 0.36);
+      background: linear-gradient(165deg, rgba(10, 18, 33, 0.96), rgba(5, 9, 20, 0.98));
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(2, 6, 18, 0.45);
+    }
+    .itcell-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .itcell-head h3 { margin: 2px 0 0; font-size: 15.8px; color: #f8fafc; }
+    .itcell-presets { display: flex; flex-wrap: wrap; gap: 7px; }
+    .itcell-preset-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: #cbd5e1;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .itcell-preset-btn:hover { border-color: var(--gold); color: #fff; }
+    .itcell-preset-btn.active {
+      border-color: var(--gold);
+      background: rgba(244, 196, 48, 0.18);
+      color: #fef08a;
+    }
+    .itcell-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.52fr) minmax(300px, 0.92fr);
+    }
+    @media (max-width: 1040px) { .itcell-grid { grid-template-columns: 1fr; } }
+    .itcell-stage-col {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    @media (max-width: 1040px) {
+      .itcell-stage-col { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    .itcell-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: #050914;
+      overflow: hidden;
+    }
+    @media (max-width: 680px) { .itcell-canvas-wrap { height: 340px; } }
+    .itcell-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .itcell-narration-bar {
+      padding: 11px 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: #080e1c;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .itcell-eq {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(244, 196, 48, 0.08);
+      border: 1px solid rgba(244, 196, 48, 0.28);
+      border-radius: 7px;
+      padding: 5px 9px;
+      overflow-x: auto;
+    }
+    .itcell-narration-copy { margin: 0; font-size: 13px; color: #dbe6f5; line-height: 1.5; }
+    .itcell-controls {
+      padding: 10px 16px 12px;
+      background: #060a14;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .itcell-report-col {
+      padding: 14px 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.6px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .itcell-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .itcell-stat {
+      padding: 8px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(8, 14, 26, 0.8);
+    }
+    .itcell-stat .k { display: block; font-size: 10.4px; color: var(--muted); }
+    .itcell-stat .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 800; color: #f8fafc; }
+    .itcell-log-card {
+      padding: 10px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(92, 214, 141, 0.35);
+      background: #060b16;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.52;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+    .itcell-log-card .log-hdr {
+      color: #86efac;
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
   </style>
   <script defer src="/nav.js"></script>
   <script defer src="/help.js"></script>
@@ -586,7 +715,7 @@
               <a class="end-bar-link" id="endLinkEqualState" href="/state/himachal">Equal-Vote Map →</a>
               <a class="end-bar-link law" id="endLinkBillState" href="/bill-2026/state/himachal">2026 Law (1.5×) Map →</a>
               <a class="end-bar-link" href="#lab">What-If Lab ↓</a>
-              <a class="end-bar-link" href="#hearing">IT-Cell Defense ↓</a>
+              <a class="end-bar-link" href="#itCellDefenseBox">IT-Cell Defense ↓</a>
             </div>
           </div>
 
@@ -653,7 +782,7 @@
             <textarea class="sb-textarea" id="fwInput" aria-label="Type any local fact, rule proposal, or rigging attempt in 13 Indian languages or English"></textarea>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
               <button type="button" class="ctrl-btn primary" id="btnRunFirewall" style="height:30px;">Test Anti-Rigging Firewall ▶</button>
-              <a href="#hearing" style="font-size:11.2px;color:#7dd3fc;text-decoration:none;">IT-Cell Defense Lab ↓</a>
+              <a href="#itCellDefenseBox" style="font-size:11.2px;color:#7dd3fc;text-decoration:none;">IT-Cell Defense Lab ↓</a>
             </div>
             <div class="verdict-box pass" id="fwVerdictBox">
               <strong>PHYSICAL_GEOGRAPHY_FACT</strong><br>Ready — click a preset or type in Hindi, Tamil, Bengali, Malayalam, or English.
@@ -994,6 +1123,45 @@
         <div class="hk no">
           <div class="hk-title">⛔ Blocked</div>
           <p>Parties, candidates, MLAs/MPs, “vote banks”, religion or caste targeting, or asking for a specific ward/seat/district. Caught by fixed word rules (which no AI can override) and by a confident AI check.</p>
+        </div>
+      </div>
+
+      <!-- ============ DEDICATED IT-CELL & PARAPHRASED TOOLKIT DEFENSE ANIMATION ============ -->
+      <div class="itcell-box" id="itCellDefenseBox" aria-label="Interactive simulation of IT-cell and paraphrased bot campaign defense">
+        <div class="itcell-head">
+          <div>
+            <div class="eyebrow" style="color:var(--gold);margin-bottom:1px;">Live Defense Simulator · Why ₹2-Per-Post IT Cells &amp; Paraphrased Toolkits Cannot Rig Public Hearings</div>
+            <h3>Watch Coordinated Paraphrased Campaigns Collapse Into Verified Records + Auto-Audit Reports</h3>
+          </div>
+          <div class="itcell-presets" id="itCellPresets" role="tablist" aria-label="Choose coordinated campaign scenario">
+            <button type="button" class="itcell-preset-btn active" data-itcell-preset="toolkit_678" aria-selected="true">Paraphrased Toolkit (5+8→13 · 678 → 6)</button>
+            <button type="button" class="itcell-preset-btn" data-itcell-preset="flood_10000" aria-selected="false">Mass Bot Flood (10,000 → 8,630 Dupes / 78 Unique)</button>
+          </div>
+        </div>
+
+        <div class="itcell-grid">
+          <div class="itcell-stage-col">
+            <div class="itcell-canvas-wrap">
+              <canvas class="itcell-canvas" id="itCellCanvas" aria-label="Animated sieve showing paraphrased IT-cell submissions collapsing into verified records"></canvas>
+              <div class="stage-tooltip hidden" id="itCellTooltip" role="status" aria-live="polite"></div>
+            </div>
+            <div class="itcell-narration-bar">
+              <div class="itcell-eq" id="itCellEquationBar">5 True + 8 False → 13 Toolkit Prompts → 678 Own-Voice Posts (19 Clusters) → 6 Verified Records</div>
+              <p class="itcell-narration-copy" id="itCellNarration">Loading IT-cell defense simulation…</p>
+            </div>
+            <div class="itcell-controls">
+              <div class="transport-row">
+                <button type="button" class="ctrl-btn primary" id="btnItCellPlay" aria-pressed="true">Pause</button>
+                <button type="button" class="ctrl-btn" id="btnItCellPrev" aria-label="Previous defense stage">◀ Prev</button>
+                <button type="button" class="ctrl-btn" id="btnItCellNext" aria-label="Next defense stage">Next ▶</button>
+                <span style="display:inline-flex;align-items:center;gap:3px;" data-help="chapter_hold"><button type="button" class="ctrl-btn" id="btnItCellHold" aria-pressed="false">📌 Hold</button></span>
+                <div class="act-pills" id="itCellStepPills" role="tablist" aria-label="Choose defense stage"></div>
+              </div>
+              <div class="chapter-wait-cue" id="itCellWaitCue" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <aside class="itcell-report-col" id="itCellAuditReport" aria-live="polite"></aside>
         </div>
       </div>
 

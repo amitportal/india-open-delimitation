@@ -84,15 +84,15 @@
       hash: "rejected:zero-weight",
     },
     {
-      id: "flood-10000",
-      label: "🤖 10,000× Troll Flood",
-      lang: "English",
+      id: "toolkit-678",
+      label: "🛡️ IT-Cell Toolkit (678 → 6)",
+      lang: "Multi (7 Langs)",
       state: "bihar",
-      text: "10,000 coordinated duplicate bot filings repeating the exact same bridge claim between Village A and Town B.",
+      text: "Coordinated IT-cell campaign: 5 true + 8 false toolkit prompts (13 issues) paraphrased in operatives' own voices into 678 posts across 19 semantic clusters — plus 10,000 bot flood test.",
       verdict: "DEDUPE",
-      channel: "IDEMPOTENT_MERGE (10,000 → 1)",
-      reason: "Canonical pair deduplication collapses 10,000 troll copies into 1 physical fact. One honest villager equals ten thousand bots.",
-      hash: "sha256:9c41f2e8a03b (x1)",
+      channel: "3-GATE SIEVE · 678 → 6 VERIFIED + AUTO-REPORT",
+      reason: "Firewall blocks 9 partisan clusters (184 posts, HTTP 422), semantic merge key collapses 406 paraphrases onto 6 true keys, and PWD/WRIS check assigns 0 weight to 4 fabricated decoys (82 posts).",
+      hash: "audit:678->6 · 10k->78",
     },
   ];
 
@@ -123,11 +123,11 @@
     },
     {
       shortLabel: "Chapter 4",
-      title: "Public Contestation Without Capture: Veil of Ignorance & Anti-Troll Firewall",
+      title: "Public Contestation Without Capture: Anti-Rigging Firewall & IT-Cell Sieve",
       durationSec: 7.8,
-      formulaHtml: "F(votes, party, religion, caste) = &perp; (HTTP 422) &nbsp;|&nbsp; Dedupe(10,000 &times; f) = 1 &times; f",
+      formulaHtml: "5 True + 8 False = 13 &rarr; 678 Posts (19 Clusters) &rarr; <strong>6 Verified Records</strong> &nbsp;|&nbsp; 10,000 &rarr; 8,630 Dupes + 1,292 Blocked &rarr; <strong>78 Unique</strong>",
       narration:
-        "Citizens debate universal rules symmetrically across the state and submit physical facts in 13 Indian languages. Partisan rigging bounces off the Constitutional Firewall (HTTP 422), while 10,000 bot copies collapse into 1 canonical fact.",
+        "Citizens debate universal rules and submit physical facts in 13 Indian languages. Even when an IT cell paraphrases 13 toolkit prompts (5 true + 8 false) into 678 posts or blasts 10,000 bot filings, our 3-gate sieve blocks partisan attacks (HTTP 422), collapses paraphrases by semantic key, verifies ground truth, and emits a live transparency report.",
     },
     {
       shortLabel: "Chapter 5",
@@ -520,13 +520,13 @@
         hash: "rejected:zero-weight",
       };
     }
-    if (/(10,?000|5,?000|duplicate|bot|troll|flood|coordinated)/i.test(txt)) {
+    if (/(10,?000|5,?000|678|toolkit|paraphras|duplicate|bot|troll|flood|coordinated)/i.test(txt)) {
       return {
         verdict: "DEDUPE",
         lang,
-        channel: "IDEMPOTENT_MERGE (10,000 → 1)",
-        reason: "Canonical deduplication collapses coordinated duplicate filings into 1 physical fact so troll armies gain zero extra weight.",
-        hash: "sha256:9c41f2e8a03b (x1)",
+        channel: "3-GATE SIEVE · 678 → 6 VERIFIED + AUTO-REPORT",
+        reason: "Semantic deduplication collapses paraphrased floods across languages (678 → 6 true records; 10,000 → 8,630 duplicates / 78 unique + 1,292 blocked) with a live transparency report.",
+        hash: "audit:678->6 · 10k->78",
       };
     }
     if (/(5%|parity|rule|weight|നിയമം|नियम|சட்டம்|policy|threshold)/i.test(txt)) {
@@ -549,7 +549,7 @@
 
   // ---------- Application State ----------
   const CHAPTER_DWELL_SEC = 5.5;
-  const FINAL_CHAPTER_DWELL_SEC = 45.0;
+  const FINAL_CHAPTER_DWELL_SEC = 20.0;
   const stateCache = new Map();
   const app = {
     summary: null,
@@ -884,7 +884,7 @@
       if (data && (data.channel || data.code)) {
         const isBlock = !data.accepted || resp.status === 422;
         const isRule = data.channel === "rule_deliberation";
-        const isDedupe = /(10,?000|5,?000|duplicate|bot|troll|flood)/i.test(text);
+        const isDedupe = /(10,?000|5,?000|678|toolkit|paraphras|duplicate|bot|troll|flood)/i.test(text);
         renderCivicVerdict({
           verdict: isBlock ? "BLOCK" : isDedupe ? "DEDUPE" : isRule ? "RULE" : "ACCEPT",
           lang: data.language || fallback.lang,
@@ -892,7 +892,7 @@
           channel: isBlock
             ? "HTTP 422 · " + (data.code || "ANTI_RIGGING_FIREWALL")
             : isDedupe
-            ? "IDEMPOTENT_MERGE (10,000 → 1)"
+            ? "3-GATE SIEVE · 678 → 6 VERIFIED + AUTO-REPORT"
             : (data.intent_label || data.channel_label || "VERIFIED").toUpperCase() + " · HTTP 201",
           reason: data.reason || fallback.reason,
           hash: data.receipt_sha256 ? "sha256:" + String(data.receipt_sha256).slice(0, 12) : fallback.hash,
@@ -1754,10 +1754,10 @@
     drawPill(ctx, "CONSTITUTIONAL DATA FIREWALL", wallX, 46, PALETTE.coral, "center", 240);
 
     const rows = [
-      { y: 108, label: "Rule Debate: ±5% Parity (ML)", sub: "Veil of Ignorance -> Statewide", kind: "RULE" },
-      { y: 184, label: "HI / TA: Bridge & Hospital Fact", sub: "13 Languages -> Physical Edge", kind: "ACCEPT" },
-      { y: 260, label: "Votes / Party / Religion / Caste", sub: "HTTP 422 BLOCKED (Zero Weight)", kind: "BLOCK" },
-      { y: 336, label: "10,000× Partisan Troll / Bot Flood", sub: "Idempotent Merge -> 1 Fact", kind: "DEDUPE" },
+      { y: 104, label: "Rule Debate: ±5% Parity (ML)", sub: "Veil of Ignorance -> Statewide", kind: "RULE" },
+      { y: 176, label: "HI / TA: Bridge & Hospital Fact", sub: "13 Languages -> Physical Edge", kind: "ACCEPT" },
+      { y: 248, label: "Votes / Party / Religion / Caste", sub: "HTTP 422 BLOCKED (Zero Weight)", kind: "BLOCK" },
+      { y: 326, label: "IT-Cell Toolkit (678) & 10k Flood", sub: "13→19 Clusters · 8,630 Dupes Collapsed", kind: "DEDUPE" },
     ];
     const boxW = Math.min(235, wallX - pad - 24);
 
@@ -1812,7 +1812,7 @@
         drawPill(ctx, "HTTP 422 BLOCKED", wallX + 14, row.y, PALETTE.coral, "left", w - wallX - 24);
       } else if (row.kind !== "BLOCK" && p > 0.72) {
         drawGlowCircle(ctx, outX - 14, row.y, 5, col, 1);
-        const tag = row.kind === "DEDUPE" ? "1× CANONICAL SHA-256" : row.kind === "RULE" ? "STATEWIDE RULE" : "VERIFIED FACT";
+        const tag = row.kind === "DEDUPE" ? "6 VERIFIED / 78 UNIQUE + REPORT" : row.kind === "RULE" ? "STATEWIDE RULE" : "VERIFIED FACT";
         drawPill(ctx, tag, outX, row.y, col, "left", w - outX - 14);
       }
     });
