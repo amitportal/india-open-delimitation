@@ -60,7 +60,7 @@ ALLOWED_ROUTE_RES = [
     re.compile(r"^/$"),
     re.compile(r"^/(india|simulate|downloads|rules|audit|docket)/?$"),
     re.compile(r"^/state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?/?$"),
-    re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+|/[a-z0-9_-]+)?/?$"),
+    re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?|/[a-z0-9_-]+)?/?$"),
     re.compile(r"^/(what-is-a-constituency|constituency|explainer)/?$"),
     re.compile(r"^/(how-it-works|what-if|guide)/?$"),
     re.compile(r"^/(paper\.pdf|amit-kumar-india-open-delimitation\.pdf)$"),

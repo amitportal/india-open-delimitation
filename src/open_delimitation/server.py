@@ -59,7 +59,7 @@ STATE_ORDER = (
     "lakshadweep",
 )
 SPA_ROUTE_RE = re.compile(r"^/(india|simulate|downloads|rules|audit|docket|state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?)/?$")
-BILL2026_ROUTE_RE = re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+|/[a-z0-9_-]+)?/?$")
+BILL2026_ROUTE_RE = re.compile(r"^/bill-2026(?:/state/[a-z0-9_-]+(?:/[a-z0-9_-]+)?|/[a-z0-9_-]+)?/?$")
 EXPLAINER_ROUTE_RE = re.compile(r"^/(what-is-a-constituency|constituency|explainer)/?$")
 HOWITWORKS_ROUTE_RE = re.compile(r"^/(how-it-works|what-if|guide)/?$")
 TILE_RE = re.compile(r"^/api/tile/carto-voyager/(\d+)/(\d+)/(\d+)\.png$")
@@ -286,13 +286,8 @@ def create_app_handler(web_dir: Path = WEB_ROOT, docket_db: Path = DOCKET_DB):
                     self._send_json({"states": []})
                 return
 
-            # 3Blue1Brown Visual Guide standalone page routes -> serve what-is-a-constituency.html with 200 OK
-            if EXPLAINER_ROUTE_RE.match(path):
-                self._send_file(web_dir / "what-is-a-constituency.html")
-                return
-
-            # Plain-language "How It Works" explainer & What-If Lab
-            if HOWITWORKS_ROUTE_RE.match(path):
+            # Unified How It Works & Interactive Visual Guide routes -> serve how-it-works.html with 200 OK
+            if EXPLAINER_ROUTE_RE.match(path) or HOWITWORKS_ROUTE_RE.match(path):
                 self._send_file(web_dir / "how-it-works.html")
                 return
 

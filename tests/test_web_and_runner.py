@@ -279,7 +279,7 @@ def test_web_js_balanced_syntax_and_dom_ids() -> None:
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    errors = mod.verify_public_ast(root=Path("."))
+    errors = mod.verify_public_ast(root=Path("."), strict_copy=True)
     assert not errors, "AST verification failed:\n" + "\n".join(errors)
 
 

@@ -1,5 +1,5 @@
-/* India Open Delimitation — Interactive 8-Act 3Blue1Brown Visual Guide
- * Zero-build Retina HTML5 Canvas engine powering /what-is-a-constituency.
+/* India Open Delimitation — Interactive 8-Chapter Visual Walkthrough
+ * Zero-build Retina HTML5 Canvas engine powering the unified How It Works & Interactive Guide.
  * Loads real verified GeoJSON & JSON releases for all 36 States & Union Territories
  * from /data/* and tests live 13-language civic inputs via POST /api/docket (persist: false).
  */
@@ -98,7 +98,7 @@
 
   const ACTS = [
     {
-      shortLabel: "Act I",
+      shortLabel: "Chapter 1",
       title: "Open Cryptographic Trust vs. Closed Commission Rooms",
       durationSec: 7.4,
       formulaHtml: "SHA-256(<strong>Public Rules</strong> + <strong>Open Geography</strong> + <strong>Deterministic Code</strong>) &rArr; <strong>Same Map Everywhere</strong>",
@@ -106,7 +106,7 @@
         "Like open cryptographic protocols protecting bank logins and digital signatures, trust comes from radical openness: any citizen, university, or court running the open code on hashed public data verifies the exact same map and digital fingerprint.",
     },
     {
-      shortLabel: "Act II",
+      shortLabel: "Chapter 2",
       title: "What Is a Constituency? Minimizing Coase–Hidalgo Civic Link Cost",
       durationSec: 7.8,
       formulaHtml: "min<sub>borders</sub> CivicLinkCost(<em>Gram Panchayats</em>, <em>Watersheds</em>, <em>Mandis</em>, <em>Clinics</em>, <em>Schools</em>)",
@@ -114,7 +114,7 @@
         "A constituency is a living unit of collective governance, not a random box. Drag the Civic Link Cost slider in the sandbox to watch arbitrary backroom cuts dissolve into a coherent catchment that keeps communities whole.",
     },
     {
-      shortLabel: "Act III",
+      shortLabel: "Chapter 3",
       title: "Human Carrying Capacity (Personbytes) & 5-into-1 Nested Scale",
       durationSec: 7.6,
       formulaHtml: "2.6M / MP (~12&times; peer median) &rArr; <strong>2L Assembly</strong> &rarr;<sub>5 whole ACs</sub> <strong>10L Parliament</strong> (1,430 seats in 2026)",
@@ -122,7 +122,7 @@
         "Cramming 25–30 lakh citizens under one MP overwhelms human carrying capacity and breeds oligarchic outsourcing. Clean 3-tier nesting keeps local life inside ~2L Assembly seats and national coordination inside ~10L Parliamentary seats.",
     },
     {
-      shortLabel: "Act IV",
+      shortLabel: "Chapter 4",
       title: "Public Contestation Without Capture: Veil of Ignorance & Anti-Troll Firewall",
       durationSec: 7.8,
       formulaHtml: "F(votes, party, religion, caste) = &perp; (HTTP 422) &nbsp;|&nbsp; Dedupe(10,000 &times; f) = 1 &times; f",
@@ -130,7 +130,7 @@
         "Citizens debate universal rules symmetrically across the state and submit physical facts in 13 Indian languages. Partisan rigging bounces off the Constitutional Firewall (HTTP 422), while 10,000 bot copies collapse into 1 canonical fact.",
     },
     {
-      shortLabel: "Act V",
+      shortLabel: "Chapter 5",
       title: "Objective 4-Gate Physical Isolation Proof (8 Auto-Identified Frontier Seats)",
       durationSec: 7.4,
       formulaHtml: "ESRE(r) &hArr; (&rho; &le; 25/km<sup>2</sup>) &and; (T<sub>worst</sub> &ge; 180m) &and; (Barrier &ge; 70%) &and; (ExtDom &ge; 65%)",
@@ -138,7 +138,7 @@
         "Hover or click any district on your selected state's map. Only genuinely cut-off high-mountain or oceanic regions pass all four physical gates simultaneously—blocking politicians from inventing fake pocket districts in accessible plains.",
     },
     {
-      shortLabel: "Act VI",
+      shortLabel: "Chapter 6",
       title: "100% Open Public Geography, ±10% Parity & No Market-Town Donuts",
       durationSec: 7.4,
       formulaHtml: "|P<sub>i</sub> &minus; P&#772;| / P&#772; &le; 10.0% &nbsp;&middot;&nbsp; 468,462 Panchayats &middot; 224,429 Mandis, Clinics &amp; Schools",
@@ -146,7 +146,7 @@
         "Watch every Assembly Constituency of the selected state assemble directly from open public geography—keeping rural hinterlands attached to their daily market town, hospital, and secondary school within strict ±10% population parity.",
     },
     {
-      shortLabel: "Act VII",
+      shortLabel: "Chapter 7",
       title: "Exact Whole-AC Nesting & Post-Freeze Cryptographic Reservation Seal",
       durationSec: 7.6,
       formulaHtml: "H = SHA-256(Frozen Borders) &rArr; Unlock(SC, ST, Women 1/3) &nbsp;&middot;&nbsp; AdjSC<sub>PC</sub> = 0 / 36",
@@ -154,12 +154,12 @@
         "Whole Assembly seats lock cleanly inside Parliamentary boundaries first. Only after the golden SHA-256 seal freezes every border do statutory SC, ST, and 1/3 Women reservations unlock—guaranteeing zero adjacent SC Parliamentary pairs.",
     },
     {
-      shortLabel: "Act VIII",
+      shortLabel: "Chapter 8",
       title: "All 36 States & UTs Verified: Clickable India Map & Neutral Ensemble Proof",
       durationSec: 7.8,
       formulaHtml: "36 / 36 States &amp; UTs &middot; 673,820 Units &middot; 1.21B &rarr; 1.43B Pop &middot; ReCom Cohesion +1.45&sigma; to +3.71&sigma;",
       narration:
-        "Click any of India's 36 States or Union Territories on the canvas to load its real verified maps into Acts I & V–VII. Neutral ReCom Markov-chain ensembles confirm zero packing or cracking nationwide.",
+        "Click any of India's 36 States or Union Territories on the canvas to load its real verified maps into Chapters 1 & 5–7. Neutral ReCom Markov-chain ensembles confirm zero packing or cracking nationwide.",
     },
   ];
 
@@ -858,7 +858,7 @@
   // ---------- Transport & Navigation ----------
   function syncActMeta() {
     const act = ACTS[app.actIndex];
-    dom.actBadge.textContent = act.shortLabel + " / " + ACTS.length + " · " + act.title;
+    dom.actBadge.textContent = act.shortLabel + " of " + ACTS.length + " · " + act.title;
     dom.actFormula.innerHTML = act.formulaHtml;
     dom.actNarration.textContent = act.narration;
     const pills = dom.actPills.querySelectorAll(".act-pill");
@@ -876,9 +876,10 @@
   function syncDeepLinkUrl() {
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set("act", String(app.actIndex + 1));
+      url.searchParams.delete("act");
+      url.searchParams.set("chapter", String(app.actIndex + 1));
       url.searchParams.set("state", app.selectedSlug);
-      window.history.replaceState({}, "", url.pathname + url.search);
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
     } catch (_e) {
       // ignore if restricted
     }
@@ -1982,8 +1983,9 @@
       }, 2200);
     });
 
-    // Keyboard shortcuts (ignored while typing in textarea/select/input)
+    // Keyboard shortcuts (ignored while typing or when walkthrough canvas is off-screen)
     window.addEventListener("keydown", (ev) => {
+      if (!app.inViewport) return;
       const tag = (ev.target && ev.target.tagName) || "";
       if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
       if (ev.code === "Space") {
@@ -2127,11 +2129,11 @@
     bindCanvasInteraction();
     bindResizeAndVisibility();
 
-    // Parse optional deep-link query (?act=1..8&state=<slug>)
+    // Parse optional deep-link query (?chapter=1..8 or legacy ?act=1..8 & state=<slug>)
     const params = new URLSearchParams(window.location.search);
-    const actParam = Number(params.get("act"));
-    if (actParam >= 1 && actParam <= ACTS.length) {
-      app.actIndex = actParam - 1;
+    const chParam = Number(params.get("chapter") || params.get("act"));
+    if (chParam >= 1 && chParam <= ACTS.length) {
+      app.actIndex = chParam - 1;
     }
     const stateParam = (params.get("state") || "").trim().toLowerCase();
 
@@ -2189,7 +2191,7 @@
       const initialSlug = validSlugs.has(stateParam) ? stateParam : "himachal";
       await selectState(initialSlug, false);
     } catch (_err) {
-      dom.stageSubtitle.textContent = "Loaded visual engine — select an Act to inspect the mathematical proof.";
+      dom.stageSubtitle.textContent = "Loaded visual engine — select a Chapter to inspect the visual walkthrough.";
     }
   }
 
