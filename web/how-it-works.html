@@ -154,6 +154,64 @@
     .ctrl-btn:hover { border-color: var(--cyan); color: var(--cyan); }
     .ctrl-btn.primary { background: var(--cyan); border-color: var(--cyan); color: #050811; }
     .ctrl-btn.primary:hover { filter: brightness(1.08); color: #050811; }
+    .ctrl-btn.active {
+      border-color: var(--gold);
+      background: rgba(244, 196, 48, 0.2);
+      color: #fef08a;
+    }
+    @keyframes nextReadyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(88, 196, 221, 0.55); border-color: var(--cyan); color: #e0f2fe; }
+      50% { box-shadow: 0 0 0 5px rgba(88, 196, 221, 0); border-color: var(--emerald); color: #86efac; }
+    }
+    .ctrl-btn.next-ready {
+      animation: nextReadyPulse 1.5s ease-in-out infinite;
+      background: rgba(88, 196, 221, 0.18);
+    }
+    .chapter-wait-cue {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      min-height: 15px;
+    }
+    .chapter-wait-cue.held { color: #fde68a; }
+    .chapter-wait-cue.complete { color: #86efac; }
+    .walkthrough-end-bar {
+      padding: 11px 18px;
+      border-top: 1px solid rgba(92, 214, 141, 0.38);
+      background: linear-gradient(90deg, rgba(16, 42, 34, 0.92), rgba(11, 23, 38, 0.94));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .walkthrough-end-bar.hidden { display: none; }
+    .walkthrough-end-title {
+      font-size: 12.6px;
+      font-weight: 700;
+      color: #dcfce7;
+    }
+    .walkthrough-end-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .end-bar-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(15, 23, 42, 0.86);
+      color: #e2e8f0;
+      font-size: 11.6px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .end-bar-link:hover { border-color: var(--cyan); color: #7dd3fc; }
+    .end-bar-link.law { border-color: rgba(251, 146, 60, 0.45); color: #fdba74; }
+    .end-bar-link.law:hover { background: rgba(249, 115, 22, 0.22); color: #fff; }
     .scrubber { flex: 1; min-width: 120px; accent-color: var(--cyan); cursor: pointer; }
     .kbd-hint { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: #64748b; }
     .act-pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -521,15 +579,28 @@
             </p>
           </div>
 
+          <div class="walkthrough-end-bar hidden" id="walkthroughEndBar" role="region" aria-label="Walkthrough finished — replay or continue exploring">
+            <div class="walkthrough-end-title">✓ All 8 Chapters Complete — inspect the map above or jump straight to live tools:</div>
+            <div class="walkthrough-end-actions">
+              <button type="button" class="ctrl-btn primary" id="btnReplayWalkthrough">↺ Replay Walkthrough</button>
+              <a class="end-bar-link" id="endLinkEqualState" href="/state/himachal">Equal-Vote Map →</a>
+              <a class="end-bar-link law" id="endLinkBillState" href="/bill-2026/state/himachal">2026 Law (1.5×) Map →</a>
+              <a class="end-bar-link" href="#lab">What-If Lab ↓</a>
+              <a class="end-bar-link" href="#hearing">IT-Cell Defense ↓</a>
+            </div>
+          </div>
+
           <div class="stage-controls">
             <div class="transport-row">
               <button type="button" class="ctrl-btn primary" id="btnPlay" aria-pressed="true">Pause</button>
               <button type="button" class="ctrl-btn" id="btnPrev" aria-label="Previous chapter">◀ Prev</button>
               <button type="button" class="ctrl-btn" id="btnNext" aria-label="Next chapter">Next ▶</button>
+              <span style="display:inline-flex;align-items:center;gap:3px;" data-help="chapter_hold"><button type="button" class="ctrl-btn" id="btnHoldChapter" aria-pressed="false">📌 Hold</button></span>
               <input type="range" class="scrubber" id="actScrubber" min="0" max="100" value="0" aria-label="Chapter progress scrubber">
               <button type="button" class="ctrl-btn" id="btnSpeed" aria-label="Playback speed">1× Speed</button>
               <span class="kbd-hint">Keys (when in view): Space · ←/→ · 1–8</span>
             </div>
+            <div class="chapter-wait-cue" id="chapterWaitCue" aria-live="polite"></div>
             <div class="act-pills" id="actPills" role="tablist" aria-label="Choose visual walkthrough chapter"></div>
           </div>
         </div>
@@ -597,7 +668,7 @@
             </div>
             <div class="pill-wrap" id="esreDistrictPills" style="margin-bottom:8px;"></div>
             <div class="pill-wrap">
-              <button type="button" class="sb-pill active" id="btnToggleHubs" data-help="hub_hinterland">Market-Town Hubs: ON</button>
+              <span style="display:inline-flex;align-items:center;gap:3px;" data-help="hub_hinterland"><button type="button" class="sb-pill active" id="btnToggleHubs">Market-Town Hubs: ON</button></span>
               <button type="button" class="sb-pill danger" id="btnTogglePocketAttack">Test Pocket-District Attack</button>
             </div>
           </div>

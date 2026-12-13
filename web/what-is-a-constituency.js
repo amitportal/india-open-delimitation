@@ -548,6 +548,8 @@
   }
 
   // ---------- Application State ----------
+  const CHAPTER_DWELL_SEC = 5.5;
+  const FINAL_CHAPTER_DWELL_SEC = 45.0;
   const stateCache = new Map();
   const app = {
     summary: null,
@@ -563,6 +565,9 @@
     elapsed: 0,
     speed: 1,
     isPlaying: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    holdChapter: false,
+    isDwelling: false,
+    dwellRemaining: 0,
     inViewport: true,
     lastTs: 0,
     width: 820,
@@ -597,6 +602,12 @@
     btnPlay: document.getElementById("btnPlay"),
     btnPrev: document.getElementById("btnPrev"),
     btnNext: document.getElementById("btnNext"),
+    btnHoldChapter: document.getElementById("btnHoldChapter"),
+    chapterWaitCue: document.getElementById("chapterWaitCue"),
+    walkthroughEndBar: document.getElementById("walkthroughEndBar"),
+    btnReplayWalkthrough: document.getElementById("btnReplayWalkthrough"),
+    endLinkEqualState: document.getElementById("endLinkEqualState"),
+    endLinkBillState: document.getElementById("endLinkBillState"),
     actScrubber: document.getElementById("actScrubber"),
     btnSpeed: document.getElementById("btnSpeed"),
     actPills: document.getElementById("actPills"),
@@ -800,7 +811,15 @@
     dom.linkOpenEqualVoteState.href = "/state/" + s.slug;
     dom.linkOpenEqualVoteState.textContent = "Inspect " + s.name + " GIS →";
     dom.linkOpenBillState.href = "/bill-2026/state/" + s.slug;
-    dom.linkOpenBillState.textContent = s.name + " 2026 Bill (1.5×) →";
+    dom.linkOpenBillState.textContent = s.name + " 2026 Law (1.5×) →";
+    if (dom.endLinkEqualState) {
+      dom.endLinkEqualState.href = "/state/" + s.slug;
+      dom.endLinkEqualState.textContent = "Open " + s.name + " Equal-Vote →";
+    }
+    if (dom.endLinkBillState) {
+      dom.endLinkBillState.href = "/bill-2026/state/" + s.slug;
+      dom.endLinkBillState.textContent = s.name + " 2026 Law (1.5×) →";
+    }
   }
 
   function renderEsreDistrictPills() {
@@ -900,6 +919,52 @@
   function syncPlayButton() {
     dom.btnPlay.textContent = app.isPlaying ? "Pause" : "Play";
     dom.btnPlay.setAttribute("aria-pressed", String(app.isPlaying));
+    syncDwellUi();
+  }
+
+  function syncDwellUi() {
+    const isLast = app.actIndex === ACTS.length - 1;
+    if (dom.btnHoldChapter) {
+      dom.btnHoldChapter.classList.toggle("active", app.holdChapter);
+      dom.btnHoldChapter.setAttribute("aria-pressed", String(app.holdChapter));
+      dom.btnHoldChapter.textContent = app.holdChapter ? "📌 Held" : "📌 Hold";
+    }
+    if (dom.btnNext) {
+      dom.btnNext.classList.toggle("next-ready", app.isDwelling && !isLast && !app.holdChapter);
+    }
+    if (dom.walkthroughEndBar) {
+      const showEnd = isLast && (app.isDwelling || app.actProgress >= 0.995);
+      dom.walkthroughEndBar.classList.toggle("hidden", !showEnd);
+    }
+    if (dom.chapterWaitCue) {
+      dom.chapterWaitCue.classList.remove("held", "complete");
+      if (app.holdChapter) {
+        dom.chapterWaitCue.classList.add("held");
+        dom.chapterWaitCue.textContent =
+          "📌 Holding on " + ACTS[app.actIndex].shortLabel + " — explore freely, or click Next ▶ / unhold anytime.";
+      } else if (!app.isPlaying) {
+        dom.chapterWaitCue.textContent = "Paused — click Play or use ◀ Prev / Next ▶ to step through chapters.";
+      } else if (app.isDwelling) {
+        const secs = Math.max(1, Math.ceil(app.dwellRemaining));
+        if (isLast) {
+          dom.chapterWaitCue.classList.add("complete");
+          dom.chapterWaitCue.textContent =
+            "✓ All 8 chapters complete · Waiting " + secs + "s before replay (click ↺ Replay below or 📌 Hold to stay).";
+        } else {
+          dom.chapterWaitCue.textContent =
+            "Reading pause · Moving to " + ACTS[app.actIndex + 1].shortLabel + " in " + secs + "s — click Next ▶ now or 📌 Hold to linger.";
+        }
+      } else {
+        dom.chapterWaitCue.textContent = "";
+      }
+    }
+  }
+
+  function extendDwellOnInteraction() {
+    if (app.isDwelling || app.actProgress >= 0.85) {
+      app.dwellRemaining = Math.max(app.dwellRemaining, 9.0);
+      syncDwellUi();
+    }
   }
 
   function syncDeepLinkUrl() {
@@ -917,10 +982,17 @@
   function goToAct(idx, progress) {
     app.actIndex = Math.max(0, Math.min(ACTS.length - 1, idx));
     app.actProgress = progress === undefined ? 0 : clamp01(progress);
+    app.isDwelling = app.actProgress >= 1;
+    app.dwellRemaining = app.isDwelling
+      ? app.actIndex === ACTS.length - 1
+        ? FINAL_CHAPTER_DWELL_SEC
+        : CHAPTER_DWELL_SEC
+      : 0;
     dom.actScrubber.value = String(Math.round(app.actProgress * 100));
     app.hoveredTarget = null;
     hideTooltip();
     syncActMeta();
+    syncDwellUi();
     syncDeepLinkUrl();
     renderFrame();
   }
@@ -2270,9 +2342,32 @@
     dom.btnPrev.addEventListener("click", () => stepAct(-1));
     dom.btnNext.addEventListener("click", () => stepAct(1));
 
+    if (dom.btnHoldChapter) {
+      dom.btnHoldChapter.addEventListener("click", () => {
+        app.holdChapter = !app.holdChapter;
+        syncDwellUi();
+      });
+    }
+
+    if (dom.btnReplayWalkthrough) {
+      dom.btnReplayWalkthrough.addEventListener("click", () => {
+        app.holdChapter = false;
+        app.isPlaying = true;
+        syncPlayButton();
+        goToAct(0, 0);
+      });
+    }
+
     dom.actScrubber.addEventListener("input", () => {
       app.actProgress = clamp01(Number(dom.actScrubber.value) / 100);
+      app.isDwelling = app.actProgress >= 1;
+      app.dwellRemaining = app.isDwelling
+        ? app.actIndex === ACTS.length - 1
+          ? FINAL_CHAPTER_DWELL_SEC
+          : CHAPTER_DWELL_SEC
+        : 0;
       if (app.actIndex === 1) app.manualMorph = null;
+      syncDwellUi();
       renderFrame();
     });
 
@@ -2326,6 +2421,7 @@
 
     // Panel 1: 36-State selector
     dom.expStateSelect.addEventListener("change", () => {
+      extendDwellOnInteraction();
       selectState(dom.expStateSelect.value, true);
     });
 
@@ -2334,6 +2430,7 @@
       app.manualMorph = clamp01(Number(dom.catchmentMorphRange.value) / 100);
       if (app.actIndex !== 1) goToAct(1, 0.85);
       else renderFrame();
+      extendDwellOnInteraction();
     });
 
     const toggleLayer = (btn, key) => {
@@ -2342,6 +2439,7 @@
         btn.classList.toggle("active", app[key]);
         if (app.actIndex !== 1) goToAct(1, 0.85);
         else renderFrame();
+        extendDwellOnInteraction();
       });
     };
     toggleLayer(dom.btnLayerRivers, "layerRivers");
@@ -2376,12 +2474,14 @@
       dom.btnToggleHubs.classList.toggle("active", app.showMarketHubs);
       dom.btnToggleHubs.textContent = "Market-Town Hubs: " + (app.showMarketHubs ? "ON" : "OFF");
       goToAct(5, 0.92);
+      extendDwellOnInteraction();
     });
 
     dom.btnTogglePocketAttack.addEventListener("click", () => {
       app.pocketDistrictAttack = !app.pocketDistrictAttack;
       dom.btnTogglePocketAttack.classList.toggle("active", app.pocketDistrictAttack);
       goToAct(4, 0.92);
+      extendDwellOnInteraction();
     });
   }
 
@@ -2420,13 +2520,29 @@
     if (app.inViewport) {
       app.elapsed += dt;
       if (app.isPlaying) {
-        const dur = (ACTS[app.actIndex] && ACTS[app.actIndex].durationSec) || 7.2;
-        app.actProgress += (dt * app.speed) / dur;
-        if (app.actProgress >= 1) {
-          app.actIndex = (app.actIndex + 1) % ACTS.length;
-          app.actProgress = 0;
-          if (app.actIndex !== 1) app.manualMorph = null;
-          syncActMeta();
+        if (app.isDwelling) {
+          app.actProgress = 1;
+          if (!app.holdChapter) {
+            app.dwellRemaining -= dt;
+            if (app.dwellRemaining <= 0) {
+              app.actIndex = (app.actIndex + 1) % ACTS.length;
+              app.actProgress = 0;
+              app.isDwelling = false;
+              app.dwellRemaining = 0;
+              if (app.actIndex !== 1) app.manualMorph = null;
+              syncActMeta();
+            }
+          }
+          syncDwellUi();
+        } else {
+          const dur = (ACTS[app.actIndex] && ACTS[app.actIndex].durationSec) || 7.2;
+          app.actProgress += (dt * app.speed) / dur;
+          if (app.actProgress >= 1) {
+            app.actProgress = 1;
+            app.isDwelling = true;
+            app.dwellRemaining = app.actIndex === ACTS.length - 1 ? FINAL_CHAPTER_DWELL_SEC : CHAPTER_DWELL_SEC;
+            syncDwellUi();
+          }
         }
         dom.actScrubber.value = String(Math.round(app.actProgress * 100));
       }
