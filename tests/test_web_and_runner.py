@@ -272,134 +272,15 @@ def test_bill2026_second_page_routes_and_36_state_audit(tmp_path: Path) -> None:
 
 
 def test_web_js_balanced_syntax_and_dom_ids() -> None:
-    """Prevent JS delimiter syntax regressions and missing DOM IDs across web/*.js."""
-    import re
+    """Validate public HTML DOM AST, JavaScript AST, Python AST, and DOM ID bindings."""
+    import importlib.util
 
-    web = Path("web")
-    for js_file in sorted(web.glob("*.js")):
-        src = js_file.read_text(encoding="utf-8")
-        assert "basemaps.cartocdn.com" not in src, f"Unauthenticated CARTO tile URL in {js_file.name}"
-        stack: list[tuple[str, int, str]] = []
-        i, n, line = 0, len(src), 1
-        mode = "code"
-        while i < n:
-            ch = src[i]
-            nxt = src[i + 1] if i + 1 < n else ""
-            if ch == "\n":
-                line += 1
-            if mode == "line_c":
-                if ch == "\n":
-                    mode = "code"
-                i += 1
-                continue
-            if mode == "block_c":
-                if ch == "*" and nxt == "/":
-                    mode = "code"
-                    i += 2
-                    continue
-                i += 1
-                continue
-            if mode == "sq":
-                if ch == "\\":
-                    i += 2
-                    continue
-                if ch == "'":
-                    mode = "code"
-                i += 1
-                continue
-            if mode == "dq":
-                if ch == "\\":
-                    i += 2
-                    continue
-                if ch == '"':
-                    mode = "code"
-                i += 1
-                continue
-            if mode == "tmpl":
-                if ch == "\\":
-                    i += 2
-                    continue
-                if ch == "$" and nxt == "{":
-                    stack.append(("{", line, "tmpl"))
-                    mode = "code"
-                    i += 2
-                    continue
-                if ch == "`":
-                    mode = "code"
-                i += 1
-                continue
-            if mode == "regex":
-                if ch == "\\":
-                    i += 2
-                    continue
-                if ch == "[":
-                    i += 1
-                    while i < n and src[i] != "]":
-                        i += 2 if src[i] == "\\" else 1
-                    i += 1
-                    continue
-                if ch == "/":
-                    mode = "code"
-                i += 1
-                continue
-
-            if ch == "/" and nxt == "/":
-                mode = "line_c"
-                i += 2
-                continue
-            if ch == "/" and nxt == "*":
-                mode = "block_c"
-                i += 2
-                continue
-            if ch == "'":
-                mode = "sq"
-                i += 1
-                continue
-            if ch == '"':
-                mode = "dq"
-                i += 1
-                continue
-            if ch == "`":
-                mode = "tmpl"
-                i += 1
-                continue
-            if ch == "/":
-                j = i - 1
-                while j >= 0 and src[j] in " \t":
-                    j -= 1
-                word = ""
-                k = j
-                while k >= 0 and (src[k].isalnum() or src[k] in "_$"):
-                    word = src[k] + word
-                    k -= 1
-                if j < 0 or src[j] in "([{,;=:+!*?&|\n~" or word in ("return", "case", "throw", "in", "of", "typeof", "void", "delete", "new"):
-                    mode = "regex"
-                    i += 1
-                    continue
-            if ch in "([{":
-                stack.append((ch, line, "code"))
-            elif ch in ")]}":
-                assert stack, f"{js_file.name}:{line} unmatched {ch!r}"
-                top, tline, kind = stack.pop()
-                assert {"(": ")", "[": "]", "{": "}"}[top] == ch, f"{js_file.name}:{line} mismatched {top!r} (line {tline}) vs {ch!r}"
-                if kind == "tmpl":
-                    mode = "tmpl"
-            i += 1
-        assert mode == "code", f"{js_file.name} ended inside {mode}"
-        assert not stack, f"{js_file.name} unclosed delimiters: {stack[:3]}"
-
-    for html_name, js_name in (
-        ("index.html", "app.js"),
-        ("bill-2026.html", "bill-2026.js"),
-        ("what-is-a-constituency.html", "what-is-a-constituency.js"),
-        ("how-it-works.html", "how-it-works.js"),
-    ):
-        html = (web / html_name).read_text(encoding="utf-8")
-        js = (web / js_name).read_text(encoding="utf-8")
-        html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-        js_ids = set(re.findall(r'(?:getElementById|\$)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', js))
-        dyn_ids = set(re.findall(r'\bid=\\?["\']([A-Za-z0-9_-]+)\\?["\']', js))
-        assert not (js_ids - html_ids - dyn_ids), f"Missing DOM IDs in {html_name}: {sorted(js_ids - html_ids - dyn_ids)}"
+    spec = importlib.util.spec_from_file_location("verify_public_ast", Path("scripts/verify_public_ast.py"))
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    errors = mod.verify_public_ast(root=Path("."))
+    assert not errors, "AST verification failed:\n" + "\n".join(errors)
 
 
 def test_what_is_a_constituency_visual_guide_and_cross_links(tmp_path: Path) -> None:
